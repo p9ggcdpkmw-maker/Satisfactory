@@ -41,7 +41,7 @@ function renderAuditSection() {
           <div class="bg-ficsit-bg border border-ficsit-border rounded-xl p-3 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-ficsit-emerald/15 text-ficsit-emerald border border-ficsit-emerald/30">${t.autoTag}</span>
-              <span class="font-mono text-[10px] text-ficsit-cyan">${fmtMachine(r.machine)} (${MACHINES_DB[r.machine]?.mw || 15} MW)</span>
+              <span class="font-mono text-[10px] text-ficsit-cyan">${fmtMachine(r.machine)} (${recipeMW(r)} MW)</span>
             </div>
             <div class="text-xs font-extrabold text-white">${fmtItem(itemName)} → <span class="text-ficsit-amber font-mono">${r.out}${t.unitPerMin}</span></div>
             <div class="text-[11px] text-slate-300 font-medium">${rName}</div>
@@ -124,12 +124,14 @@ function renderAnalyticsTab(plan) {
     tbody.innerHTML = machineEntries.map(([mKey, ceilCount]) => {
       const exactCount = plan.mergedExactMachines[mKey] || ceilCount;
       const unitMW = MACHINES_DB[mKey]?.mw || 15;
+      const autoEx = plan.autoExactMachines?.[mKey] || 0;
+      const rowMW = (plan.autoMWByMachine?.[mKey] || 0) + Math.max(0, exactCount - autoEx) * unitMW; // otomatik kısım tarife özgü güç, şablon kısmı makine ortalaması
       return `
         <tr class="hover:bg-ficsit-bg/70">
           <td class="py-2.5 px-2 font-bold text-white">${fmtMachine(mKey)}</td>
           <td class="py-2.5 px-2 text-right font-mono text-slate-400">${exactCount.toFixed(2)}</td>
           <td class="py-2.5 px-2 text-right font-mono font-extrabold text-ficsit-cyan">${ceilCount.toLocaleString()}x</td>
-          <td class="py-2.5 px-2 text-right font-mono text-ficsit-amber">${(exactCount * unitMW).toFixed(1)} MW</td>
+          <td class="py-2.5 px-2 text-right font-mono text-ficsit-amber">${rowMW.toFixed(1)} MW</td>
         </tr>
       `;
     }).join("");

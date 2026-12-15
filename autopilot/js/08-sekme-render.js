@@ -167,7 +167,7 @@ function renderAutoPilotTab(plan) {
     const exactM = net > 0 ? (net / activeRec.out) : 0;
     const ceilM = net > 0 ? Math.ceil(exactM - 0.0001) : 0;
     const clockPct = ceilM > 0 ? (exactM / ceilM) * 100 : 0;
-    const mw = exactM * (MACHINES_DB[activeRec.machine]?.mw || 15);
+    const mw = exactM * recipeMW(activeRec);
     const isOverridden = !!state.recipeOverrides[itemName];
 
     // 1:1 Girdi oranlarını satır altında şeffaf göster

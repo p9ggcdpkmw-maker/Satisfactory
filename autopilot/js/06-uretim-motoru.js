@@ -37,6 +37,7 @@ function computeFullPlan() {
   const autoSynergyCovered = {};
   const autoRawTotals = {};
   const autoExactMachines = {};
+  const autoMWByMachine = {};
   const autoCeilMachines = {};
   const autoBiomeFactories = {};
   const autoBiomeRaw = {};
@@ -107,8 +108,9 @@ function computeFullPlan() {
     autoCeilMachines[activeRec.machine] = (autoCeilMachines[activeRec.machine] || 0) + ceilMachines;
 
     const actualClock = exactMachines / ceilMachines;
-    const exactMW = ceilMachines * (MACHINES_DB[activeRec.machine]?.mw || 15) * Math.pow(actualClock, 1.321928);
+    const exactMW = ceilMachines * recipeMW(activeRec) * Math.pow(actualClock, 1.321928);
     autoConsumedMW += exactMW;
+    autoMWByMachine[activeRec.machine] = (autoMWByMachine[activeRec.machine] || 0) + exactMW;
 
     autoBiomeFactories[recEntry.biome].push({
       key: `auto_${itemName}`,
@@ -132,7 +134,9 @@ function computeFullPlan() {
     autoExactMachines[ext.machine] = (autoExactMachines[ext.machine] || 0) + exactExt;
     autoCeilMachines[ext.machine] = (autoCeilMachines[ext.machine] || 0) + ceilExt;
     const extractorClock = exactExt / ceilExt;
-    autoConsumedMW += ceilExt * (MACHINES_DB[ext.machine]?.mw || 30) * Math.pow(extractorClock, 1.321928);
+    const extMW = ceilExt * (MACHINES_DB[ext.machine]?.mw || 30) * Math.pow(extractorClock, 1.321928);
+    autoConsumedMW += extMW;
+    autoMWByMachine[ext.machine] = (autoMWByMachine[ext.machine] || 0) + extMW;
   });
 
   // Hazır Fabrikalar (28 Şablon)
@@ -241,6 +245,8 @@ function computeFullPlan() {
     autoNetProduction,
     autoSynergyCovered,
     autoConsumedMW,
+    autoExactMachines,
+    autoMWByMachine,
     mergedExactMachines,
     mergedCeilMachines,
     mergedRaw,
