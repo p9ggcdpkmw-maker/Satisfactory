@@ -54,4 +54,6 @@ Oyun sonu eşyası + hız (örn. 2/dk) seçilince komple fabrika planı: en veri
 - Commit sonuna: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` ve `Claude-Session: https://claude.ai/code/session_01HGMq2cTQPbqJ6jmrMihKzD`.
 
 ## Yeni sohbette yazılacak mesaj
-"Devam edelim. `HANDOFF.md` ve `YOL-HARITASI.md` dosyalarını oku, sonra kaldığımız yerden başla. Önce caveman ve ponytail'i etkinleştir."
+"Devam edelim. Cevap vermeden önce sırayla şunları yap: 1) caveman ve ponytail kurulu mu kontrol et (`claude plugin list`); kurulu değilse `/home/user/caveman` ve `/home/user/ponytail` klonlarından kur (`claude plugin marketplace add <klasör>` sonra `claude plugin install caveman@caveman` ve `ponytail@ponytail`), 2) `Skill` ile `caveman:caveman` ve `ponytail:ponytail` etkinleştir, 3) `HANDOFF.md` ve `YOL-HARITASI.md` dosyalarını oku, 4) kaldığımız yerden başla."
+
+Not: klonlar yoksa `add_repo` ile caveman ve ponytail repolarını oturuma ekle, sonra kur.
