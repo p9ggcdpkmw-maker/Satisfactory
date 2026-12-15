@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Satisfactory 1.1 — Endüstriyel Hibrit Kokpit, İnteraktif Tuval & Tam Tarif Planlayıcı (v3)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 1. TOP COCKPIT STRIP -->
+<header class="cockpit-strip">
+  <div class="brand-group">
+    <span class="ficsit-tag">FICSIT OS • 1.1</span>
+    <div>
+      <div class="brand-title" id="ui-title">Satisfactory 1.1 Endüstriyel Kokpit & Canlı Fabrika Editörü</div>
+      <div class="brand-sub" id="ui-sub">Tüm Standart + Tüm Alternatif Tarifler • İnteraktif Biyom & Tren Tuvali • Canlı Saat Hızı</div>
+    </div>
+  </div>
+
+  <div class="telemetry-bar" id="cockpit-telemetry"></div>
+
+  <div class="top-actions">
+    <div class="lang-switch">
+      <button class="lang-btn active" onclick="setLang('tr')" id="btn-tr">TR</button>
+      <button class="lang-btn" onclick="setLang('en')" id="btn-en">EN</button>
+      <button class="lang-btn" onclick="setLang('both')" id="btn-both">TR+EN</button>
+    </div>
+    <button class="btn btn-red" onclick="resetAllState()" id="btn-reset-all">Sıfırla</button>
+  </div>
+</header>
+
+<!-- MAIN 3-PANE HYBRID WORKSPACE -->
+<main class="workspace">
+
+  <!-- 2. CENTER: INTERACTIVE BIOME / RAIL / MACHINE CANVAS -->
+  <section class="canvas-column">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span id="canvas-head">🗺️ İnteraktif Biyom, Makine Akışı & Tren Ağı Tuvali</span>
+        </div>
+        <div class="mode-tabs">
+          <button class="mode-tab active" onclick="switchCanvasMode('biomes', this)" id="mtab-biomes">Biyom & Tren Haritası</button>
+          <button class="mode-tab" onclick="switchCanvasMode('flow', this)" id="mtab-flow">Üretim Zinciri & Akış</button>
+          <button class="mode-tab" onclick="switchCanvasMode('templates', this)" id="mtab-tpl">Hazır Fabrikalar (28)</button>
+          <button class="mode-tab" onclick="switchCanvasMode('codex', this)" id="mtab-codex">Tam Tarif Ansiklopedisi</button>
+        </div>
+      </div>
+
+      <!-- SUBVIEW A: BIOME & RAIL CANVAS -->
+      <div id="sub-biomes" class="subview active">
+        <div class="canvas-stage">
+          <div class="biome-canvas-grid" id="biome-canvas-grid"></div>
+          <div class="rail-corridor-bar" id="rail-corridor-bar"></div>
+        </div>
+      </div>
+
+      <!-- SUBVIEW B: PRODUCTION CHAIN & FLOW -->
+      <div id="sub-flow" class="subview">
+        <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:10px; font-size:12px;">
+          <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="radio" name="rmode" value="meta" checked onchange="setRecipeMode('meta')">
+            <span id="lbl-rm-meta">✨ Akıllı Meta Tarifler</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="radio" name="rmode" value="standard" onchange="setRecipeMode('standard')">
+            <span id="lbl-rm-std">📦 Sadece Standart Tarifler</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="checkbox" id="chk-deduct" checked onchange="recalculate()">
+            <span id="lbl-deduct">🔄 Hazır tesis üretimini düş</span>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parça</th>
+                <th>İhtiyaç</th>
+                <th>Tarif</th>
+                <th>Makine & Saat</th>
+                <th>Güç</th>
+                <th>Biyom</th>
+              </tr>
+            </thead>
+            <tbody id="flow-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUBVIEW C: 28 READY-MADE FACTORIES CATALOG -->
+      <div id="sub-templates" class="subview">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;" id="tpl-cat-bar"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tesis</th>
+                <th>Kategori</th>
+                <th>Çıkışlar (/dk)</th>
+                <th>Biyom</th>
+                <th>Güç</th>
+                <th>Adet</th>
+              </tr>
+            </thead>
+            <tbody id="tpl-full-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUBVIEW D: FULL RECIPE ENCYCLOPEDIA & MANUAL ITEMS -->
+      <div id="sub-codex" class="subview">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <input type="text" id="codex-q" placeholder="Parça veya tarif ara..." oninput="renderCodex()" style="max-width:220px;" />
+          <select id="codex-type" onchange="renderCodex()" style="max-width:190px;">
+            <option value="ALL">Tümü (Standart + Alt)</option>
+            <option value="STD">Standart Tarifler</option>
+            <option value="ALT">Alternatif Tarifler</option>
+          </select>
+        </div>
+        <div class="table-wrap" style="max-height:360px; overflow-y:auto; margin-bottom:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Parça</th>
+                <th>Tarif</th>
+                <th>Makine</th>
+                <th>Girişler (/dk)</th>
+                <th>Çıkış & Yan Ürün</th>
+              </tr>
+            </thead>
+            <tbody id="codex-tbody"></tbody>
+          </table>
+        </div>
+        <div class="panel-title" style="margin-bottom:8px;">🖐️ Otomasyonsuz (Manuel / Keşif) Eşyalar (17 Eşya)</div>
+        <div class="table-wrap" style="max-height:220px; overflow-y:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Eşya</th>
+                <th>Durum</th>
+                <th>Elde Etme</th>
+              </tr>
+            </thead>
+            <tbody id="manual-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- WORLD RAW RESOURCE CAPS -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title" id="res-head">⛏️ Dünya Hammadde Kapasite Kullanımı (Satisfactory 1.1)</div>
+      </div>
+      <div id="res-bars" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:10px 16px;"></div>
+    </div>
+  </section>
+
+  <!-- 3. RIGHT: LIVE RECIPE, CLOCK SPEED & TARGET EDITOR PANE -->
+  <aside class="editor-column">
+    <div class="editor-sticky">
+
+      <!-- LIVE INSPECTOR: RECIPE, CLOCK SPEED & BIOME -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title" id="insp-head">🎛️ Canlı Tarif & Saat Hızı Editörü</div>
+        </div>
+        <div class="inspector-box">
+          <div class="field-row">
+            <label id="lbl-insp-item">Düzenlenen Parça</label>
+            <select id="insp-item-select" onchange="selectInspectedItem(this.value)"></select>
+          </div>
+          <div class="field-row">
+            <label id="lbl-insp-recipe">Aktif Tarif (Standart / Alternatif)</label>
+            <select id="insp-recipe-select" onchange="applyInspectedRecipe(this.value)"></select>
+          </div>
+          <div class="field-row">
+            <div class="clock-readout">
+              <span id="lbl-insp-clock">Makine Saat Hızı (Clock Speed)</span>
+              <span id="insp-clock-val">100%</span>
+            </div>
+            <input type="range" id="insp-clock-slider" min="10" max="250" step="5" value="100" oninput="applyInspectedClock(this.value)" />
+          </div>
+          <div class="field-row">
+            <label id="lbl-insp-biome">Atanan Biyom Bölgesi</label>
+            <select id="insp-biome-select" onchange="applyInspectedBiome(this.value)"></select>
+          </div>
+          <div id="insp-summary" style="font-size:11.5px; color:var(--muted); padding-top:4px; border-top:1px solid var(--border);"></div>
+        </div>
+      </div>
+
+      <!-- TARGET OUTPUTS & PRESETS -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title" id="tgt-head">🎯 Hedef Üretimler (/dk)</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
+          <button class="btn btn-accent" onclick="applyPreset('endgame2')">Faz 5 (2/dk)</button>
+          <button class="btn" onclick="applyPreset('nuclear')">Nükleer Döngü</button>
+          <button class="btn" onclick="applyPreset('rocketfuel')">600 Roket Yakıtı</button>
+          <button class="btn" onclick="applyPreset('rod2')">2/dk Demir Çubuk</button>
+        </div>
+        <div class="target-mini-grid" id="target-mini-grid"></div>
+      </div>
+
+      <!-- QUICK READY-MADE FACTORY SENCRONIZER -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title" id="quick-tpl-head">🏭 Hazır Tesis Senkronizasyonu</div>
+          <button class="btn btn-green" onclick="addCoreFactories()" style="padding:4px 8px; font-size:11px;">+8 Temel</button>
+        </div>
+        <div class="tpl-compact-list" id="tpl-compact-list"></div>
+      </div>
+
+    </div>
+  </aside>
+
+</main>
+
+<script src="js/app.js"></script>
+<script src="js/bridge.js"></script>
+</body>
+</html>
