@@ -1,5 +1,7 @@
 # Satisfactory Planlayıcı: Yol Haritası
 
+> Güncelleme: oyun sürümü **1.2.5.3** (Steam, 15 Aralık 2026). Sitedeki tüm "1.1" etiketleri 1.2.5.3 olacak.
+
 Canlı site: https://p9ggcdpkmw-maker.github.io/Satisfactory/
 Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızını (örn. 2/dk) seçince tam fabrika planı, biyom ve taşıma önerisi, sıralı kurulum yol haritası veren; ama kullanıcıyı her adımda özgür bırakan bir rehber.
 
@@ -11,6 +13,20 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 5. Oyun haritası ve biyomlar oyunla birebir aynı.
 6. Makineler oyundaki makinelerle birebir aynı ve %100 verimlilikte; makine sayısı, fabrika başına elektrik, "önce şunu kur" sırası.
 7. Özgürlük: doğru/yanlış yok. Her öneri reddedilebilir, taşınabilir, değiştirilebilir. Plan yeniden hesaplanır.
+
+## Veri kaynakları (sıra önemli)
+1. **Kullanıcının oyunundaki `Docs.json` (`CommunityResources/Docs/en-US.json`)**: asıl kaynak, 1.2.5.3. Kullanıcı bilgisayarında klasör paylaşır (Claude masaüstü, Remote Control), ben okurum.
+2. Düğüm konumları: oyunun `Persistent_Level.umap` dosyasından FModel ile çıkarılır; betik yalnızca düğümleri süzer. Olmazsa MIT satisfactory-logistics verisi "1.2 için doğrulanmadı" etiketiyle kullanılır.
+3. satisfactory.wiki.gg: çapraz kontrol (tarifler, düğüm sayıları, makine gücü). Wiki içeriği CC BY-SA, atıf yazılacak.
+4. Satisfactory Calculator: sadece kullanıcının elle kontrol aracı. Botla veri çekilmez (robots.txt kapalı).
+- Ham oyun dosyaları herkese açık repoya konmaz; yalnızca türetilen veri ve kaynak notu konur.
+- Her sayının yanında kaynak ve doğrulama durumu gösterilir. Kesin "%100 birebir" iddiası yazılmaz.
+
+## Bilinen hatalar (düzeltilecek)
+- Oto-Pilot Limestone dünya limiti 69.900, doğrusu 69.300 (wiki; formül: düğüm çarpanları toplamı × 600).
+- Miner hız tabanı etiketsiz: wiki "Maximum per min" Mk.3 + %250 hız (600/dk) tabanında. Tabanı açıkça etiketle (şu an 480 yazıldı, saf düğüm %100).
+- Kokpit `diluted_pfuel` tarifi yanlış ürünün altında (Packaged Fuel olmalı).
+- Hazır şablonların `powerMW`/`powerGenMW` değerleri doğrulanmadı.
 
 ## Bugünkü durum (denetlendi)
 | Alan | Durum |
@@ -39,8 +55,11 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 
 ### Aşama 2: Yeni planlama motoru (ortak veri üzerinde)
 - Hedef eşya ve hız verilir; tarif ağacı çözülür, makine sayısı %100 saat hızıyla hesaplanır (isteğe bağlı saat hızı).
-- En iyi tarif hesapla seçilir: amaç seçilebilir (en az hammadde, en az güç, en az makine, en sade). Her seçimin nedeni gösterilir.
+- En iyi tarif hesapla seçilir (alternatifler ve yan ürünler için küçük doğrusal programlama çözücüsü). Amaç seçilebilir: en az hammadde (varsayılan), en az güç, en az makine, en sade. Her seçimin nedeni gösterilir.
+- **Verimlilik skoru:** her tarif için çıktı başına hammadde, güç, makine sayısı, ek altyapı (su, petrol, boru) ve yan ürün hesaplanır; standart tarife göre fark gösterilir.
+- **Uyarılar (engel değil):** "standarda göre %X fazla hammadde", "su hattı ve Refinery ister", "yan ürün işlenmezse fabrika tıkanır". En verimli seçenek öne çıkarılır, kullanıcı istediğini seçer, uyarı yanında kalır. Başlangıç örneği: Iron Ingot standart 1,0 külçe/cevher, Pure Iron Ingot yaklaşık 1,86 külçe/cevher (ama su + Refinery + 30 MW).
 - Kullanıcı her ara ürün için tarifi kilitleyebilir veya değiştirebilir.
+- **Oyun modu ayarları (1.2):** tarif maliyet çarpanı (0,25 ile 2), güç tüketimi çarpanı (0,25 ile 5), kaynak düğümü saflığı ve rastgeleleştirme seçenekleri plana yansır.
 - Karar: eski iki uygulama silinmez. Yeni motor üçüncü bir sekme olarak eklenir, eşitlik sağlanınca birleştirilir.
 
 ### Aşama 3: Harita ve biyomlar
@@ -62,6 +81,9 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 
 ### Aşama 7: Tasarım ve mobil
 - Düzen, renk, mobil görünüm, erişilebilirlik. Veri ve motor oturduktan sonra.
+
+## Oturum devri
+- Sohbet uzayınca token maliyeti artar. Bu durumda `HANDOFF.md` yazılır (durum, kararlar, açık işler) ve yeni sohbette ondan devam edilir. Claude uzamayı fark edince kullanıcıyı uyarır.
 
 ## Kurallar
 - Her sayı wiki'deki güncel oyun verisiyle doğrulanır; doğrulanamayan açıkça "doğrulanmadı" diye işaretlenir.
