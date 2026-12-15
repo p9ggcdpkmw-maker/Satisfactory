@@ -18,18 +18,18 @@ const WORLD_MAX_CAPS = {
 };
 
 const RAW_EXTRACTORS = {
-  "Iron Ore": { machine: "Miner Mk.3", rate: 600, biome: "Grass Fields" },
-  "Copper Ore": { machine: "Miner Mk.3", rate: 600, biome: "Grass Fields" },
-  "Limestone": { machine: "Miner Mk.3", rate: 600, biome: "Grass Fields" },
-  "Coal": { machine: "Miner Mk.3", rate: 600, biome: "Rocky Desert" },
-  "Caterium Ore": { machine: "Miner Mk.3", rate: 600, biome: "Northern Forest" },
-  "Raw Quartz": { machine: "Miner Mk.3", rate: 600, biome: "Northern Forest" },
-  "Sulfur": { machine: "Miner Mk.3", rate: 600, biome: "Gold Coast & Blue Crater" },
-  "Crude Oil": { machine: "Oil Extractor", rate: 300, biome: "Gold Coast & Blue Crater" },
-  "Bauxite": { machine: "Miner Mk.3", rate: 600, biome: "Red Jungle & Swamp" },
+  "Iron Ore": { machine: "Miner Mk.3", rate: 480, biome: "Grass Fields" },
+  "Copper Ore": { machine: "Miner Mk.3", rate: 480, biome: "Grass Fields" },
+  "Limestone": { machine: "Miner Mk.3", rate: 480, biome: "Grass Fields" },
+  "Coal": { machine: "Miner Mk.3", rate: 480, biome: "Rocky Desert" },
+  "Caterium Ore": { machine: "Miner Mk.3", rate: 480, biome: "Northern Forest" },
+  "Raw Quartz": { machine: "Miner Mk.3", rate: 480, biome: "Northern Forest" },
+  "Sulfur": { machine: "Miner Mk.3", rate: 480, biome: "Gold Coast & Blue Crater" },
+  "Crude Oil": { machine: "Oil Extractor", rate: 240, biome: "Gold Coast & Blue Crater" },
+  "Bauxite": { machine: "Miner Mk.3", rate: 480, biome: "Red Jungle & Swamp" },
   "Nitrogen Gas": { machine: "Resource Well Pressurizer", rate: 600, biome: "Red Jungle & Swamp" },
-  "Uranium": { machine: "Miner Mk.3", rate: 600, biome: "Red Jungle & Swamp" },
-  "SAM": { machine: "Miner Mk.3", rate: 600, biome: "Dune Desert" },
+  "Uranium": { machine: "Miner Mk.3", rate: 480, biome: "Red Jungle & Swamp" },
+  "SAM": { machine: "Miner Mk.3", rate: 480, biome: "Dune Desert" },
   "Water": { machine: "Water Extractor", rate: 120, biome: "Gold Coast & Blue Crater" }
 };
 
@@ -125,7 +125,7 @@ const RECIPES_MULTI = {
   "Diamonds": {
     biome: "Gold Coast & Blue Crater",
     recipes: [
-      { id: "turbo_dia", isMeta: true, isStd: false, nameTr: "Turbo Diamonds [Önerilen: 600 Kömür + 40 Turbo Yakıt → 60/dk]", nameEn: "Turbo Diamonds [Optimal: 600 Coal + 40 Turbofuel → 60/min]", machine: "Particle Accelerator", out: 60, inputs: { "Coal": 600, "Turbofuel": 40 } },
+      { id: "turbo_dia", isMeta: true, isStd: false, nameTr: "Turbo Diamonds [Önerilen: 600 Kömür + 40 Paketli Turbo Yakıt → 60/dk]", nameEn: "Turbo Diamonds [Optimal: 600 Coal + 40 Packaged Turbofuel → 60/min]", machine: "Particle Accelerator", out: 60, inputs: { "Coal": 600, "Packaged Turbofuel": 40 } },
       { id: "oil_dia", isMeta: false, isStd: false, nameTr: "Oil-Based Diamonds (200 Ham Petrol → 40/dk)", nameEn: "Oil-Based Diamonds (200 Crude Oil → 40/min)", machine: "Particle Accelerator", out: 40, inputs: { "Crude Oil": 200 } },
       { id: "std", isMeta: false, isStd: true, nameTr: "Standart Elmas (600 Kömür → 30/dk)", nameEn: "Standard Diamonds (600 Coal → 30/min)", machine: "Particle Accelerator", out: 30, inputs: { "Coal": 600 } }
     ]
@@ -135,6 +135,18 @@ const RECIPES_MULTI = {
     recipes: [
       { id: "turbo_blend", isMeta: true, isStd: false, nameTr: "Turbo Blend Fuel [Önerilen: Sıkıştırılmış Kömür Gerektirmez]", nameEn: "Turbo Blend Fuel [Optimal: No Compacted Coal]", machine: "Blender", out: 45, inputs: { "Fuel": 15, "Heavy Oil Residue": 30, "Sulfur": 22.5, "Petroleum Coke": 22.5 } },
       { id: "std", isMeta: false, isStd: true, nameTr: "Standart Turbo Yakıt (Yakıt + Sıkıştırılmış Kömür)", nameEn: "Standard Turbofuel (Fuel + Compacted Coal)", machine: "Refinery", out: 18.75, inputs: { "Fuel": 22.5, "Compacted Coal": 15 } }
+    ]
+  },
+  "Packaged Turbofuel": {
+    biome: "Gold Coast & Blue Crater",
+    recipes: [
+      { id: "std", isMeta: true, isStd: true, nameTr: "Standart Paketli Turbo Yakıt (20 Turbo Yakıt + 20 Boş Bidon → 20/dk)", nameEn: "Standard Packaged Turbofuel (20 Turbofuel + 20 Empty Canister → 20/min)", machine: "Packager", out: 20, inputs: { "Turbofuel": 20, "Empty Canister": 20 } }
+    ]
+  },
+  "Empty Canister": {
+    biome: "Gold Coast & Blue Crater",
+    recipes: [
+      { id: "std", isMeta: true, isStd: true, nameTr: "Standart Boş Bidon (30 Plastik → 60/dk)", nameEn: "Standard Empty Canister (30 Plastic → 60/min)", machine: "Constructor", out: 60, inputs: { "Plastic": 30 } }
     ]
   },
   "Compacted Coal": {
@@ -345,7 +357,7 @@ const RECIPES_MULTI = {
   "Rubber": {
     biome: "Gold Coast & Blue Crater",
     recipes: [
-      { id: "res_rubber", isMeta: true, isStd: false, nameTr: "Residual + Recycled Rubber [Önerilen: 30 Petrol + 20 Su → 60/dk]", nameEn: "Residual + Recycled Rubber [Optimal: 30 Oil + 20 Water → 60/min]", machine: "Refinery", out: 60, inputs: { "Crude Oil": 30, "Water": 20 } },
+      { id: "res_rubber", isMeta: true, isStd: false, nameTr: "Geri Dönüşümlü Kauçuk [Önerilen: 30 Plastik + 30 Yakıt → 60/dk]", nameEn: "Recycled Rubber [Optimal: 30 Plastic + 30 Fuel → 60/min]", machine: "Refinery", out: 60, inputs: { "Plastic": 30, "Fuel": 30 } },
       { id: "std", isMeta: false, isStd: true, nameTr: "Standart Kauçuk (30 Ham Petrol → 20/dk)", nameEn: "Standard Rubber (30 Crude Oil → 20/min)", machine: "Refinery", out: 20, inputs: { "Crude Oil": 30 } }
     ]
   },
@@ -398,8 +410,8 @@ const RECIPES_MULTI = {
   "Encased Industrial Beam": {
     biome: "Rocky Desert",
     recipes: [
-      { id: "enc_pipe", isMeta: true, isStd: false, nameTr: "Encased Industrial Pipe [Önerilen: 28 Boru + 20 Beton → 4/dk]", nameEn: "Encased Industrial Pipe [Optimal: 28 Pipe + 20 Concrete → 4/min]", machine: "Assembler", out: 4, inputs: { "Steel Pipe": 28, "Concrete": 20 } },
-      { id: "std", isMeta: false, isStd: true, nameTr: "Standart Kaplamalı Kiriş (24 Kiriş + 30 Beton → 6/dk)", nameEn: "Standard Encased Beam (24 Beam + 30 Concrete → 6/min)", machine: "Assembler", out: 6, inputs: { "Steel Beam": 24, "Concrete": 30 } }
+      { id: "enc_pipe", isMeta: true, isStd: false, nameTr: "Encased Industrial Pipe [Önerilen: 24 Boru + 20 Beton → 4/dk]", nameEn: "Encased Industrial Pipe [Optimal: 24 Pipe + 20 Concrete → 4/min]", machine: "Assembler", out: 4, inputs: { "Steel Pipe": 24, "Concrete": 20 } },
+      { id: "std", isMeta: false, isStd: true, nameTr: "Standart Kaplamalı Kiriş (18 Kiriş + 36 Beton → 6/dk)", nameEn: "Standard Encased Beam (18 Beam + 36 Concrete → 6/min)", machine: "Assembler", out: 6, inputs: { "Steel Beam": 18, "Concrete": 36 } }
     ]
   },
   "Reinforced Iron Plate": {

@@ -74,7 +74,7 @@ function renderRegionalTab(plan) {
     const rawHtml = raws.length === 0
       ? `<span class="text-xs text-slate-500">${t.regNoRaw}</span>`
       : raws.map(([rk, rv]) => {
-          const ext = RAW_EXTRACTORS[rk] || { machine: "Miner Mk.3", rate: 600 };
+          const ext = RAW_EXTRACTORS[rk] || { machine: "Miner Mk.3", rate: 480 };
           const mCount = Math.ceil((rv / ext.rate) - 0.0001);
           return `
             <span class="inline-flex items-center gap-1.5 bg-ficsit-bg border border-ficsit-border rounded-lg px-2.5 py-1 text-[11px]">

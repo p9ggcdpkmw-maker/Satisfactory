@@ -384,7 +384,7 @@ const RECIPES = {
   ],
   "Supercomputer": [
     { id: "std_sc", nameTr: "Standart: Süper Bilgisayar", nameEn: "Standard: Supercomputer", alt: false, meta: false, machine: "Manufacturer", power: 55, out: 1.875, inputs: { "Computer": 7.5, "AI Limiter": 3.75, "High-Speed Connector": 5.625, "Plastic": 52.5 } },
-    { id: "ss_sc", nameTr: "Alt: Süper-Durum Bilgisayarı (Meta)", nameEn: "Alt: Super-State Computer (Meta)", alt: true, meta: true, machine: "Manufacturer", power: 55, out: 2.4, inputs: { "Computer": 7.2, "Electromagnetic Control Rod": 2.4, "Wire": 60, "Steel Pipe": 30 } },
+    { id: "ss_sc", nameTr: "Alt: Süper-Durum Bilgisayarı (Meta)", nameEn: "Alt: Super-State Computer (Meta)", alt: true, meta: true, machine: "Manufacturer", power: 55, out: 2.4, inputs: { "Computer": 7.2, "Electromagnetic Control Rod": 2.4, "Battery": 24, "Wire": 60 } },
     { id: "oc_sc", nameTr: "Alt: Hız Aşırtmalı Süper Bilgisayar", nameEn: "Alt: OC Supercomputer", alt: true, meta: false, machine: "Assembler", power: 15, out: 3, inputs: { "Radio Control Unit": 6, "Cooling System": 6 } }
   ],
   "Electromagnetic Control Rod": [
@@ -434,7 +434,7 @@ const RECIPES = {
   ],
   "Turbo Motor": [
     { id: "std_tm", nameTr: "Standart: Turbo Motor", nameEn: "Standard: Turbo Motor", alt: false, meta: false, machine: "Manufacturer", power: 55, out: 1.875, inputs: { "Cooling System": 7.5, "Radio Control Unit": 3.75, "Motor": 7.5, "Rubber": 45 } },
-    { id: "tp_tm", nameTr: "Alt: Turbo Basınçlı Motor (Meta)", nameEn: "Alt: Turbo Pressure Motor (Meta)", alt: true, meta: true, machine: "Manufacturer", power: 55, out: 3.75, inputs: { "Motor": 7.5, "Radio Control Unit": 1.875, "Electromagnetic Control Rod": 3.75, "Rotor": 7.5 } },
+    { id: "tp_tm", nameTr: "Alt: Turbo Elektrikli Motor", nameEn: "Alt: Turbo Electric Motor", alt: true, meta: true, machine: "Manufacturer", power: 55, out: 2.8125, inputs: { "Motor": 6.5625, "Radio Control Unit": 8.4375, "Electromagnetic Control Rod": 4.6875, "Rotor": 6.5625 } },
     { id: "te_tm", nameTr: "Alt: Turbo Elektrikli Motor", nameEn: "Alt: Turbo Electric Motor", alt: true, meta: false, machine: "Manufacturer", power: 55, out: 2.8125, inputs: { "Motor": 6.5625, "Radio Control Unit": 8.4375, "Electromagnetic Control Rod": 4.6875, "Rotor": 6.5625 } }
   ],
   "Pressure Conversion Cube": [
@@ -468,10 +468,10 @@ const RECIPES = {
     { id: "unit_pfr", nameTr: "Alt: Plütonyum Yakıt Ünitesi (Meta)", nameEn: "Alt: Plutonium Fuel Unit (Meta)", alt: true, meta: true, machine: "Assembler", power: 15, out: 0.5, inputs: { "Encased Plutonium Cell": 10, "Pressure Conversion Cube": 0.5 } }
   ],
   "Uranium Waste": [
-    { id: "react_uw", nameTr: "Reaktör Çıkışı (1 Çubuk = 50 Atık/dk)", nameEn: "Reactor Output (1 Rod = 50 Waste/min)", alt: false, meta: true, machine: "Nuclear Power Plant", power: -2500, out: 50, inputs: { "Uranium Fuel Rod": 0.2, "Water": 240 } }
+    { id: "react_uw", nameTr: "Reaktör Çıkışı (0.2 Çubuk/dk = 10 Atık/dk)", nameEn: "Reactor Output (0.2 Rod/min = 10 Waste/min)", alt: false, meta: true, machine: "Nuclear Power Plant", power: -2500, out: 10, inputs: { "Uranium Fuel Rod": 0.2, "Water": 240 } }
   ],
   "Plutonium Waste": [
-    { id: "react_pw", nameTr: "Reaktör Çıkışı (Plütonyum = 10 Atık/dk)", nameEn: "Reactor Output (Plutonium = 10 Waste/min)", alt: false, meta: true, machine: "Nuclear Power Plant", power: -2500, out: 10, inputs: { "Plutonium Fuel Rod": 0.1, "Water": 240 } }
+    { id: "react_pw", nameTr: "Reaktör Çıkışı (0.1 Çubuk/dk = 1 Atık/dk)", nameEn: "Reactor Output (0.1 Rod/min = 1 Waste/min)", alt: false, meta: true, machine: "Nuclear Power Plant", power: -2500, out: 1, inputs: { "Plutonium Fuel Rod": 0.1, "Water": 240 } }
   ],
   "Ficsonium": [
     { id: "std_fics", nameTr: "Standart: Ficsonium (Sıfır Atık)", nameEn: "Standard: Ficsonium (Zero-Waste)", alt: false, meta: true, machine: "Particle Accelerator", power: 1000, out: 10, inputs: { "Plutonium Waste": 10, "Singularity Cell": 10, "Dark Matter Residue": 200 } }
@@ -494,7 +494,7 @@ const RECIPES = {
     { id: "cloud_dia", nameTr: "Alt: Bulutlu Elmas", nameEn: "Alt: Cloudy Diamonds", alt: true, meta: false, machine: "Particle Accelerator", power: 1000, out: 20, inputs: { "Coal": 240, "Limestone": 480 } }
   ],
   "Packaged Turbofuel": [
-    { id: "std_ptf", nameTr: "Standart: Paketli Turbo Yakıt", nameEn: "Standard: Packaged Turbofuel", alt: false, meta: true, machine: "Packager", power: 10, out: 40, inputs: { "Turbofuel": 40, "Empty Canister": 40 } }
+    { id: "std_ptf", nameTr: "Standart: Paketli Turbo Yakıt", nameEn: "Standard: Packaged Turbofuel", alt: false, meta: true, machine: "Packager", power: 10, out: 20, inputs: { "Turbofuel": 20, "Empty Canister": 20 } }
   ],
   "Time Crystal": [
     { id: "std_tc", nameTr: "Standart: Zaman Kristali", nameEn: "Standard: Time Crystal", alt: false, meta: true, machine: "Converter", power: 250, out: 6, inputs: { "Diamonds": 12 } }
@@ -556,7 +556,7 @@ const RECIPES = {
     { id: "std_ads", nameTr: "Standart: Montaj Direktör Sistemi", nameEn: "Standard: Assembly Director System", alt: false, meta: true, machine: "Assembler", power: 15, out: 0.75, inputs: { "Adaptive Control Unit": 1.5, "Supercomputer": 0.75 } }
   ],
   "Magnetic Field Generator": [
-    { id: "std_mfg", nameTr: "Standart: Manyetik Alan Jeneratörü", nameEn: "Standard: Magnetic Field Generator", alt: false, meta: true, machine: "Manufacturer", power: 55, out: 1, inputs: { "Versatile Framework": 2.5, "Electromagnetic Control Rod": 1 } }
+    { id: "std_mfg", nameTr: "Standart: Manyetik Alan Jeneratörü", nameEn: "Standard: Magnetic Field Generator", alt: false, meta: true, machine: "Assembler", power: 15, out: 1, inputs: { "Versatile Framework": 2.5, "Electromagnetic Control Rod": 1 } }
   ],
   "Thermal Propulsion Rocket": [
     { id: "std_tpr", nameTr: "Standart: Termal İtki Roketi", nameEn: "Standard: Thermal Propulsion Rocket", alt: false, meta: true, machine: "Manufacturer", power: 55, out: 1, inputs: { "Modular Engine": 2.5, "Turbo Motor": 1, "Cooling System": 3, "Fused Modular Frame": 1 } }
@@ -571,7 +571,7 @@ const RECIPES = {
     { id: "std_aies", nameTr: "Standart: YZ Genişletme Sunucusu", nameEn: "Standard: AI Expansion Server", alt: false, meta: true, machine: "Quantum Encoder", power: 1000, out: 4, inputs: { "Magnetic Field Generator": 4, "Neural-Quantum Processor": 4, "Superposition Oscillator": 4, "Excited Photonic Matter": 100 }, byprod: { "Dark Matter Residue": 100 } }
   ],
   "Ballistic Warp Drive": [
-    { id: "std_bwd", nameTr: "Standart: Balistik Büküm Sürücüsü", nameEn: "Standard: Ballistic Warp Drive", alt: false, meta: true, machine: "Manufacturer", power: 55, out: 1, inputs: { "Thermal Propulsion Rocket": 1, "Singularity Cell": 5, "Dark Matter Crystal": 20, "Superposition Oscillator": 2 } }
+    { id: "std_bwd", nameTr: "Standart: Balistik Büküm Sürücüsü", nameEn: "Standard: Ballistic Warp Drive", alt: false, meta: true, machine: "Manufacturer", power: 55, out: 1, inputs: { "Thermal Propulsion Rocket": 1, "Singularity Cell": 5, "Dark Matter Crystal": 40, "Superposition Oscillator": 2 } }
   ]
 };
 

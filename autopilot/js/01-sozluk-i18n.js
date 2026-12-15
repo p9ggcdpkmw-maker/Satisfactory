@@ -184,7 +184,7 @@ const UI_TEXT = {
 
 // Makine İsimleri & Resmi Satisfactory 1.1 Güç Tüketimleri (Ortalama MW)
 const MACHINES_DB = {
-  "Miner Mk.3": { tr: "Maden Çıkarıcı Mk.3", en: "Miner Mk.3", mw: 30 },
+  "Miner Mk.3": { tr: "Maden Çıkarıcı Mk.3", en: "Miner Mk.3", mw: 45 },
   "Water Extractor": { tr: "Su Çıkarıcı", en: "Water Extractor", mw: 20 },
   "Oil Extractor": { tr: "Petrol Çıkarıcı", en: "Oil Extractor", mw: 40 },
   "Resource Well Pressurizer": { tr: "Kaynak Kuyusu Basınçlandırıcı", en: "Resource Well Pressurizer", mw: 150 },
@@ -314,6 +314,8 @@ const ITEMS_I18N = {
   "Heavy Oil Residue": { tr: "Ağır Petrol Kalıntısı", en: "Heavy Oil Residue" },
   "Fuel": { tr: "Yakıt", en: "Fuel" },
   "Turbofuel": { tr: "Turbo Yakıt", en: "Turbofuel" },
+  "Packaged Turbofuel": { tr: "Paketli Turbo Yakıt", en: "Packaged Turbofuel" },
+  "Empty Canister": { tr: "Boş Bidon", en: "Empty Canister" },
   "Compacted Coal": { tr: "Sıkıştırılmış Kömür", en: "Compacted Coal" },
   "Plastic": { tr: "Plastik", en: "Plastic" },
   "Rubber": { tr: "Kauçuk", en: "Rubber" },
