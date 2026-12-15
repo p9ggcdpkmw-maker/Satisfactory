@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Satisfactory 1.1 — Akıllı Oto-Pilot &amp; Modüler Fabrika Planlayıcı</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'sans-serif'],
+          mono: ['JetBrains Mono', 'monospace'],
+        },
+        colors: {
+          ficsit: {
+            bg: '#0b0f19',
+            panel: '#111827',
+            card: '#141c2b',
+            elevated: '#1d273b',
+            border: '#29354d',
+            orange: '#f97316',
+            amber: '#f59e0b',
+            cyan: '#06b6d4',
+            emerald: '#10b981',
+            purple: '#a855f7',
+            red: '#ef4444'
+          }
+        }
+      }
+    }
+  }
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- ========================================================= -->
+  <!-- ÜST KOMUTA MERKEZİ & ANINDA ÇİFT DİL ANAHTARI              -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-50 bg-ficsit-panel/95 backdrop-blur border-b-2 border-ficsit-orange px-3 sm:px-6 py-3 shadow-2xl">
+    <div class="max-w-[1720px] mx-auto flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Marka ve Başlık -->
+      <div class="flex items-center gap-3">
+        <div class="bg-gradient-to-br from-ficsit-orange to-ficsit-amber text-ficsit-bg font-black text-sm sm:text-base px-3 py-1.5 rounded-xl tracking-tight shadow-lg shadow-ficsit-orange/25">
+          FICSIT 1.1
+        </div>
+        <div>
+          <h1 id="ui-app-title" class="text-sm sm:text-lg font-extrabold tracking-tight text-white leading-tight">
+            SATISFACTORY 1.1 — NİHAİ AKILLI OTO-PİLOT &amp; FABRİKA PLANLAYICI
+          </h1>
+          <p id="ui-app-subtitle" class="text-[11px] sm:text-xs text-slate-400">
+            %100 Birebir Oyun Oranları • Akıllı Meta Tarifler • Sinerjik 28 Tesis • Bölgesel Lojistik Rehberi
+          </p>
+        </div>
+      </div>
+
+      <!-- ANINDA ÇİFT DİL ANAHTARI (🇹🇷 TÜRKÇE / 🇬🇧 ENGLISH / TR+EN) -->
+      <div class="flex items-center gap-1.5 bg-ficsit-bg p-1 rounded-xl border border-ficsit-border shadow-inner">
+        <button id="lang-btn-tr" onclick="setLanguage('tr')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 bg-ficsit-orange text-ficsit-bg shadow">
+          <span>🇹🇷</span> <span>Türkçe</span>
+        </button>
+        <button id="lang-btn-en" onclick="setLanguage('en')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 text-slate-400 hover:text-white">
+          <span>🇬🇧</span> <span>English</span>
+        </button>
+        <button id="lang-btn-bi" onclick="toggleBilingualLabels()" title="İki Dilli Terim Etiketi / Bilingual Item Labels" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer border border-ficsit-border text-slate-400 hover:text-ficsit-cyan">
+          TR+EN
+        </button>
+      </div>
+
+      <!-- CANLI TELEMETRİ GÖSTERGELERİ -->
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 text-xs">
+        <div id="hud-power-box" class="bg-ficsit-bg border border-ficsit-border rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">
+          <span id="hud-lbl-power" class="text-slate-400">⚡ Güç:</span>
+          <strong id="hud-val-power" class="font-mono text-ficsit-emerald">0 / 0 MW</strong>
+        </div>
+        <div class="bg-ficsit-bg border border-ficsit-border rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">
+          <span id="hud-lbl-machines" class="text-slate-400">⚙️ Makine:</span>
+          <strong id="hud-val-machines" class="font-mono text-ficsit-cyan">0</strong>
+        </div>
+        <div class="bg-ficsit-bg border border-ficsit-border rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">
+          <span id="hud-lbl-factories" class="text-slate-400">🏭 Tesis:</span>
+          <strong id="hud-val-factories" class="font-mono text-ficsit-amber">0</strong>
+        </div>
+        <div class="bg-ficsit-bg border border-ficsit-border rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">
+          <span id="hud-lbl-world" class="text-slate-400">🌍 Harita:</span>
+          <strong id="hud-val-world" class="font-mono text-ficsit-purple">%0.0</strong>
+        </div>
+      </div>
+
+      <!-- YEDEKLE / İÇE AKTAR -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-export-json" onclick="exportPlanJSON()" class="bg-ficsit-card hover:bg-ficsit-elevated border border-ficsit-amber/50 text-ficsit-amber text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">
+          💾 JSON Dışa Aktar
+        </button>
+        <label id="btn-import-json" class="bg-ficsit-card hover:bg-ficsit-elevated border border-ficsit-cyan/50 text-ficsit-cyan text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">
+          📂 İçe Aktar
+          <input type="file" accept=".json" onchange="importPlanJSON(event)" class="hidden">
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- ANA SEKME NAVİGASYONU -->
+  <nav class="bg-ficsit-panel border-b border-ficsit-border px-3 sm:px-6 pt-2">
+    <div class="max-w-[1720px] mx-auto flex gap-1.5 overflow-x-auto">
+      <button id="tab-btn-autopilot" onclick="switchTab('autopilot')" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-extrabold rounded-t-xl border border-b-0 border-ficsit-border bg-ficsit-bg text-ficsit-orange border-t-2 border-t-ficsit-orange whitespace-nowrap cursor-pointer">
+        ⚡ Oto-Pilot (Sıfır Detay Otomatik Plan)
+      </button>
+      <button id="tab-btn-templates" onclick="switchTab('templates')" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border border-transparent text-slate-400 hover:text-white hover:bg-ficsit-card/60 whitespace-nowrap cursor-pointer">
+        🏭 Hazır Fabrikalar (<span id="badge-tpl-count">0</span> / 28 Şablon)
+      </button>
+      <button id="tab-btn-regional" onclick="switchTab('regional')" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border border-transparent text-slate-400 hover:text-white hover:bg-ficsit-card/60 whitespace-nowrap cursor-pointer">
+        📍 Şunu Şuraya Kur (Kurulum &amp; Lojistik)
+      </button>
+      <button id="tab-btn-analytics" onclick="switchTab('analytics')" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border border-transparent text-slate-400 hover:text-white hover:bg-ficsit-card/60 whitespace-nowrap cursor-pointer">
+        📊 Makine, Hammadde, Güç &amp; Tarif Doğrulama
+      </button>
+    </div>
+  </nav>
+
+  <!-- BİLDİRİM TOAST -->
+  <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 bg-ficsit-panel border-l-4 border-ficsit-emerald text-white px-4 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-semibold max-w-md"></div>
+
+  <!-- ========================================================= -->
+  <!-- ANA İÇERİK ALANI                                          -->
+  <!-- ========================================================= -->
+  <main class="flex-1 blueprint-grid">
+
+    <!-- ======================================================= -->
+    <!-- SEKME 1: OTO-PİLOT (SIFIR DETAY AKILLI PLANLAYICI)        -->
+    <!-- ======================================================= -->
+    <section id="sec-autopilot" class="tab-panel max-w-[1720px] mx-auto p-4 sm:p-6 space-y-6">
+
+      <!-- Kontrol ve Akıllı Optimizasyon Başlığı -->
+      <div class="bg-ficsit-card border border-ficsit-border rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-ficsit-border">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span id="ui-auto-badge" class="bg-ficsit-emerald/15 text-ficsit-emerald border border-ficsit-emerald/40 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                ✅ %100 BİREBİR SATISFACTORY 1.1 ORANLARI + CANLI ADAPTE OLAN ZİNCİR
+              </span>
+              <span id="ui-synergy-live-badge" class="hidden bg-ficsit-cyan/15 text-ficsit-cyan border border-ficsit-cyan/40 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                🔗 Akıllı Sinerji Aktif
+              </span>
+            </div>
+            <h2 id="ui-auto-heading" class="text-lg sm:text-xl font-extrabold text-white">
+              Hedef Ürünleri Seç — En Mantıklı Tarifler &amp; En Uygun Bölgeler Otomatik Hesaplansın
+            </h2>
+            <p id="ui-auto-desc" class="text-xs sm:text-sm text-slate-400 mt-0.5">
+              Oyundaki birebir giriş/çıkış hızlarıyla (ör. 2/dk Demir Çubuk = 2/dk Demir Külçesi, 0.13 Üretici = 1 makine @ %13.3 saat hızı) çalışır. İsterseniz herhangi bir ara parçanın tarifini değiştirin; tüm zincir anında uyarlanır.
+            </p>
+          </div>
+
+          <!-- Sağ Kontroller: Tarif Modu + Akıllı Sinerji -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+            <div class="bg-ficsit-bg border border-ficsit-border rounded-xl p-2.5 flex flex-col gap-1.5">
+              <span id="ui-lbl-recipe-strategy" class="text-[11px] font-bold text-slate-400">Global Tarif Stratejisi:</span>
+              <div class="flex gap-1">
+                <button id="btn-strat-meta" onclick="setRecipeStrategy('META')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-ficsit-emerald text-ficsit-bg transition cursor-pointer">
+                  🧠 Meta Alternatif Tarifler (Önerilen)
+                </button>
+                <button id="btn-strat-std" onclick="setRecipeStrategy('STD')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer">
+                  📘 Standart Tarifler
+                </button>
+              </div>
+            </div>
+
+            <div onclick="toggleSmartSynergy()" class="bg-ficsit-bg border border-ficsit-border hover:border-ficsit-cyan rounded-xl p-3 flex items-center gap-3 cursor-pointer transition">
+              <input id="chk-smart-synergy" type="checkbox" checked class="w-4 h-4 accent-ficsit-cyan cursor-pointer" onclick="event.stopPropagation(); toggleSmartSynergy()">
+              <div>
+                <div id="ui-lbl-synergy-title" class="text-xs font-extrabold text-white">Hazır fabrikaların üretimini Oto-Pilottan düş</div>
+                <div id="ui-lbl-synergy-sub" class="text-[11px] text-slate-400">Çift fabrika kurulumunu otomatik engeller</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tek Tıkla Senaryo Butonları -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="ui-lbl-presets" class="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1">Tek Tıkla Senaryolar:</span>
+            <button id="btn-scen-p5-2" onclick="applyScenario('p5_2')" class="bg-ficsit-purple/20 hover:bg-ficsit-purple/30 border border-ficsit-purple text-ficsit-purple text-xs font-extrabold px-3.5 py-2 rounded-xl transition cursor-pointer">
+              🚀 Phase 5 Finale: 2/dk Tümü
+            </button>
+            <button id="btn-scen-p5-1" onclick="applyScenario('p5_1')" class="bg-ficsit-cyan/20 hover:bg-ficsit-cyan/30 border border-ficsit-cyan text-ficsit-cyan text-xs font-extrabold px-3.5 py-2 rounded-xl transition cursor-pointer">
+              🎯 Starter End-Game: 1/dk
+            </button>
+            <button id="btn-scen-p5-5" onclick="applyScenario('p5_5')" class="bg-ficsit-amber/20 hover:bg-ficsit-amber/30 border border-ficsit-amber text-ficsit-amber text-xs font-extrabold px-3.5 py-2 rounded-xl transition cursor-pointer">
+              🏆 Mega Factory: 5/dk
+            </button>
+            <button id="btn-scen-rod2" onclick="applyScenario('rod2')" class="bg-ficsit-emerald/15 hover:bg-ficsit-emerald/25 border border-ficsit-emerald/60 text-ficsit-emerald text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer">
+              🧪 Test: 2/dk Demir Çubuk (1:1 Oran)
+            </button>
+            <button id="btn-scen-reset" onclick="applyScenario('reset')" class="bg-ficsit-elevated hover:bg-ficsit-border text-slate-300 text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer">
+              🧹 Sıfırla
+            </button>
+          </div>
+
+          <button id="btn-goto-regional" onclick="switchTab('regional')" class="bg-gradient-to-r from-ficsit-orange to-ficsit-amber hover:brightness-110 text-ficsit-bg font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-lg shadow-ficsit-orange/25 transition cursor-pointer">
+            📍 Şunu Şuraya Kur Rehberine Git →
+          </button>
+        </div>
+
+        <!-- Otomatik Yan Ürün & Döngü Uyarıları -->
+        <div id="autopilot-byproduct-alerts" class="hidden space-y-2 pt-2"></div>
+      </div>
+
+      <!-- Hedef Ürün Seçim Kartları -->
+      <div class="bg-ficsit-card border border-ficsit-border rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 id="ui-targets-title" class="text-base font-extrabold text-white">🎯 Hedef Ürün Çıktı Hızları (/dk)</h3>
+          <span id="ui-targets-hint" class="text-xs text-slate-400">Faz 4 &amp; Faz 5 Uzay Asansörü ürünleri ile temel ara parçaları doğrudan girebilirsiniz.</span>
+        </div>
+        <div id="autopilot-targets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Akıllı Üretim Zinciri ve Canlı Tarif Özelleştirme Tablosu -->
+      <div class="bg-ficsit-card border border-ficsit-border rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 mb-4 border-b border-ficsit-border">
+          <div>
+            <h3 id="ui-chain-title" class="text-base sm:text-lg font-extrabold text-white">
+              🧬 Otomatik Çözümlenen Tam Üretim Zinciri &amp; Canlı Tarif Özelleştirici
+            </h3>
+            <p id="ui-chain-sub" class="text-xs text-slate-400">
+              Her satırda tam kesirli makine ihtiyacı (ör. 0.13) + yuvarlanmış kurulum adedi &amp; saat hızı (ör. 1 makine @ %13.3) ve 1:1 girdi/çıktı oranı gösterilir.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-clear-overrides" onclick="clearRecipeOverrides()" class="hidden bg-ficsit-amber/15 hover:bg-ficsit-amber/25 border border-ficsit-amber/50 text-ficsit-amber text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+              ↺ Özel Tarifleri Sıfırla
+            </button>
+            <div id="ui-chain-summary-pill" class="font-mono text-xs font-bold text-ficsit-cyan bg-ficsit-bg px-3 py-1.5 rounded-lg border border-ficsit-border">
+              0 Hat • 0 MW
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-ficsit-border text-ficsit-orange uppercase tracking-wider text-[11px]">
+                <th id="th-item" class="py-3 px-3">Ürün / Otomasyon Durumu</th>
+                <th id="th-netrate" class="py-3 px-3 text-right">Net Üretim (/dk)</th>
+                <th id="th-recipe" class="py-3 px-3">Aktif Tarif &amp; 1:1 Girdi Oranı (Değiştirilebilir)</th>
+                <th id="th-machines" class="py-3 px-3 text-right">Kesirli &amp; Kurulum Makinesi</th>
+                <th id="th-biome" class="py-3 px-3">Önerilen Kurulum Bölgesi</th>
+                <th id="th-power" class="py-3 px-3 text-right">Güç (MW)</th>
+              </tr>
+            </thead>
+            <tbody id="autopilot-chain-tbody" class="divide-y divide-ficsit-border/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- SEKME 2: HAZIR FABRİKALAR (28 MODÜLER ŞABLON)            -->
+    <!-- ======================================================= -->
+    <section id="sec-templates" class="tab-panel hidden max-w-[1720px] mx-auto p-4 sm:p-6 space-y-5">
+      <div class="bg-ficsit-card border border-ficsit-border rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 id="ui-tpl-heading" class="text-lg sm:text-xl font-extrabold text-white">
+              🏭 Hazır Modüler Fabrikalar (28 Tam Ölçekli Tesis Şablonu)
+            </h2>
+            <p id="ui-tpl-desc" class="text-xs sm:text-sm text-slate-400 mt-0.5">
+              Dilediğiniz hazır fabrikaları adediyle seçin. Her tesis en mantıklı biyoma atanır; dilerseniz kart üzerindeki bölge menüsünden yerini değiştirebilirsiniz.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="btn-tpl-core8" onclick="addRecommendedCore8()" class="bg-ficsit-emerald/20 hover:bg-ficsit-emerald/30 border border-ficsit-emerald text-ficsit-emerald text-xs font-extrabold px-3.5 py-2 rounded-xl transition cursor-pointer">
+              ✨ Önerilen 8 Temel Fabrikayı Ekle
+            </button>
+            <button id="btn-tpl-all28" onclick="addAll28Once()" class="bg-ficsit-cyan/20 hover:bg-ficsit-cyan/30 border border-ficsit-cyan text-ficsit-cyan text-xs font-extrabold px-3.5 py-2 rounded-xl transition cursor-pointer">
+              🏭 Tüm 28 Fabrikayı Ekle
+            </button>
+            <button id="btn-tpl-clear" onclick="clearAllTemplates()" class="bg-ficsit-red/15 hover:bg-ficsit-red/25 border border-ficsit-red/50 text-ficsit-red text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+              🗑️ Sıfırla
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-ficsit-border flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div id="tpl-category-bar" class="flex flex-wrap gap-1.5"></div>
+          <div class="w-full md:w-72">
+            <input id="tpl-search-input" type="text" oninput="renderTemplatesTab()" placeholder="Fabrika, ürün veya biyom ara..." class="w-full bg-ficsit-bg border border-ficsit-border focus:border-ficsit-orange rounded-xl px-3.5 py-2 text-xs text-white outline-none">
+          </div>
+        </div>
+      </div>
+
+      <div id="templates-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- SEKME 3: ŞUNU ŞURAYA KUR (BÖLGESEL KURULUM & LOJİSTİK)    -->
+    <!-- ======================================================= -->
+    <section id="sec-regional" class="tab-panel hidden max-w-[1720px] mx-auto p-4 sm:p-6 space-y-5">
+      <div class="bg-ficsit-card border border-ficsit-border rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 id="ui-reg-heading" class="text-lg sm:text-xl font-extrabold text-white">
+              📍 Şunu Şuraya Kur — Adım Adım Bölgesel Kurulum &amp; Tren/Drone Lojistik Rehberi
+            </h2>
+            <p id="ui-reg-desc" class="text-xs sm:text-sm text-slate-400 mt-0.5">
+              6 ana harita bölgesinde hangi fabrikaları kuracağınız, neden o bölgenin en mantıklı seçim olduğu, gereken Miner Mk.3 / Extractor sayıları ve bölgeler arası Tren/Drone sevkiyat hatları.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 bg-ficsit-bg p-1.5 rounded-xl border border-ficsit-border shrink-0">
+            <button id="reg-src-both" onclick="setRegionalSource('BOTH')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-ficsit-orange text-ficsit-bg cursor-pointer">
+              Birleşik Plan (Tümü)
+            </button>
+            <button id="reg-src-auto" onclick="setRegionalSource('AUTO')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer">
+              Sadece Oto-Pilot
+            </button>
+            <button id="reg-src-tpl" onclick="setRegionalSource('TPL')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white cursor-pointer">
+              Sadece Hazır Fabrikalar
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-ficsit-border">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span id="ui-reg-progress-lbl" class="font-bold text-slate-300">Sahada Tamamlanan Kurulum Adımları</span>
+            <span id="ui-reg-progress-val" class="font-mono font-extrabold text-ficsit-emerald">0 / 0 (%0)</span>
+          </div>
+          <div class="w-full h-3 bg-ficsit-bg rounded-full overflow-hidden border border-ficsit-border">
+            <div id="ui-reg-progress-bar" class="h-full bg-gradient-to-r from-ficsit-orange to-ficsit-emerald transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="regional-biomes-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+    </section>
+
+    <!-- ======================================================= -->
+    <!-- SEKME 4: MAKİNE, HAMMADDE, GÜÇ & TARİF DOĞRULAMA        -->
+    <!-- ======================================================= -->
+    <section id="sec-analytics" class="tab-panel hidden max-w-[1720px] mx-auto p-4 sm:p-6 space-y-6">
+      <!-- Güç Dengesi Panosu -->
+      <div id="analytics-power-card" class="bg-ficsit-card border border-ficsit-border rounded-2xl p-5 shadow-xl"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Makine Sayıları -->
+        <div class="bg-ficsit-card border border-ficsit-border rounded-2xl p-5 shadow-xl">
+          <div class="flex items-center justify-between pb-3 mb-4 border-b border-ficsit-border">
+            <h3 id="ui-ana-machines-title" class="text-base font-extrabold text-white">⚙️ Toplam Kurulacak Makine Dökümü</h3>
+            <span id="ui-ana-machines-badge" class="font-mono text-xs font-bold text-ficsit-cyan bg-ficsit-bg px-3 py-1 rounded-lg border border-ficsit-border">0 Makine</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-ficsit-border text-ficsit-orange">
+                  <th id="th-ana-mtype" class="py-2.5 px-2">Makine Türü</th>
+                  <th id="th-ana-mexact" class="py-2.5 px-2 text-right">Kesirli İhtiyaç</th>
+                  <th id="th-ana-mcount" class="py-2.5 px-2 text-right">Kurulacak Adet</th>
+                  <th id="th-ana-mtotal" class="py-2.5 px-2 text-right">Toplam Güç</th>
+                </tr>
+              </thead>
+              <tbody id="analytics-machines-tbody" class="divide-y divide-ficsit-border/60"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Dünya Haritası Kaynak Sınırları -->
+        <div class="bg-ficsit-card border border-ficsit-border rounded-2xl p-5 shadow-xl">
+          <div class="flex items-center justify-between pb-3 mb-4 border-b border-ficsit-border">
+            <h3 id="ui-ana-res-title" class="text-base font-extrabold text-white">🌍 Dünya Haritası Kaynak Kapasitesi Kullanımı</h3>
+            <span class="text-[11px] font-mono text-slate-400">MASSAGE-2(A-B)b (1.1)</span>
+          </div>
+          <div id="analytics-resources-grid" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- OTOMASYON VS OTOMASYONSUZ EŞYALAR & TARİF DOĞRULAMA KÜTÜPHANESİ -->
+      <div class="bg-ficsit-card border border-ficsit-border rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-ficsit-border">
+          <div>
+            <h3 id="ui-audit-title" class="text-base sm:text-lg font-extrabold text-white">
+              🔍 Satisfactory 1.1 Tarif Doğrulama &amp; Otomasyonsuz Eşyalar Denetim Rehberi
+            </h3>
+            <p id="ui-audit-sub" class="text-xs text-slate-400">
+              Oyundaki hangi eşyaların tam otomasyonla üretildiğini (⚙️ Otomasyon) ve hangilerinin keşif/el üretimi/ekipman atölyesi gerektirdiğini (🖐️ Otomasyonsuz) buradan anında sorgulayabilirsiniz.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="audit-filter-all" onclick="setAuditFilter('ALL')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-ficsit-orange text-ficsit-bg cursor-pointer">Tümü</button>
+            <button id="audit-filter-auto" onclick="setAuditFilter('AUTO')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-ficsit-bg text-ficsit-emerald border border-ficsit-emerald/40 cursor-pointer">⚙️ Otomasyon (Tarifler)</button>
+            <button id="audit-filter-manual" onclick="setAuditFilter('MANUAL')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-ficsit-bg text-ficsit-purple border border-ficsit-purple/40 cursor-pointer">🖐️ Otomasyonsuz / Manuel</button>
+            <input id="audit-search-input" type="text" oninput="renderAuditSection()" placeholder="Eşya veya tarif ara..." class="bg-ficsit-bg border border-ficsit-border focus:border-ficsit-cyan rounded-xl px-3 py-1.5 text-xs text-white outline-none">
+          </div>
+        </div>
+
+        <div id="audit-list-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer id="ui-footer" class="bg-ficsit-panel border-t border-ficsit-border py-3 px-4 text-center text-xs text-slate-500">
+    FICSIT Engineering Terminal • Satisfactory 1.1 Çift Dilli Akıllı Oto-Pilot &amp; Modüler Fabrika Planlayıcı (%100 Birebir Oyun Oranları)
+  </footer>
+
+<script src="../shared/machines.js"></script>
+<script src="../shared/recipes.js"></script>
+<script src="js/01-sozluk-i18n.js"></script>
+<script src="js/02-manuel-esyalar.js"></script>
+<script src="js/03-tarifler.js"></script>
+<script src="js/04-sablonlar.js"></script>
+<script src="js/05-durum-state.js"></script>
+<script src="js/06-uretim-motoru.js"></script>
+<script src="js/07-dil-anahtari.js"></script>
+<script src="js/08-sekme-render.js"></script>
+<script src="js/09-sablon-render.js"></script>
+<script src="js/10-bolgesel-kurulum.js"></script>
+<script src="js/11-dogrulama.js"></script>
+<script src="js/12-ana-render-yedek.js"></script>
+<script src="js/99-bridge.js"></script>
+</body>
+</html>

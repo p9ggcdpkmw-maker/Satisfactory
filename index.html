@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Satisfactory 1.1 — Birleşik Fabrika Kokpiti</title>
+<link rel="stylesheet" href="assets/shell.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">FICSIT INDUSTRIES <span style="color:var(--cyan)">/</span> SATISFACTORY 1.1<small>Birleşik Fabrika Planlayıcısı · Oto-Pilot + Endüstriyel Kokpit</small></div>
+  <div class="actions">
+    <button onclick="backupAll()">⬇ Tüm Planı Yedekle</button>
+    <label class="filebtn">⬆ Yedek Yükle<input id="restoreFile" type="file" accept="application/json"></label>
+  </div>
+</header>
+<div class="bar">
+  <div class="tabs">
+    <button id="tab-auto" class="active" onclick="showApp('auto')">⚙ Akıllı Oto-Pilot</button>
+    <button id="tab-cockpit" onclick="showApp('cockpit')">▦ Endüstriyel Kokpit</button>
+  </div>
+  <div class="hint">İki çalışma alanı tek sitede. Her alan kendi planını otomatik kaydeder.</div>
+</div>
+<main class="framewrap">
+  <iframe id="app" title="Satisfactory planner" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"></iframe>
+</main>
+<script src="assets/shell.js"></script>
+</body>
+</html>
