@@ -1,0 +1,57 @@
+# HANDOFF (yeni sohbet buradan devam eder)
+
+Son güncelleme: 15 Aralık 2026. Önce bu dosyayı, sonra `YOL-HARITASI.md`'yi oku. Başka bir şeyi baştan keşfetme.
+
+## Kullanıcı ve çalışma biçimi
+- Türkçe konuşur. Token tasarrufu ister: caveman + ponytail eklentileri kurulu (`claude plugin marketplace add /home/user/caveman`, `.../ponytail`, sonra `claude plugin install caveman@caveman ponytail@ponytail`; yeni oturumda `Skill` ile `caveman:caveman` ve `ponytail:ponytail` çağırılır).
+- Kısa, doğru, dürüst yanıt. Doğrulanmamış şeyi "doğrulandı" diye yazma. "%100 birebir" iddiası kurma.
+- Eski 3 HTML dosyası (kök dizin) yedek, silinmez. Silinmesi gereken bir şey çıkarsa önce sor.
+- `main`'e doğrudan birleştirme yetkisi kullanıcı tarafından verildi ("direk main ile birleştirebilirsin"). Geliştirme dalı `claude/keen-curie-i51rb3`. PR açmaya gerek yok.
+- Canlı site: https://p9ggcdpkmw-maker.github.io/Satisfactory/ (Pages `main`'den yayınlar).
+
+## Hedef
+Oyun sonu eşyası + hız (örn. 2/dk) seçilince komple fabrika planı: en verimli alt tarifler (neden seçildiği, verimsiz seçimde uyarı, kullanıcı değiştirebilir), modüler fabrika (demir/bakır/alüminyum nerede), biyom/harita önerisi, tren/drone/kamyon/bant önerisi, %100 verimli makine sayısı, fabrika başına güç, sıralı kurulum yol haritası. Kullanıcı her adımda özgür (reddet/taşı/değiştir). Oyunun son sürümüyle birebir olmalı: **oyun şu an 1.2.5.3** (Steam). Sitede hâlâ "1.1" yazan etiketler var, düzeltilecek.
+
+## Repo yapısı (özet)
+- `index.html`, `assets/shell.{css,js}`: üst kabuk, iki sekme (iframe), birleşik yedek/yükleme.
+- `autopilot/` (Akıllı Oto-Pilot): `index.html`, `style.css`, `js/01..12-*.js` (sözlük, tarifler, şablonlar, durum, üretim motoru, render...), `js/99-bridge.js`.
+- `cockpit/` (Endüstriyel Kokpit): `index.html`, `style.css`, `js/app.js`, `js/bridge.js`.
+- `shared/recipes.js`: **tek tarif kaynağı** (203 tarif). Oto-Pilot ve Kokpit eski nesnelerini buradan türetir (`buildAutopilotRecipes`, `buildCockpitRecipes`). `shared/machines.js`: makine güç tablosu.
+- `tools/audit/`: wiki ile karşılaştırma betikleri (`README.md` içinde sıra). `bash fetch-wiki.sh && node cmp2.cjs && python3 c2.py` → şu an 308 eşleşen, 0 rakam farkı, 8 isim farkı.
+- Eski yedekler: `Satisfactory_1*.html` (3 dosya).
+
+## Yapılanlar
+1. 3 HTML dosyası bölünüp Pages uyumlu hale getirildi (iframe src ile).
+2. Tarif rakamları wiki'ye göre düzeltildi (Encased Industrial Beam/Pipe, Recycled Rubber, Turbo Electric Motor, Super-State Computer, MFG makinesi, BWD, Packaged Turbofuel, reaktör atığı vb.).
+3. Ortak veri dosyası, değişken güçlü makineler (Particle Accelerator, Converter, Quantum Encoder: `powerMin/powerMax`, ortalama `power`), `recipeMW()` ile tarife göre güç.
+4. Yol haritası ve bu devir dosyası yazıldı.
+
+## Veri kaynakları ve kararlar
+- Asıl kaynak: **kullanıcının oyunundaki `CommunityResources/Docs/en-US.json`** (1.2.5.3). Kullanıcı bilgisayara geçince Claude masaüstünde `Belgelerim\satisfactory-veri` klasörünü Remote Control ile paylaşacak; `list_computer_folders` sonra `request_computer_folder` ile bağlan. Kullanıcı `en-US.json` dosyasını o klasöre kopyalayacak.
+- Düğüm konumları: oyunun `Persistent_Level.umap` dosyasından FModel ile; küçük bir süzme betiği yazılacak (UE 5.6.1, FModel ayarında takılma olabilir). Olmazsa MIT `rockfactory/satisfactory-logistics` (`src/recipes/WorldResourceNodes.json`, 626 düğüm, 9 Haziran 2026, 1.2 öncesi olabilir) "doğrulanmadı" etiketiyle kullanılır. Wiki düğüm sayıları bu veriyle birebir aynı çıktı.
+- Wiki (satisfactory.wiki.gg) çapraz kontrol: güncel (Patch 1.2.5.3 sayfası var). CC BY-SA, atıf yazılacak.
+- Satisfactory Calculator: bot erişimine kapalı (robots.txt). Sadece kullanıcının elle kontrolü için; ondan toplu veri çekme.
+- SatisfactoryTools repo verisi 1.0'da kaldı, kullanma. Ham oyun dosyalarını herkese açık repoya koyma; sadece türetilen veri ve kaynak notu.
+- Kullanıcı kararları: harita bölge düzeyi kabul (düğüm koordinatı gerçek, biyom etiketi ızgara hücresinden yaklaşık, belirsizlik açıkça yazılır); yeni motor ayrı sekme olarak eklenir (eskiler silinmez); varsayılan %100 saat hızı, ayar isteğe bağlı. (Bu üçüne kullanıcı "tamam/planı sevdim" dedi; netleşmediyse kısaca teyit et.)
+
+## Bilinen hatalar
+- Oto-Pilot `WORLD_MAX_CAPS` Limestone 69.900, doğrusu 69.300 (wiki; formül: çarpan toplamı × 600).
+- Miner hız tabanı: wiki "Maximum per min" Mk.3 + %250 hız (600). Kodda şu an 480 (saf düğüm %100, `RAW_EXTRACTORS`); tabanı açıkça etiketle.
+- Kokpit `diluted_pfuel` yanlış ürünün (Fuel) altında; ürün Packaged Fuel.
+- Hazır şablonların `powerMW`/`powerGenMW` değerleri doğrulanmadı.
+- Oto-Pilot, Kokpit'in 203 tarifinden yalnızca 113'ünü kullanıyor; wiki'de ~90 fabrika tarifi uygulamada yok (Converter, paketleme, mühimmat, biyokütle, FICSMAS, ~14 alternatif).
+- Oto-Pilot'un `AP` kopyasındaki "elle yazılmış META/STD" bayrakları hesaplanmıyor.
+
+## Sıradaki adımlar
+1. Kullanıcı PC'de: klasör paylaşımı → `Docs.json` → fark raporu (oyun / wiki / uygulama) → ortak veriyi oyundan yeniden üret, her sayıya kaynak+sürüm yaz.
+2. Sürüm etiketlerini 1.2.5.3 yap, bilinen hataları düzelt.
+3. Düğüm verisi (FModel betiği veya MIT verisi + etiket).
+4. Yeni planlama motoru (doğrusal programlama çözücüsü, verimlilik skoru, uyarılar, oyun modu çarpanları), modüller, taşıma, kurulum sırası, özgürlük katmanı, tasarım. Ayrıntı: `YOL-HARITASI.md`.
+
+## Teknik notlar
+- Her değişiklikten sonra tarayıcı testi: `node tools/audit/t2.cjs` (yerel sunucu + playwright; `NODE_PATH=$(npm root -g)`), JS hatası olmamalı. Tailwind ve fontlar CDN'den gelir.
+- Uygulama verisi 2 uygulamada iki farklı biçimde tutulur; değişiklik **sadece `shared/*.js`** içinde yapılır.
+- Commit sonuna: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` ve `Claude-Session: https://claude.ai/code/session_01HGMq2cTQPbqJ6jmrMihKzD`.
+
+## Yeni sohbette yazılacak mesaj
+"Devam edelim. `HANDOFF.md` ve `YOL-HARITASI.md` dosyalarını oku, sonra kaldığımız yerden başla. Önce caveman ve ponytail'i etkinleştir."
