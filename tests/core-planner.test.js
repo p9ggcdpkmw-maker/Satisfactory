@@ -1,0 +1,71 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const P = require('../shared/core/planner.js');
+const M = require('../shared/core/machine.js');
+const ID = n => require('../shared/data/gamedata.js').recipes.length && n;
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, `${a} != ${b}`);
+const rawOf = (p, id) => (p.raw.find(r => r.item === id) || { rate: 0 }).rate;
+
+test('Iron Plate 20/dk, yalnız standart: 30 cevher, 1 Smelter, 1 Constructor, güç elle hesapla uyuşur', () => {
+  const p = P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 20 }], standardOnly: true, explain: false });
+  assert.ok(p.ok);
+  near(rawOf(p, 'Desc_OreIron_C'), 30);
+  assert.deepEqual(p.rows.map(r => r.name).sort(), ['Iron Ingot', 'Iron Plate']);
+  p.rows.forEach(r => near(r.exact, 1));
+  const miners = 30 / 480; // saf düğüm, Mk.3, %100
+  near(p.raw[0].stack.exact, miners);
+  near(p.totals.powerMW, 4 + 4 + M.stackPower(miners, 45, 1.321929), 1e-4);
+});
+test('amaç raw: Iron Ingot 65/dk saf demir külçesi seçer (35 cevher), standarda göre daha az hammadde', () => {
+  const p = P.plan({ targets: [{ item: 'Desc_IronIngot_C', rate: 65 }] });
+  assert.ok(p.ok);
+  near(rawOf(p, 'Desc_OreIron_C'), 35, 1e-4);
+  assert.ok(p.rows.some(r => r.name === 'Alternate: Pure Iron Ingot'));
+  assert.ok(p.vsStandardPct > 40 && p.vsStandardPct < 50, 'standarda göre ' + p.vsStandardPct); // (65-36)/65 = %44,6
+  assert.ok(p.rows.find(r => r.alt).savingPct > 0, 'gerekçe yüzdesi');
+});
+test('standart tarif kilidi verimsiz seçim uyarısı verir, plan yine çözülür (özgürlük)', () => {
+  const p = P.plan({ targets: [{ item: 'Desc_IronIngot_C', rate: 65 }], locks: { Desc_IronIngot_C: 'Recipe_IngotIron_C' } });
+  assert.ok(p.ok); near(rawOf(p, 'Desc_OreIron_C'), 65, 1e-4);
+  const w = p.warnings.find(x => x.type === 'verimsiz-secim'); assert.ok(w && w.pct > 50);
+});
+test('açılmamış alternatifler (unlockedAlt=[]) kullanılmaz', () => {
+  const p = P.plan({ targets: [{ item: 'Desc_IronIngot_C', rate: 65 }], unlockedAlt: [], explain: false });
+  near(rawOf(p, 'Desc_OreIron_C'), 65, 1e-4); assert.ok(p.rows.every(r => !r.alt));
+});
+test('yan ürün: Plastic hedefi ağır petrol kalıntısı fazlası ve uyarı üretir', () => {
+  const p = P.plan({ targets: [{ item: 'Desc_Plastic_C', rate: 20 }], standardOnly: true });
+  assert.ok(p.surplus.some(s => s.item === 'Desc_HeavyOilResidue_C'));
+  assert.ok(p.warnings.some(w => w.type === 'yan-urun'));
+});
+test('kütle dengesi: her hedef istenen hızda üretilir', () => {
+  const t = [{ item: 'Desc_Computer_C', rate: 5 }, { item: 'Desc_Motor_C', rate: 3 }];
+  const p = P.plan({ targets: t, explain: false });
+  assert.ok(p.ok);
+  for (const x of t) {
+    let net = 0; p.rows.forEach(r => { r.outputs.forEach(o => o.item === x.item && (net += o.rate)); r.inputs.forEach(o => o.item === x.item && (net -= o.rate)); });
+    assert.ok(net >= x.rate - 1e-6, x.item + ' ' + net);
+  }
+});
+test('amaç değişince plan değişebilir ve her amaç çözülür', () => {
+  for (const objective of ['raw', 'power', 'machines']) {
+    const p = P.plan({ targets: [{ item: 'Desc_ModularFrameHeavy_C', rate: 2 }], objective, explain: false });
+    assert.ok(p.ok, objective); assert.ok(p.totals.powerMW > 0);
+  }
+});
+test('güç çarpanı güce doğrusal yansır', () => {
+  const a = P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 20 }], standardOnly: true, explain: false });
+  const b = P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 20 }], standardOnly: true, powerMult: 2, explain: false });
+  near(b.totals.powerMW, 2 * a.totals.powerMW, 1e-6);
+});
+test('"bende zaten var" talebi düşürür', () => {
+  const p = P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 20 }], have: { Desc_IronIngot_C: 30 }, standardOnly: true, explain: false });
+  near(rawOf(p, 'Desc_OreIron_C'), 0);
+});
+test('bilinmeyen eşya ve olmayan hız hata verir', () => {
+  assert.throws(() => P.plan({ targets: [{ item: 'x', rate: 1 }] }));
+  assert.throws(() => P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 0 }] }));
+});
+test('performans: Supercomputer 2/dk gerekçesiz < 2 sn', () => {
+  const t = Date.now(); const p = P.plan({ targets: [{ item: 'Desc_ComputerSuper_C', rate: 2 }], explain: false });
+  assert.ok(p.ok); assert.ok(Date.now() - t < 2000, (Date.now() - t) + ' ms');
+});

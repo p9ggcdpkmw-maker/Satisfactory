@@ -1,0 +1,93 @@
+// Küçük doğrusal program çözücü (iki aşamalı simpleks, yoğun tablo, bağımlılık yok).
+//   minimize c·x   kısıt: A x >= b,  x >= 0
+// Döner: {status:'optimal'|'infeasible'|'unbounded', x, obj}
+(function (g) {
+  function solve(c, A, b, opts) {
+    const n = c.length, m = A.length, EPS = 1e-9;
+    // Satır başına: b>0 ise  A x - z + art = b (artificial taban); b<=0 ise  -A x + z = -b (z taban, rhs>=0)
+    const ncol = n + m + m; // x | z (surplus/slack) | art
+    const W = ncol + 1;
+    const T = new Float64Array((m + 1) * W);
+    const basis = new Int32Array(m);
+    for (let i = 0; i < m; i++) {
+      const o = i * W, pos = b[i] > EPS;
+      const sgn = pos ? 1 : -1;
+      for (let j = 0; j < n; j++) T[o + j] = sgn * A[i][j];
+      T[o + n + i] = pos ? -1 : 1;
+      T[o + W - 1] = pos ? b[i] : -b[i];
+      if (pos) { T[o + n + m + i] = 1; basis[i] = n + m + i; } else basis[i] = n + i;
+    }
+    const maxIter = (opts && opts.maxIter) || 20000;
+    let iters = 0;
+    function run(cost, allowed) {
+      // son satır: indirgenmiş maliyet
+      const o = m * W;
+      for (let j = 0; j < W; j++) T[o + j] = 0;
+      for (let j = 0; j < ncol; j++) T[o + j] = cost[j] || 0;
+      for (let i = 0; i < m; i++) {
+        const cb = cost[basis[i]] || 0;
+        if (cb !== 0) { const oi = i * W; for (let j = 0; j < W; j++) T[o + j] -= cb * T[oi + j]; }
+      }
+      let degen = 0;
+      while (iters++ < maxIter) {
+        let e = -1, best = -EPS;
+        const bland = degen > 30;
+        for (let j = 0; j < allowed; j++) {
+          const rc = T[o + j];
+          if (rc < best) { best = rc; e = j; if (bland) break; }
+        }
+        if (e < 0) return 'optimal';
+        let l = -1, ratio = Infinity;
+        for (let i = 0; i < m; i++) {
+          const a = T[i * W + e];
+          if (a > EPS) {
+            const r = T[i * W + W - 1] / a;
+            if (r < ratio - 1e-12 || (Math.abs(r - ratio) <= 1e-12 && basis[i] < basis[l])) { ratio = r; l = i; }
+          }
+        }
+        if (l < 0) return 'unbounded';
+        degen = ratio < EPS ? degen + 1 : 0;
+        const ol = l * W, piv = T[ol + e];
+        const nz = []; // pivot satırının sıfır olmayan kolonları: tablo seyrek, yalnızca bunlar güncellenir
+        for (let j = 0; j < W; j++) { if (T[ol + j] !== 0) { T[ol + j] /= piv; nz.push(j); } }
+        const nn = nz.length;
+        for (let i = 0; i <= m; i++) {
+          if (i === l) continue;
+          const oi = i * W, f = T[oi + e];
+          if (f !== 0) for (let k = 0; k < nn; k++) { const j = nz[k]; T[oi + j] -= f * T[ol + j]; }
+        }
+        basis[l] = e;
+      }
+      return 'iterlimit';
+    }
+    // Aşama 1
+    const c1 = new Float64Array(ncol);
+    for (let i = 0; i < m; i++) c1[n + m + i] = 1;
+    let st = run(c1, ncol);
+    if (st !== 'optimal') return { status: st };
+    let infeas = 0;
+    for (let i = 0; i < m; i++) if (basis[i] >= n + m) infeas += T[i * W + W - 1];
+    if (infeas > 1e-7) return { status: 'infeasible' };
+    // artificial tabandaysa (değeri 0) çıkar
+    for (let i = 0; i < m; i++) if (basis[i] >= n + m) {
+      for (let j = 0; j < n + m; j++) if (Math.abs(T[i * W + j]) > 1e-9) {
+        const ol = i * W, piv = T[ol + j];
+        for (let k = 0; k < W; k++) T[ol + k] /= piv;
+        for (let r = 0; r <= m; r++) if (r !== i) { const f = T[r * W + j]; if (f !== 0) for (let k = 0; k < W; k++) T[r * W + k] -= f * T[ol + k]; }
+        basis[i] = j; break;
+      }
+    }
+    // Aşama 2 (artificial kolonlar yasak)
+    const c2 = new Float64Array(ncol);
+    for (let j = 0; j < n; j++) c2[j] = c[j];
+    st = run(c2, n + m);
+    if (st !== 'optimal') return { status: st };
+    const x = new Float64Array(n);
+    for (let i = 0; i < m; i++) if (basis[i] < n) x[basis[i]] = T[i * W + W - 1];
+    let obj = 0; for (let j = 0; j < n; j++) obj += c[j] * x[j];
+    return { status: 'optimal', x, obj, iters };
+  }
+  const api = { solve };
+  g.SFCore = g.SFCore || {}; g.SFCore.lp = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

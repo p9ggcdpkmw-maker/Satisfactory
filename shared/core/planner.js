@@ -1,0 +1,175 @@
+// Üretim planlayıcı: hedef eşya + hız → tarif seçimi (doğrusal program), makine, güç, hammadde, gerekçe, uyarılar.
+(function (g) {
+  const D = g.SFData || require('../data/gamedata.js');
+  const LP = (g.SFCore && g.SFCore.lp) || require('./lp.js');
+  const MC = (g.SFCore && g.SFCore.machine) || require('./machine.js');
+  const V = (g.SFCore && g.SFCore.value) || require('./value.js');
+  const EPS = 1e-7;
+
+  // Hammaddeler (üretilen değil çıkarılan). Kimlik → çıkarıcı.
+  const RAW = {
+    Desc_OreIron_C: 'miner', Desc_OreCopper_C: 'miner', Desc_Stone_C: 'miner', Desc_Coal_C: 'miner', Desc_OreGold_C: 'miner',
+    Desc_RawQuartz_C: 'miner', Desc_Sulfur_C: 'miner', Desc_OreBauxite_C: 'miner', Desc_OreUranium_C: 'miner', Desc_SAM_C: 'miner',
+    Desc_LiquidOil_C: 'oil', Desc_Water_C: 'water', Desc_NitrogenGas_C: 'well'
+  };
+  const PURITY = { impure: 0.5, normal: 1, pure: 2 };
+  // Amaç 'raw' ağırlıkları: katı maden 1; bol su ucuz (0.05), gaz/petrol 1. Değiştirilebilir (opts.weights).
+  const WEIGHTS = { Desc_Water_C: 0.05 };
+
+  const byId = {}; D.recipes.forEach(r => (byId[r.id] = r));
+  const nameOf = id => (D.items[id] ? D.items[id].n : id);
+
+  function extractorFor(item, node) {
+    const kind = RAW[item], pm = PURITY[node.purity] || 2, clock = node.clock || 1;
+    if (kind === 'miner') { const m = D.machines.Build_MinerMk3_C; return { id: 'Build_MinerMk3_C', name: m.n, rate100: m.ex.perMin * pm, mw: m.mw, exp: m.exp, purity: node.purity, basis: `Mk.3, ${node.purity} düğüm, %${Math.round(clock * 100)} saat = ${m.ex.perMin * pm * clock}/dk` , clock }; }
+    if (kind === 'oil') { const m = D.machines.Build_OilPump_C; return { id: 'Build_OilPump_C', name: m.n, rate100: m.ex.perMin * pm, mw: m.mw, exp: m.exp, purity: node.purity, clock }; }
+    if (kind === 'water') { const m = D.machines.Build_WaterPump_C; return { id: 'Build_WaterPump_C', name: m.n, rate100: m.ex.perMin, mw: m.mw, exp: m.exp, purity: '-', clock }; }
+    const m = D.machines.Build_FrackingExtractor_C; // azot: kuyu çıkarıcısı (basınçlandırıcı gücü ayrı, tahmin)
+    return { id: 'Build_FrackingExtractor_C', name: m.n, rate100: m.ex.perMin * pm, mw: 150 / 6, exp: m.exp, purity: node.purity, clock, note: 'Resource Well Pressurizer 150 MW/ 6 çıkarıcı varsayımıyla (tahmin)' };
+  }
+
+  function buildModel(opts) {
+    const allowedAlt = opts.unlockedAlt ? new Set(opts.unlockedAlt) : null;
+    const forbid = new Set(opts.forbid || []);
+    const locks = opts.locks || {};
+    const rec = D.recipes.filter(r => {
+      if (D.machines[r.m].kind !== 'production') return false;
+      if (forbid.has(r.id)) return false;
+      if (r.o.some(([i]) => D.items[i].fic) && !opts.includeEvent) return false;
+      if (opts.standardOnly && r.alt) return false;
+      if (r.alt && allowedAlt && !allowedAlt.has(r.id)) return false;
+      const main = r.o[0][0];
+      if (locks[main] && locks[main] !== r.id) return false;
+      return true;
+    });
+    // hedeflerden geriye erişilebilir tarifler (çözücüyü küçültür; sonucu değiştirmez)
+    const producers = {}; rec.forEach(r => r.o.forEach(([i]) => (producers[i] = producers[i] || []).push(r)));
+    const seen = new Set(), need = new Set(), q = (opts.targets || []).map(t => t.item);
+    while (q.length) { const i = q.pop(); if (need.has(i)) continue; need.add(i); (producers[i] || []).forEach(r => { if (!seen.has(r)) { seen.add(r); r.i.forEach(([k]) => q.push(k)); } }); }
+    rec.length = 0; seen.forEach(r => rec.push(r));
+    const items = []; const idx = {};
+    const touch = i => { if (!(i in idx)) { idx[i] = items.length; items.push(i); } };
+    rec.forEach(r => { r.i.forEach(([i]) => touch(i)); r.o.forEach(([i]) => touch(i)); });
+    Object.keys(RAW).filter(i => need.has(i)).forEach(touch);
+    (opts.targets || []).forEach(t => touch(t.item));
+    return { rec, items, idx };
+  }
+
+  function costVectors(opts, model) {
+    const obj = opts.objective || 'raw', w = Object.assign({}, WEIGHTS, opts.weights || {});
+    const node = opts.node || { purity: 'pure', clock: 1 };
+    const cRec = model.rec.map(r => {
+      const p = MC.recipePower(r).avg * (opts.powerMult || 1);
+      if (obj === 'power') return p;
+      if (obj === 'machines') return 1;
+      return 1e-6 * p + 1e-7; // 'raw': yalnızca eşitlik kırıcı
+    });
+    const rawIds = Object.keys(RAW).filter(i => i in model.idx);
+    const cRaw = rawIds.map(i => {
+      const e = extractorFor(i, node);
+      if (obj === 'power') return e.mw / (e.rate100 * (node.clock || 1)) + 1e-6;
+      if (obj === 'machines') return 1 / (e.rate100 * (node.clock || 1)) + 1e-6;
+      return (w[i] != null ? w[i] : 1);
+    });
+    return { cRec, rawIds, cRaw };
+  }
+
+  function solveModel(opts, model) {
+    const { cRec, rawIds, cRaw } = costVectors(opts, model);
+    const have = opts.have || {}, haveIds = Object.keys(have).filter(i => i in model.idx && have[i] > 0);
+    const nR = model.rec.length, n = nR + rawIds.length + haveIds.length, m = model.items.length;
+    const A = Array.from({ length: m + haveIds.length }, () => new Array(n).fill(0));
+    model.rec.forEach((r, j) => {
+      const k = 60 / r.t;
+      r.i.forEach(([i, a]) => (A[model.idx[i]][j] -= a * k));
+      r.o.forEach(([i, a]) => (A[model.idx[i]][j] += a * k));
+    });
+    rawIds.forEach((i, j) => (A[model.idx[i]][nR + j] += 1));
+    const b = new Array(m + haveIds.length).fill(0);
+    (opts.targets || []).forEach(t => (b[model.idx[t.item]] += t.rate));
+    // eldeki stok: bedava ama üst sınırlı kaynak (-s >= -have)
+    haveIds.forEach((i, j) => { const col = nR + rawIds.length + j; A[model.idx[i]][col] += 1; A[m + j][col] = -1; b[m + j] = -have[i]; });
+    const r = LP.solve(cRec.concat(cRaw, haveIds.map(() => 0)), A, b);
+    return { r, rawIds, haveIds, nR, A, b };
+  }
+
+  const costLabel = obj => ({ raw: 'ağırlıklı hammadde', power: 'güç (MW)', machines: 'makine sayısı' }[obj || 'raw']);
+
+  function plan(opts) {
+    opts = Object.assign({ objective: 'raw', node: { purity: 'pure', clock: 1 }, powerMult: 1 }, opts);
+    if (!opts.targets || !opts.targets.length) throw new Error('hedef yok');
+    opts.targets.forEach(t => { if (!D.items[t.item]) throw new Error('bilinmeyen eşya: ' + t.item); if (!(t.rate > 0)) throw new Error('hız > 0 olmalı'); });
+    const model = buildModel(opts), S = solveModel(opts, model);
+    if (S.r.status !== 'optimal') return { ok: false, status: S.r.status, error: 'plan çözülemedi (' + S.r.status + '): hedef seçili tariflerle üretilemiyor' };
+    const x = S.r.x, EXTR = {};
+    const rows = [];
+    model.rec.forEach((r, j) => {
+      if (x[j] < EPS) return;
+      const st = MC.stack(x[j]), p = MC.recipePower(r), p100 = p.avg * opts.powerMult;
+      const k = 60 / r.t;
+      rows.push({ id: r.id, name: r.n, alt: !!r.alt, machine: r.m, machineName: D.machines[r.m].n, exact: x[j], stack: st,
+        inputs: r.i.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),
+        outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),
+        powerMW: MC.stackPower(x[j], p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult, p.max * opts.powerMult] });
+    });
+    const raw = S.rawIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + j] })).filter(o => o.rate > EPS).map(o => {
+      const e = extractorFor(o.item, opts.node), per = e.rate100 * e.clock, st = MC.stack(o.rate / per);
+      return Object.assign(o, { extractor: e.id, extractorName: e.name, perExtractor: per, stack: st, powerMW: MC.stackPower(st.exact, e.mw, e.exp) * opts.powerMult, basis: e.basis || '', note: e.note || '' });
+    });
+    const fromStock = S.haveIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + S.rawIds.length + j] })).filter(o => o.rate > EPS);
+    // yan ürün fazlası
+    const net = {};
+    rows.forEach(r => { r.outputs.forEach(o => (net[o.item] = (net[o.item] || 0) + o.rate)); r.inputs.forEach(o => (net[o.item] = (net[o.item] || 0) - o.rate)); });
+    raw.forEach(o => (net[o.item] = (net[o.item] || 0) + o.rate));
+    fromStock.forEach(o => (net[o.item] = (net[o.item] || 0) + o.rate));
+    const want = {}; opts.targets.forEach(t => (want[t.item] = (want[t.item] || 0) + t.rate));
+    const surplus = Object.keys(net).filter(i => net[i] - (want[i] || 0) > EPS * 100).map(i => ({ item: i, name: nameOf(i), rate: net[i] - (want[i] || 0) }));
+    const totals = {
+      machines: rows.reduce((s, r) => s + r.stack.machines, 0) + raw.reduce((s, r) => s + r.stack.machines, 0),
+      powerMW: rows.reduce((s, r) => s + r.powerMW, 0) + raw.reduce((s, r) => s + r.powerMW, 0),
+      rawCost: S.r.obj
+    };
+    const out = { ok: true, opts, rows, raw, fromStock, surplus, totals, objectiveLabel: costLabel(opts.objective), status: V.weakest(D.meta.status, 'calculated'),
+      meta: { gameVersion: D.meta.claimedGameVersion, dataStatus: D.meta.status, source: D.meta.source, objective: opts.objective, weights: Object.assign({}, WEIGHTS, opts.weights || {}) }, warnings: [] };
+    if (opts.explain !== false) explain(out, model, S, opts);
+    return out;
+  }
+  // Gerekçe sonradan hesaplanabilir (arayüz önce hızlı planı çizer).
+  function explainPlan(out) { out.warnings = []; const model = buildModel(out.opts); explain(out, model, solveModel(out.opts, model), out.opts); return out; }
+
+  // Gerekçe: her alternatif tarif için "bu tarif olmasa maliyet" farkı; kilitli seçim için optimuma göre fark; yan ürün ve altyapı uyarısı.
+  function explain(out, model, S, opts) {
+    const obj0 = S.r.obj;
+    if (!opts.standardOnly) {
+      const os = Object.assign({}, opts, { standardOnly: true }), Ss = solveModel(os, buildModel(os));
+      if (Ss.r.status === 'optimal') out.vsStandardPct = (Ss.r.obj - obj0) / Math.max(Ss.r.obj, 1e-9) * 100;
+    }
+    out.rows.forEach(row => {
+      if (row.alt) {
+        const o2 = Object.assign({}, opts, { forbid: (opts.forbid || []).concat(row.id) });
+        const m2 = buildModel(o2), S2 = solveModel(o2, m2);
+        if (S2.r.status === 'optimal') {
+          const d = (S2.r.obj - obj0) / Math.max(S2.r.obj, 1e-9);
+          row.reason = d > 1e-4 ? `Bu tarif olmasa ${costLabel(opts.objective)} %${(d * 100).toFixed(1)} artar.` : 'Bu tarif olmasa sonuç aynı (eşit değerli seçenek).';
+          row.savingPct = d * 100;
+        } else row.reason = 'Bu tarif olmadan hedef üretilemiyor.';
+      } else row.reason = 'Standart tarif.';
+      const needsWater = row.inputs.some(i => i.item === 'Desc_Water_C'), needsOil = row.inputs.some(i => i.item === 'Desc_LiquidOil_C');
+      if (row.alt && (needsWater || needsOil || row.machine === 'Build_OilRefinery_C')) out.warnings.push({ type: 'altyapi', recipe: row.id, text: `${row.name}: ${needsWater ? 'su hattı' : ''}${needsWater && needsOil ? ' ve ' : ''}${needsOil ? 'petrol' : ''} ve ${row.machineName} ister.` });
+    });
+    out.surplus.forEach(s => out.warnings.push({ type: 'yan-urun', item: s.item, text: `${s.name} yan ürünü ${s.rate.toFixed(2)}/dk fazla. İşlenmez veya depolanmazsa fabrika tıkanır.` }));
+    // kilit uyarısı: optimuma göre fark
+    const locks = opts.locks || {};
+    if (Object.keys(locks).length) {
+      const free = Object.assign({}, opts, { locks: {} }), mf = buildModel(free), Sf = solveModel(free, mf);
+      if (Sf.r.status === 'optimal' && obj0 > Sf.r.obj * (1 + 1e-6)) {
+        const d = (obj0 - Sf.r.obj) / Sf.r.obj * 100;
+        out.warnings.push({ type: 'verimsiz-secim', text: `Kilitli tarif seçimi, kilitsiz en iyiye göre ${costLabel(opts.objective)} %${d.toFixed(1)} fazla.`, pct: d });
+      }
+    }
+  }
+
+  const api = { plan, explainPlan, RAW, PURITY, WEIGHTS, extractorFor, buildModel, nameOf };
+  g.SFCore = g.SFCore || {}; g.SFCore.planner = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
