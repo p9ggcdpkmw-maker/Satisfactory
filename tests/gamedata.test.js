@@ -71,3 +71,9 @@ test('tarif gücü: eski motor verisiyle (203 kayıt) eşleşen her tarifte gü�
   const variable = Object.values(D.machines).filter(m => m.kind === 'production' && m.pmin != null).map(m => m.n).sort();
   assert.deepEqual(variable, ['Converter', 'Particle Accelerator', 'Quantum Encoder']);
 });
+
+test('wiki.gg tarif önbelleğiyle: 279 fabrika tarifi oran ve makine olarak aynı, fark yok', () => {
+  const out = require('child_process').execFileSync('node', ['tools/gamedata/compare-wiki.cjs'], { cwd: require('path').join(__dirname, '..') }).toString();
+  const r = JSON.parse(out);
+  assert.equal(r.farkli, 0); assert.equal(r.wikiIleTamEsleme, 279); assert.equal(r.wikideBulunamayan, 12);
+});

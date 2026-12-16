@@ -38,7 +38,7 @@ const META = {
   claimedGameVersion: '1.2.5.3',
   source: 'rockfactory/satisfactory-logistics (MIT) src/recipes/*.json, Docs.json türevi (v0.15.1, 2026-06-09)',
   status: 'estimated',
-  crossCheck: 'Kullanıcının Docs.json raporuyla (docs/faz1/DOCS-JSON-RAPOR.md) sayı düzeyinde uyuşuyor: 291 makine tarifi, 109 alternatif şematik, Miner/jeneratör değerleri. Tek tek doğrulama değildir.',
+  crossCheck: 'Kullanıcının Docs.json raporuyla (docs/faz1/DOCS-JSON-RAPOR.md) sayı düzeyinde uyuşuyor: 291 makine tarifi, 109 alternatif şematik, Miner/jeneratör değerleri. İkinci bağımsız kaynak: wiki.gg tarif tablosu önbelleği (tools/audit/wiki.json) ile 279 fabrika tarifinin tamamı dakikadaki girdi/çıktı oranı ve makine bakımından aynı (tools/gamedata/compare-wiki.cjs); 12 FICSMAS etkinlik tarifi wikide yok. Oyun içi ölçüm değildir.',
   counts: { items: Object.keys(ITEMS).length, recipes: RECIPES.length, machines: Object.keys(MACH).length, schematics: SCH.length }
 };
 const head = '// ÜRETİLDİ: tools/gamedata/build-data.cjs. Elle düzenleme. Kaynak ve durum: SFData.meta (bkz. shared/data/KAYNAKLAR.md)\n';

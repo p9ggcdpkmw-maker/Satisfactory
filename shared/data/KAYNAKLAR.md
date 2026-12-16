@@ -5,7 +5,7 @@
 | `gamedata.js` (`SFData`) | eşya, makine, tarif, jeneratör yakıtı, şematik | `rockfactory/satisfactory-logistics` (MIT) `src/recipes/*.json`, oyunun `Docs.json` dosyasından üretilmiş (v0.15.1, 2026-06-09) | `estimated` |
 | `nodes.js` (`SFNodes`) | 626 kaynak düğümü/çökeltisi/fracking/geyser, koordinat cm | aynı repo `WorldResourceNodes.json` (oyunun `Persistent_Level.umap` dosyasından) | `estimated`, 1.2.5.3 için doğrulanmadı |
 
-Çapraz denetim (tek tek doğrulama değildir): kullanıcının kendi `Docs.json` dosyasından çıkan rapor (`docs/faz1/DOCS-JSON-RAPOR.md`) ile 291 makine tarifi, 109 alternatif şematik, 42 milestone, Miner Mk.1/2/3, jeneratör MW ve yakıt oranları, güç üsleri, bant/boru hızları uyuşuyor (`tests/gamedata.test.js`). Kullanıcının save dosyasındaki 626'ya yakın düğüm sayıları ve 118 fracking uydusu raporla tutarlı.
+Çapraz denetim 1 (kullanıcının Docs raporu; tek tek doğrulama değildir): kullanıcının kendi `Docs.json` dosyasından çıkan rapor (`docs/faz1/DOCS-JSON-RAPOR.md`) ile 291 makine tarifi, 109 alternatif şematik, 42 milestone, Miner Mk.1/2/3, jeneratör MW ve yakıt oranları, güç üsleri, bant/boru hızları uyuşuyor (`tests/gamedata.test.js`). Kullanıcının save dosyasındaki 626'ya yakın düğüm sayıları ve 118 fracking uydusu raporla tutarlı.
 
 Yeniden üretim: `tools/gamedata/fetch-sources.sh && node tools/gamedata/build-data.cjs`. Ham oyun dosyası repoya girmez.
 Eski motorlarla fark: `node tools/gamedata/compare-shared.cjs --list`.
@@ -16,3 +16,6 @@ Lisans notu: türev sayılar (oranlar, güç) olgu verisidir; rockfactory MIT te
 - Düğüm verisi denetimi: 459 `node` ve 118 `frackingSatellite` kaydı, kullanıcının save dosyasındaki `BP_ResourceNode_C` (459) ve `BP_FrackingSatellite_C` (118) sayılarıyla aynı; çarpan toplamı x 600 formülü Limestone 69.300, Iron 92.100 verir (KB-01).
 - Araç değerleri (`shared/core/logistics.js`): wiki.gg Truck 48 yuva, Freight Car 32 yuva, Electric Locomotive 120 km/h, Drone 9 yuva; yükleme süreleri yaklaşık, sonuçlar `estimated`.
 - Biyom adları: wiki.gg "World#Biome list" ızgara aralıkları (1,024 km hücre); belirsiz ve çakışan iki kayıt (Northern Forest, Desert Canyons) alınmadı. Hücre sınırı gerçek, biyom adı yaklaşık.
+
+## Ek: ikinci bağımsız kaynak (wiki)
+`node tools/gamedata/compare-wiki.cjs --list`: 291 makine tarifinin 279'u `tools/audit/wiki.json` (wiki.gg tarif tablosu önbelleği) ile dakikadaki girdi/çıktı oranı ve makine bakımından **aynı, 0 fark**; kalan 12 FICSMAS etkinlik tarifi wikide yok. Bu iki bağımsız karşılaştırma (Docs raporu + wiki) yan yana, tarif verisinin güvenilirliğini yüksek yapar ama oyun içi ölçüm değildir, bu yüzden durum `estimated` kalır.
