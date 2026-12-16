@@ -56,13 +56,13 @@
   }
 
   // ---- sekmeler ----
-  const TABS = [['plan', 'Plan'], ['hammadde', 'Hammadde'], ['moduller', 'Modüller'], ['harita', 'Harita'], ['tasima', 'Taşıma'], ['yol', 'Yol haritası'], ['kaynak', 'Kaynak ve durum']];
+  const TABS = [['plan', 'Plan'], ['hammadde', 'Hammadde'], ['moduller', 'Modüller'], ['harita', 'Harita'], ['tasima', 'Taşıma'], ['yol', 'Yol haritası'], ['isletme', 'İşletme'], ['kaynak', 'Kaynak ve durum']];
   function renderTabs() { $('tabs').innerHTML = TABS.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${t}</button>`).join(''); }
   function view() {
     renderTabs(); renderTargets();
     const v = $('view');
     if (!cur) { v.innerHTML = '<p class="muted">Bir hedef eşya ve hız ekleyin. Plan otomatik hesaplanır.</p>'; return; }
-    v.innerHTML = ({ plan: vPlan, hammadde: vRaw, moduller: vMods, harita: vMap, tasima: vLinks, yol: vRoad, kaynak: vSrc })[tab]();
+    v.innerHTML = ({ plan: vPlan, hammadde: vRaw, moduller: vMods, harita: vMap, tasima: vLinks, yol: vRoad, isletme: vOps, kaynak: vSrc })[tab]();
     if (tab === 'harita') bindMap();
   }
   const stackTxt = (s, c) => { c = c || 1; return s.frac ? `${s.full} × %${f1(c * 100)} + 1 × %${f1(s.frac * c * 100)}` : `${s.full} × %${f1(c * 100)}`; };
@@ -139,6 +139,31 @@
         ${needs ? `<ul>${needs}</ul>` : ''}${cost ? `<div class="muted">İnşaat maliyeti (yalnız makineler, bant/boru/direk hariç): ${cost}${x.buildCost.length > 8 ? '…' : ''}</div>` : ''}</div>`;
     }).join('');
   }
+
+  // ---- İşletme: Somersloop, denetim, Depot, Uzay Asansörü, senaryo ----
+  const num = v => { const n = +v; return n >= 0 && isFinite(n) ? n : 0; };
+  function vOps() {
+    const O = C.ops, p = cur.plan, verd = { Certified: 'ok', Warning: 'est', Failed: 'err' };
+    const machs = [...new Set(p.rows.map(r => r.machine))].filter(m => D.machines[m].sloops);
+    const sl = machs.map(m => `<label>${esc(D.machines[m].n)} (0..${D.machines[m].sloops}) <input type="number" min="0" max="${D.machines[m].sloops}" data-sloop="${m}" value="${state.sloops[m] || 0}" style="width:4em"></label>`).join(' ');
+    const au = O.audit(p, state.built);
+    const auRows = au.rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.need}</td><td class="n"><input type="number" min="0" data-built="${r.id}" value="${state.built[r.id] || 0}" style="width:4em"></td><td><span class="tag ${verd[r.verdict]}">${r.verdict}</span> ${esc(r.note)}</td></tr>`).join('');
+    const items = [...new Set(p.rows.flatMap(r => r.outputs.map(o => o.item)))];
+    const dep = state.depot, net = {}; items.forEach(i => { const d = dep[i] || {}; net[i] = (p.rows.reduce((s, r) => s + r.outputs.filter(o => o.item === i).reduce((a, o) => a + o.rate, 0), 0) - p.rows.reduce((s, r) => s + r.inputs.filter(o => o.item === i).reduce((a, o) => a + o.rate, 0), 0)) - num(d.draw); });
+    const dr = O.depot(Object.fromEntries(items.map(i => [i, num((dep[i] || {}).stock)])), net, 60);
+    const depRows = items.map(i => `<tr><td>${esc(nm(i))}</td><td class="n"><input type="number" min="0" data-dstock="${i}" value="${num((dep[i] || {}).stock)}" style="width:6em"></td><td class="n"><input type="number" min="0" data-ddraw="${i}" value="${num((dep[i] || {}).draw)}" style="width:5em"></td><td class="n">${f1(net[i])}</td><td class="n">${f1(dr[i].end)}</td></tr>`).join('');
+    const el = O.elevator(state.elevator.phases, state.elevator.delivered, Object.fromEntries(items.map(i => [i, net[i]])));
+    const elHtml = el.ok ? `<ul>${el.phases.map((x, k) => `<li>${esc(x.name)}: ${x.done ? 'tamam' : `eksik ${esc(Object.entries(x.remaining).filter(([, v]) => v > 0).map(([i, v]) => nm(i) + ' ' + f1(v)).join(', '))}, tahmini ${isFinite(x.etaMin) ? f1(x.etaMin) + ' dk' : 'bu plan üretmiyor'}`}${k === el.current ? ' ◀' : ''}</li>`).join('')}</ul>` : `<p class="muted">${esc(el.error)}</p>`;
+    const sc = O.scenarios(state, { 'Yalnız standart tarifler': { standardOnly: true }, 'Amaç: en az güç': { objective: 'power' }, 'Amaç: en az makine': { objective: 'machines' } });
+    const scRows = sc.ok ? sc.scenarios.map(s => s.ok ? `<tr><td>${esc(s.name)}</td><td class="n">${s.machines} (${s.machines - sc.base.machines >= 0 ? '+' : ''}${s.machines - sc.base.machines})</td><td class="n">${f1(s.powerMW)} (${s.powerMW - sc.base.powerMW >= 0 ? '+' : ''}${f1(s.powerMW - sc.base.powerMW)})</td></tr>` : `<tr><td>${esc(s.name)}</td><td colspan="2">${esc(s.error)}</td></tr>`).join('') : '';
+    return `<h3>Somersloop</h3><p>${sl || 'Planda yuvalı makine yok.'}</p><p class="note">Çıktı ×(1+dolu/yuva), güç ×(1+dolu/yuva)². Girdi aynı. Durum: estimated (oyun içi ölçülmedi). Power Shard: saat hızı %${Math.round(state.clock * 100)} için ${C.machine.boost(machs[0] || 'Build_ConstructorMk1_C', 0, state.clock).shards} shard/makine.</p>
+      <h3>Kurulu fabrika denetimi: <span class="tag ${verd[au.verdict]}">${au.verdict}</span></h3>
+      <table><thead><tr><th>Tarif</th><th class="n">Gerekli</th><th class="n">Kurulu</th><th>Sonuç</th></tr></thead><tbody>${auRows}</tbody></table><p class="note">${esc(au.scope)}.</p>
+      <h3>Depot (60 dk sonrası)</h3><table><thead><tr><th>Eşya</th><th class="n">Stok</th><th class="n">Çekim /dk</th><th class="n">Net /dk</th><th class="n">60 dk sonra</th></tr></thead><tbody>${depRows}</tbody></table><p class="note">Depot yükleme hızı ve kapasite sınırı oyun verisinde bulunmadı; sınır girilmedi.</p>
+      <h3>Uzay Asansörü</h3>${elHtml}<p class="note">Aşama gereksinimleri Docs'ta yok. JSON girin: <code>{"phases":[{"name":"1","parts":{"Desc_SpaceElevatorPart_1_C":50}}],"delivered":{}}</code></p>
+      <textarea id="elJson" rows="3" style="width:100%" aria-label="Uzay Asansörü JSON">${esc(JSON.stringify(state.elevator))}</textarea>
+      <h3>Senaryolar (mevcut plana göre)</h3><table><thead><tr><th>Senaryo</th><th class="n">Yapı</th><th class="n">MW</th></tr></thead><tbody>${scRows}</tbody></table>`;
+  }
   function vSrc() {
     const m = cur.plan.meta;
     return `<p>Oyun sürümü etiketi: <b>${esc(m.gameVersion)}</b> · veri durumu: <b>${esc(m.dataStatus)}</b></p><p class="note">${esc(D.meta.source)}</p><p class="note">${esc(D.meta.crossCheck)}</p>
@@ -169,6 +194,10 @@
     const t = e.target;
     if (t.dataset.lock !== undefined) { if (t.value) state.locks[t.dataset.lock] = t.value; else delete state.locks[t.dataset.lock]; recalc(); }
     else if (t.dataset.done) { state.done = t.checked ? state.done.concat(t.dataset.done) : state.done.filter(x => x !== t.dataset.done); persist(); cur.roadmap.steps.forEach(s => (s.done = state.done.includes(s.id))); view(); }
+    else if (t.dataset.sloop) { state.sloops[t.dataset.sloop] = Math.min(D.machines[t.dataset.sloop].sloops, Math.floor(num(t.value))); recalc(); }
+    else if (t.dataset.built) { state.built[t.dataset.built] = Math.floor(num(t.value)); persist(); view(); }
+    else if (t.dataset.dstock || t.dataset.ddraw) { const i = t.dataset.dstock || t.dataset.ddraw; state.depot[i] = Object.assign({}, state.depot[i], { [t.dataset.dstock ? 'stock' : 'draw']: num(t.value) }); persist(); view(); }
+    else if (t.id === 'elJson') { try { const j = JSON.parse(t.value); if (!Array.isArray(j.phases)) throw new Error('phases dizi olmalı'); state.elevator = { phases: j.phases, delivered: j.delivered || {} }; persist(); view(); } catch (err) { $('warn').innerHTML = `<div class="err">Asansör JSON'u geçersiz: ${esc(err.message)}</div>`; } }
     else if (t.dataset.res) { t.checked ? mapRes.add(t.dataset.res) : mapRes.delete(t.dataset.res); view(); }
   });
   $('view').addEventListener('click', e => {

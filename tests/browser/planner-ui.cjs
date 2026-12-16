@@ -21,6 +21,11 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   ok(await pg.locator('[data-done=power]').isChecked(), 'tamamlanan adım yeniden yüklemede korundu');
   // seçenek değişimi: yalnız standart
   await pg.check('#oStd'); await pg.waitForFunction(() => document.querySelector('#view').textContent.length > 100); ok(true, 'seçenek değişimi yeniden hesapladı');
+  // işletme sekmesi: denetim, depot, asansör JSON, senaryo
+  await pg.click('[data-tab=isletme]'); const t0 = await pg.locator('#view').innerText();
+  ok(t0.includes('Certified') || t0.includes('Failed'), 'işletme: denetim sonucu'); ok(t0.includes('Senaryolar') && t0.includes('Depot'), 'işletme: depot ve senaryo');
+  await pg.locator('[data-built]').first().fill('99'); await pg.locator('[data-built]').first().dispatchEvent('change'); ok((await pg.locator('#view').innerText()).includes('fazla makine'), 'işletme: fazla kurulu makine');
+  await pg.fill('#elJson', 'bozuk'); await pg.locator('#elJson').dispatchEvent('change'); ok((await pg.locator('#warn').innerText()).includes('geçersiz'), 'işletme: bozuk asansör JSON uyarısı');
   // mobil
   await pg.setViewportSize({ width: 390, height: 800 }); ok(await pg.evaluate(() => document.documentElement.scrollWidth <= 400), 'mobil: yatay taşma yok');
   // kabuk: üçüncü sekme
