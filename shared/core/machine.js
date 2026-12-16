@@ -5,7 +5,9 @@
   // Tarifin %100 saat hızındaki makine gücü (MW). Değişken güçlü tarif: ortalama = sabit + çarpan/2.
   function recipePower(r) {
     const m = D.machines[r.m];
-    if (r.px !== 1 || r.pf > 0) return { avg: r.pf + r.px / 2, min: r.pf, max: r.pf + r.px, variable: true };
+    // Değişken güç yalnızca değişken güçlü binalarda (Converter, Particle Accelerator, Quantum Encoder) geçerli; Docs'ta diğer binalarda tarif alanı yok sayılır
+    // (örn. Manufacturer'daki Ballistic Warp Drive tarifinde 500/1000 alanı var ama bina sabit 55 MW). Kullanıcı Docs raporu: yalnız 3 bina sınıfı değişken.
+    if (m.pmin != null && m.pmax != null) return { avg: r.pf + r.px / 2, min: r.pf, max: r.pf + r.px, variable: true };
     return { avg: m.mw, min: m.mw, max: m.mw, variable: false };
   }
   // Toplam makine gücü: tam makineler %100, kalan tek makine kesirli saat hızında (güç ∝ saat^üs).
@@ -14,12 +16,17 @@
     const e = exp == null ? EXP_PROD : exp;
     return full * p100 + (frac > 1e-9 ? p100 * Math.pow(frac, e) : 0);
   }
+  // Tüm makineler `clock` (0,01..2,5) saat hızında; gereken adet = exact/clock, son makine kısmi. Güç ∝ saat^üs.
+  function stackPowerClock(exact, clock, p100, exp) {
+    const e = exp == null ? EXP_PROD : exp, n = exact / clock, full = Math.floor(n + 1e-9), frac = n - full;
+    return full * p100 * Math.pow(clock, e) + (frac > 1e-9 ? p100 * Math.pow(frac * clock, e) : 0);
+  }
   // Makine dağılımı: {exact, full, frac, machines (kaç yapı), clockLast}
   function stack(exact) {
     const full = Math.floor(exact + 1e-9), frac = exact - full;
     return { exact, full, frac: frac > 1e-9 ? frac : 0, machines: full + (frac > 1e-9 ? 1 : 0), clockLast: frac > 1e-9 ? frac : 1 };
   }
-  const api = { EXP_PROD, recipePower, stackPower, stack };
+  const api = { EXP_PROD, recipePower, stackPower, stackPowerClock, stack };
   g.SFCore = g.SFCore || {}; g.SFCore.machine = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -96,7 +96,8 @@
   const costLabel = obj => ({ raw: 'ağırlıklı hammadde', power: 'güç (MW)', machines: 'makine sayısı' }[obj || 'raw']);
 
   function plan(opts) {
-    opts = Object.assign({ objective: 'raw', node: { purity: 'pure', clock: 1 }, powerMult: 1 }, opts);
+    opts = Object.assign({ objective: 'raw', node: { purity: 'pure', clock: 1 }, powerMult: 1, clock: 1 }, opts);
+    if (!(opts.clock >= 0.01 && opts.clock <= 2.5)) throw new Error('makine saat hızı 0,01 ile 2,5 arasında olmalı');
     if (!opts.targets || !opts.targets.length) throw new Error('hedef yok');
     opts.targets.forEach(t => { if (!D.items[t.item]) throw new Error('bilinmeyen eşya: ' + t.item); if (!(t.rate > 0)) throw new Error('hız > 0 olmalı'); });
     const model = buildModel(opts), S = solveModel(opts, model);
@@ -105,12 +106,12 @@
     const rows = [];
     model.rec.forEach((r, j) => {
       if (x[j] < EPS) return;
-      const st = MC.stack(x[j]), p = MC.recipePower(r), p100 = p.avg * opts.powerMult;
+      const ck = opts.clock || 1, st = MC.stack(x[j] / ck), p = MC.recipePower(r), p100 = p.avg * opts.powerMult;
       const k = 60 / r.t;
       rows.push({ id: r.id, name: r.n, alt: !!r.alt, machine: r.m, machineName: D.machines[r.m].n, exact: x[j], stack: st,
         inputs: r.i.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),
         outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),
-        powerMW: MC.stackPower(x[j], p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult, p.max * opts.powerMult] });
+        clock: ck, powerMW: MC.stackPowerClock(x[j], ck, p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult, p.max * opts.powerMult] });
     });
     const raw = S.rawIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + j] })).filter(o => o.rate > EPS).map(o => {
       const e = extractorFor(o.item, opts.node), per = e.rate100 * e.clock, st = MC.stack(o.rate / per);

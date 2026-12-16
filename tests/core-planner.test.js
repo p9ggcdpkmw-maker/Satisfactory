@@ -69,3 +69,15 @@ test('performans: Supercomputer 2/dk gerekçesiz < 2 sn', () => {
   const t = Date.now(); const p = P.plan({ targets: [{ item: 'Desc_ComputerSuper_C', rate: 2 }], explain: false });
   assert.ok(p.ok); assert.ok(Date.now() - t < 2000, (Date.now() - t) + ' ms');
 });
+
+test('makine saat hızı: %250 saatte adet 2,5 kat az, güç ∝ saat^1.3219; tek makine tam doluyken eşit', () => {
+  const t = [{ item: 'Desc_IronPlate_C', rate: 20 }];
+  const a = P.plan({ targets: t, standardOnly: true, explain: false }), b = P.plan({ targets: t, standardOnly: true, clock: 2.5, explain: false });
+  const ra = a.rows.find(r => r.name === 'Iron Plate'), rb = b.rows.find(r => r.name === 'Iron Plate');
+  near(rb.stack.exact, ra.stack.exact / 2.5); // 0.4 makine
+  near(rb.powerMW, ra.powerMW, 1e-9); // 0.4 makine x %250 = bir makine %100 eşdeğeri; kısmi makine %100'de
+  const c = P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 80 }], standardOnly: true, clock: 2.5, explain: false });
+  const rc = c.rows.find(r => r.name === 'Iron Plate'); near(rc.stack.exact, 4 / 2.5); // 1,6 makine: 1 tam %250 + 0,6 makine
+  near(rc.powerMW, 4 * Math.pow(2.5, 1.321929) + 4 * Math.pow(0.6 * 2.5, 1.321929), 1e-4);
+  assert.throws(() => P.plan({ targets: t, clock: 3 }));
+});

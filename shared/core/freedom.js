@@ -5,7 +5,7 @@
   const P = C.planner || require('./planner.js'), M = C.modules || require('./modules.js'), R = C.roadmap || require('./roadmap.js');
   const SCHEMA = 1, KEY = 'sf_planner_state_v1'; // eski uygulamaların anahtarlarından ayrı
   const blank = () => ({ schemaVersion: SCHEMA, targets: [], objective: 'raw', standardOnly: false, locks: {}, forbid: [], have: {}, unlockedAlt: null,
-    unlockedSchematics: null, node: { purity: 'pure', clock: 1 }, powerMult: 1, combined: false, placement: {}, rejected: [], done: [], notes: '' });
+    unlockedSchematics: null, node: { purity: 'pure', clock: 1 }, clock: 1, powerMult: 1, combined: false, placement: {}, rejected: [], done: [], notes: '' });
   const migrate = s => { // n -> n+1 saf fonksiyonlar; bilinmeyen/yeni sürüm reddedilir, veri değişmez
     if (!s || typeof s !== 'object') throw new Error('geçersiz plan dosyası');
     if (s.schemaVersion > SCHEMA) throw new Error('bu plan daha yeni bir sürümden (' + s.schemaVersion + ')');
@@ -15,7 +15,7 @@
   function compute(state) {
     const st = migrate(state);
     if (!st.targets.length) return { ok: false, error: 'hedef yok' };
-    const base = () => ({ targets: st.targets, objective: st.objective, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: st.node, powerMult: st.powerMult,
+    const base = () => ({ targets: st.targets, objective: st.objective, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: st.node, powerMult: st.powerMult, clock: st.clock,
       unlockedAlt: st.unlockedAlt, explain: false });
     let have = Object.assign({}, st.have), plan, res;
     for (let pass = 0; pass < 3; pass++) {
@@ -48,11 +48,20 @@
     try { const c = compute(next); if (!c.ok) return { ok: false, error: c.error, kept: current }; return { ok: true, result: c, changes: diff(current, c) }; }
     catch (e) { return { ok: false, error: String(e.message || e), kept: current }; }
   }
+  // Açık şematik/tarif listesi (tools/save/extract-unlocks.cjs çıktısı) -> durum. Standart tarifler her zaman planlanabilir (yol haritasında "açık değil" görünür);
+  // alternatifler yalnız açık olanlarla sınırlanır.
+  function applyUnlocks(state, u) {
+    if (!u || u.format !== 'SatisfactoryUnlocks') throw new Error('açık şematik dosyası değil');
+    const D = (g.SFData || require('../data/gamedata.js')), sch = new Set(u.schematics || []), alt = new Set(u.recipes || []);
+    D.schematics.filter(x => x.t === 'Alternate' && sch.has(x.id)).forEach(x => x.rec.forEach(r => alt.add(r)));
+    const st = migrate(state); st.unlockedSchematics = [...sch]; st.unlockedAlt = D.recipes.filter(r => r.alt && alt.has(r.id)).map(r => r.id);
+    return st;
+  }
   const exportState = st => JSON.stringify(migrate(st), null, 1);
   const importState = txt => migrate(JSON.parse(txt));
   const save = (st, store) => store.setItem(KEY, exportState(st));
   const load = store => { const t = store.getItem(KEY); return t ? importState(t) : null; };
-  const api = { SCHEMA, KEY, blank, migrate, compute, change, diff, exportState, importState, save, load };
+  const api = { applyUnlocks, SCHEMA, KEY, blank, migrate, compute, change, diff, exportState, importState, save, load };
   g.SFCore = g.SFCore || {}; g.SFCore.freedom = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

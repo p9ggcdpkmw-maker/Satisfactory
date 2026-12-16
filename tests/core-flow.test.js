@@ -55,3 +55,19 @@ test('kayıt: JSON dışa/içe aktarma ve depolama; eski anahtarlar kullanılmaz
 test('kullanıcı seçimleri korunur: tamamlanan adım işareti', () => {
   const st = st0(); st.done = ['power']; const c = F.compute(st); assert.equal(c.roadmap.steps[0].done, true);
 });
+
+test('açık şematik içe aktarma: yalnız açık alternatifler planlanır; kilit durumu yol haritasında görünür', () => {
+  const u = { format: 'SatisfactoryUnlocks', version: 1, schematics: ['Schematic_Alternate_PureIronIngot_C', 'Schematic_5-1_C'], recipes: [] };
+  const st = F.applyUnlocks(Object.assign(F.blank(), { targets: [{ item: 'Desc_IronIngot_C', rate: 65 }] }), u);
+  assert.deepEqual(st.unlockedAlt, ['Recipe_Alternate_PureIronIngot_C']);
+  const c = F.compute(st); assert.ok(c.ok); assert.ok(c.plan.rows.every(r => !r.alt || r.id === 'Recipe_Alternate_PureIronIngot_C'));
+  const need = c.roadmap.steps.flatMap(s => s.needs || []);
+  assert.ok(need.some(n => n.unlocked === true) && need.some(n => n.unlocked === false), 'açık ve açık değil karışık');
+  assert.throws(() => F.applyUnlocks(F.blank(), { format: 'x' }));
+});
+test('extract-unlocks: sahte ayrıştırıcı çıktısından yalnız kimlikleri çıkarır, kişisel alan yazmaz', () => {
+  const { extract } = require('../tools/save/extract-unlocks.cjs');
+  const fake = { header: { sessionName: 'GIZLI-OTURUM' }, levels: [{ objects: [{ properties: { mPurchasedSchematics: [{ pathName: '/Game/FactoryGame/Schematics/Alternate/Schematic_Alternate_Screw.Schematic_Alternate_Screw_C' }, 'Schematic_5-1_C'], mAvailableRecipes: ['Recipe_Alternate_Wire1_C'], mLootedDropPods: [1, 2, 3] } }] }] };
+  const o = extract(fake); assert.deepEqual(o.schematics, ['Schematic_5-1_C', 'Schematic_Alternate_Screw_C']); assert.deepEqual(o.recipes, ['Recipe_Alternate_Wire1_C']);
+  assert.equal(o.lootedDropPodCount, 3); assert.ok(!JSON.stringify(o).includes('GIZLI'));
+});

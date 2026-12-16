@@ -54,3 +54,20 @@ test('yığın boyutları (wiki.gg): bilinen örnekler', () => {
   assert.equal(S.stacks.Desc_IronPlate_C, 200); assert.equal(S.stacks.Desc_Cement_C, 500); assert.equal(S.stacks.Desc_Wire_C, 500); assert.equal(S.stacks.Desc_ModularFrame_C, 50);
   assert.ok(Object.keys(S.stacks).length > 120);
 });
+
+test('tarif gücü: eski motor verisiyle (203 kayıt) eşleşen her tarifte güç aynı; yalnız 3 bina değişken güçlü', () => {
+  const fs = require('fs'), M = require('../shared/core/machine.js');
+  const S = new Function(fs.readFileSync(require('path').join(__dirname, '../shared/recipes.js'), 'utf8') + ';return SHARED_RECIPES;')();
+  const norm = n => n.toLowerCase().replace(/^screws$/, 'screw').replace('synthetic power shard', 'power shard');
+  const MN = id => D.machines[id].n.replace('Hadron Collider', 'Particle Accelerator');
+  let cmp = 0;
+  for (const s of S) {
+    if (s.machine === 'Nuclear Power Plant') continue;
+    const c = D.recipes.filter(r => MN(r.m) === s.machine && r.i.length === Object.keys(s.inputs).length && Object.keys(s.inputs).every(k => r.i.some(([i]) => norm(D.items[i].n) === norm(k))) && r.o.some(([, a]) => Math.abs(a * 60 / r.t - s.out) <= Math.max(0.01, s.out * 0.001)));
+    if (!c.length) continue; cmp++;
+    near(M.recipePower(c[0]).avg, s.power, 0.01);
+  }
+  assert.ok(cmp > 190, 'karşılaştırılan ' + cmp);
+  const variable = Object.values(D.machines).filter(m => m.kind === 'production' && m.pmin != null).map(m => m.n).sort();
+  assert.deepEqual(variable, ['Converter', 'Particle Accelerator', 'Quantum Encoder']);
+});
