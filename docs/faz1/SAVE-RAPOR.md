@@ -137,6 +137,8 @@ Oyunda kontrol için (harita koordinatı ≈ cm/100): X 1072, Y −546, Z 174 ci
 - Düğüm saflığı: hepsi saf (§4 ile uyuşuyor).
 - Demir plaka Constructor'ı: 20 plaka/dk, 4 MW. Tarif maliyeti ve güç çarpanı bu dünyada varsayılan görünüyor.
 - §8'deki Constructor: saat %250, Somersloop takılı.
+- Seçim bekleyen Hard Drive: 20 (`mUnclaimedHardDriveData` = 20 ile aynı).
+- Cast Screws, Wet Concrete, Heavy Oil Residue alternatifleri makinede seçilebiliyor (açık tarif okumasıyla uyuşuyor).
 
 ### Üçüncü taraf araçla karşılaştırma (oyun içi değil)
 Kullanıcı aynı kaydı bir harita aracına (ekran görüntüsünden Satisfactory Calculator olduğu anlaşılıyor; çıkarım) yükleyip toplanan/toplam sayılarını bildirdi:
@@ -151,4 +153,5 @@ Kullanıcı aynı kaydı bir harita aracına (ekran görüntüsünden Satisfacto
 **Düzeltme (§5):** nesne adından Power Slug seviyesi ve WAT türü çıkarılamaz. §5'teki mk1/mk2/mk3 dağılımı kullanılmamalı. Planlayıcı için nesne adı → tür eşlemesi dünya verisinden (harita/umap) gelmeli. Farkın nedeni (1'er adet) bulunmadı.
 
 ### Henüz doğrulanmadı
-- Açılmış alternatif tarif sayısı (40) ve bekleyen Hard Drive (20).
+- Açılmış alternatif tariflerin toplam sayısı (40): yalnız üç örnek kontrol edildi, tamamı sayılmadı.
+- İki kayıt arasında nesne kimliği kararlılığı (§9).
