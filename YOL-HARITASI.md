@@ -73,6 +73,12 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 - Doğrulanmadı: 1.2.5.3 kayıt biçimini ayrıştırıcı destekliyor mu; toplanan-eşya alanı gerçek dosyada denenecek. Önkoşul: kullanıcı bir `.sav` dosyasını `satisfactory-veri` klasörüne koyar.
 - Kullanıcı yeni fikirleri sonradan yazacak; mantıklıysa buraya eklenir.
 
+### Aşama 3c: Alternatif tarif durumu (fikir, kullanıcı istedi)
+- Aynı `.sav` yüklemesinden hangi alternatif tariflerin açık olduğu okunur. Liste iki gruba ayrılır: "açık" ve "açılması gereken".
+- Plan motoru açık olmayan bir alternatif tarif seçerse uyarır: "bu tarif henüz açık değil, önce Hard Drive araştırması gerekir". Kullanıcı yine de seçebilir (özgürlük kuralı).
+- Kilit açma ve tier bilgisi de aynı yoldan: açık kilit/milestone'lar planın önkoşul uyarılarına girer (Aşama 5).
+- Doğrulanmadı: kayıtta açık tariflerin hangi alanda durduğu (açılmış schematic/recipe listesi) gerçek dosyada denenecek. Önkoşul: `.sav` dosyası ve `en-US.json` (tarif/schematic adları için).
+
 ### Aşama 4: Modüler fabrika ve taşıma
 - Plan modüllere ayrılır: demir, bakır, alüminyum gibi; birleşik veya ayrı seçeneği.
 - Her modüle önerilen biyom; kullanıcı taşıyabilir veya reddedebilir.
