@@ -1,0 +1,66 @@
+// İşletme katmanı: Depot stok akışı, Uzay Asansörü ilerlemesi, kurulu fabrika denetimi, senaryo karşılaştırma.
+// Oyun içi sayı UYDURMAZ: aşama gereksinimleri ve yükleme hızı Docs'ta yok, kullanıcı girer (durum: manual).
+(function (g) {
+  const C = g.SFCore || {};
+  const F = C.freedom || require('./freedom.js');
+  const EPS = 1e-9;
+
+  // Depot: stock {item: adet}, net {item: +/-/dk} (fazla +, açık -), limit {item: üst sınır} (kullanıcı girer, yoksa sınırsız).
+  function depot(stock, net, minutes, limit) {
+    limit = limit || {};
+    const out = {};
+    for (const i of new Set([...Object.keys(stock || {}), ...Object.keys(net || {})])) {
+      const s0 = (stock || {})[i] || 0, r = (net || {})[i] || 0, cap = limit[i] == null ? Infinity : limit[i];
+      const raw = s0 + r * minutes, end = Math.min(cap, Math.max(0, raw));
+      out[i] = { start: s0, rate: r, end, emptyAtMin: r < -EPS ? s0 / -r : null, fullAtMin: r > EPS && cap < Infinity ? Math.max(0, (cap - s0) / r) : null,
+        shortage: raw < 0 ? -raw : 0, wasted: raw > cap ? raw - cap : 0, status: 'calculated' };
+    }
+    return out;
+  }
+
+  // Uzay Asansörü: phases [{name, parts:{item:adet}}] kullanıcı girer; delivered {item:adet}; ratePerMin {item:/dk} plan üretimi.
+  function elevator(phases, delivered, ratePerMin) {
+    delivered = delivered || {}; ratePerMin = ratePerMin || {};
+    if (!Array.isArray(phases) || !phases.length) return { ok: false, error: 'aşama gereksinimleri yok: Docs\'ta bulunamadı, elle girilmeli', status: 'unknown' };
+    const pool = Object.assign({}, delivered);
+    const res = phases.map(p => {
+      const rem = {}; let etaMin = 0, done = true;
+      for (const [i, need] of Object.entries(p.parts)) {
+        const have = Math.min(need, pool[i] || 0); pool[i] = (pool[i] || 0) - have;
+        const left = need - have; rem[i] = left;
+        if (left > EPS) { done = false; const r = ratePerMin[i] || 0; etaMin = Math.max(etaMin, r > EPS ? left / r : Infinity); }
+      }
+      return { name: p.name, done, remaining: rem, etaMin: done ? 0 : etaMin, status: 'manual' };
+    });
+    return { ok: true, phases: res, current: res.findIndex(p => !p.done), status: 'manual' };
+  }
+
+  // Denetim: built {tarifId: kurulu makine adedi}. Sertifika yalnız tam sayı makine yeterliyse; yanlış tarif ayrı gösterilir.
+  function audit(plan, built) {
+    built = built || {};
+    const rows = plan.rows.map(r => {
+      const have = built[r.id] || 0, need = r.stack.machines, ratio = have * (r.clock || 1) / r.exact;
+      const verdict = have >= need ? 'Certified' : (have > 0 && ratio >= 0.9) ? 'Warning' : 'Failed';
+      return { id: r.id, name: r.name, need, have, ratio, verdict, note: verdict === 'Certified' ? (have > need ? `${have - need} fazla makine` : '') : `${need - have} makine eksik` };
+    });
+    const known = new Set(plan.rows.map(r => r.id));
+    const unplanned = Object.keys(built).filter(i => !known.has(i) && built[i] > 0).map(id => ({ id, have: built[id], verdict: 'Warning', note: 'planda yok' }));
+    const verdict = rows.some(r => r.verdict === 'Failed') ? 'Failed' : (rows.some(r => r.verdict === 'Warning') || unplanned.length) ? 'Warning' : 'Certified';
+    return { verdict, rows, unplanned, status: 'calculated', scope: 'yalnız makine adedi (bağlantı/bant denetimi yok)' };
+  }
+
+  // Senaryo: temel durum + yama listesi → her biri için özet ve temele göre fark. Hata veren senaryo atlanır, nedeni yazılır.
+  function scenarios(state, variants) {
+    const base = F.compute(state);
+    if (!base.ok) return { ok: false, error: base.error };
+    const out = Object.entries(variants).map(([name, patch]) => {
+      const r = F.change(base, patch);
+      return r.ok ? { name, ok: true, powerMW: r.result.plan.totals.powerMW, machines: r.result.plan.totals.machines, changes: r.changes } : { name, ok: false, error: r.error };
+    });
+    return { ok: true, base: { powerMW: base.plan.totals.powerMW, machines: base.plan.totals.machines }, scenarios: out };
+  }
+
+  const api = { depot, elevator, audit, scenarios };
+  g.SFCore = g.SFCore || {}; g.SFCore.ops = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
