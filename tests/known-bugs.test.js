@@ -28,11 +28,9 @@ test('KB-02 bugünkü: Oto-Pilot Miner Mk.3 hızı 480/dk (saf düğüm, %100 va
 // Beklenen değer belirsiz: wiki "Maximum per min" 600 (Mk.3 + %250) ile 480 farklı tabanlar. Hangi tabanın seçileceği kullanıcı kararı.
 
 // KB-03 diluted_pfuel yanlış ürünün altında
-test('KB-03 bugünkü: "diluted_pfuel" Kokpit tarifi "Fuel" ürününün altında listeleniyor', () => {
-  assert.ok(ck.RECIPES['Fuel'].some(r => r.id === 'diluted_pfuel'));
-});
-test('KB-03 beklenen: "diluted_pfuel" "Packaged Fuel" ürününün altında (dayanak: HANDOFF/wiki; doğrulanmadı)', { todo: TODO }, () => {
+test('KB-03 düzeltildi: "diluted_pfuel" "Packaged Fuel" ürününün altında (dayanak: Docs.json 1.2.x, Desc_Fuel_C = Packaged Fuel)', () => {
   assert.ok((ck.RECIPES['Packaged Fuel'] || []).some(r => r.id === 'diluted_pfuel'));
+  assert.ok(!(ck.RECIPES['Fuel'] || []).some(r => r.id === 'diluted_pfuel'));
 });
 
 // KB-04 şablon güç değerleri
