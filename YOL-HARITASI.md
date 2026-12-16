@@ -66,6 +66,13 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 - Oyun haritasındaki bölgeler ve hangi kaynağın nerede olduğu eklenir. Kaynak: wiki'deki `Map` sayfasında düğüm verisi yok, önce uygun kaynak aranacak. Düğüm düzeyinde veri bulunamazsa bölge düzeyinde başlanır ve bu açıkça yazılır.
 - Biyomlar arası mesafe bilgisi taşıma önerisi için kullanılır.
 
+### Aşama 3b: Toplanabilir eşya takibi (fikir, kullanıcı onayladı)
+- Kullanıcı oyun kayıt dosyasını (`.sav`) yükler; haritada toplanan Hard Drive, Somersloop, Mercer Sphere ve Power Slug işaretlenir, kalanlar gösterilir.
+- Gerçek zamanlı değil: son kayda kadar güncel. Resmî canlı API yok; bellek okuma önerilmez.
+- Ayrıştırma: açık kaynak kayıt ayrıştırıcı (örn. `@etothepii/satisfactory-file-parser`). Konumlar: düğüm verisiyle aynı yol (`Persistent_Level.umap` veya etiketli topluluk verisi).
+- Doğrulanmadı: 1.2.5.3 kayıt biçimini ayrıştırıcı destekliyor mu; toplanan-eşya alanı gerçek dosyada denenecek. Önkoşul: kullanıcı bir `.sav` dosyasını `satisfactory-veri` klasörüne koyar.
+- Kullanıcı yeni fikirleri sonradan yazacak; mantıklıysa buraya eklenir.
+
 ### Aşama 4: Modüler fabrika ve taşıma
 - Plan modüllere ayrılır: demir, bakır, alüminyum gibi; birleşik veya ayrı seçeneği.
 - Her modüle önerilen biyom; kullanıcı taşıyabilir veya reddedebilir.
