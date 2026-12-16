@@ -1,6 +1,13 @@
 # HANDOFF (yeni sohbet buradan devam eder)
 
-Son güncelleme: 15 Aralık 2026. Önce bu dosyayı, sonra `YOL-HARITASI.md`'yi oku. Başka bir şeyi baştan keşfetme.
+Son güncelleme: 16 Aralık 2026. Önce bu dosyayı, sonra `YOL-HARITASI.md`'yi oku. Başka bir şeyi baştan keşfetme.
+
+## ŞU AN (önce bunu oku)
+- **Aşama 0 bitti** (`docs/faz0/RAPOR.md`, `npm test`: 47 test, 45 geçti, 2 todo). Kullanıcı Aşama 0 çıktısını henüz **açıkça onaylamadı**; D-01..D-04 kararları (`docs/faz0/CEKIRDEK-TASARIM.md` §10) ve Aşama 1 onayı bekliyor. Onay olmadan çekirdek/üretim motoru kodu yazma, bilinen hataları düzeltme.
+- **Windows PC bulut oturumundan kullanılamıyor** (`list_computer_folders` `cannot_be_used`, neden `windows_off`; tekrar deneme). Bu yüzden kullanıcı PC'de **yerel bir Claude oturumu** başlattı. Talimat: `docs/faz1/YEREL-OTURUM-TALIMATI.md` (Görev A: `en-US.json` analizi, Görev B: `.sav` ayrıştırıcı denemesi). Yerel oturum `veri/yerel-rapor` dalına push edecek ve kullanıcı "yerel rapor hazır" diyecek.
+- **Kullanıcı "yerel rapor hazır" deyince:** (1) `git fetch origin veri/yerel-rapor`, (2) `git diff --stat main...origin/veri/yerel-rapor` ile **yalnızca** `docs/faz1/DOCS-JSON-RAPOR.md`, `docs/faz1/SAVE-RAPOR.md`, `tools/gamedata/analyze-docs.cjs` gibi beklenen dosyalar mı bak; ham oyun dosyası, `.sav`, oturum/oyuncu adı, Steam kimliği, `C:\Users` yolu varsa **birleştirme, kullanıcıya söyle**, (3) temizse `main`'e birleştir, (4) raporları oku, `docs/faz0/BILINEN-HATALAR.md` içindeki KB/N kayıtlarına gerçek oyun değerlerini ekle (kaynak ve sürümle; düzeltme yapma), (5) oyun/wiki/uygulama fark raporunu kullanıcıya özetle, (6) Aşama 1 ve D-01..D-04 için onay iste.
+- Ham dosyalar herkese açık repoya girmez (kök `.gitignore` var; web yüklemesini engellemez). Hesapların `Remote Control` klasörleri (`satisfactory-veri`, `kisavetuhaf`) bulutta kullanılamaz.
+- Kullanıcı sohbeti uzayınca temizlemek ister (birinci öncelik): oturum uzayınca **uyar**, bu dosyayı güncelle, `/clear` öner.
 
 ## Kullanıcı ve çalışma biçimi
 - Türkçe konuşur. Token tasarrufu ister: caveman + ponytail eklentileri kurulu (`claude plugin marketplace add /home/user/caveman`, `.../ponytail`, sonra `claude plugin install caveman@caveman ponytail@ponytail`; yeni oturumda `Skill` ile `caveman:caveman` ve `ponytail:ponytail` çağırılır).
@@ -27,7 +34,7 @@ Oyun sonu eşyası + hız (örn. 2/dk) seçilince komple fabrika planı: en veri
 4. Yol haritası ve bu devir dosyası yazıldı.
 
 ## Veri kaynakları ve kararlar
-- Asıl kaynak: **kullanıcının oyunundaki `CommunityResources/Docs/en-US.json`** (1.2.5.3). Kullanıcı bilgisayara geçince Claude masaüstünde `Belgelerim\satisfactory-veri` klasörünü Remote Control ile paylaşacak; `list_computer_folders` sonra `request_computer_folder` ile bağlan. Kullanıcı `en-US.json` dosyasını o klasöre kopyalayacak.
+- Asıl kaynak: **kullanıcının oyunundaki `CommunityResources/Docs/en-US.json`** (1.2.5.3, 15 Aralık 2026 FICSMAS Hotfix, 5,5 GB güncelleme). Bulut Windows klasörüne erişemediği için dosyayı kullanıcının **yerel Claude oturumu** inceler (`docs/faz1/YEREL-OTURUM-TALIMATI.md`); bulut yalnızca türetilmiş raporu okur.
 - Düğüm konumları: oyunun `Persistent_Level.umap` dosyasından FModel ile; küçük bir süzme betiği yazılacak (UE 5.6.1, FModel ayarında takılma olabilir). Olmazsa MIT `rockfactory/satisfactory-logistics` (`src/recipes/WorldResourceNodes.json`, 626 düğüm, 9 Haziran 2026, 1.2 öncesi olabilir) "doğrulanmadı" etiketiyle kullanılır. Wiki düğüm sayıları bu veriyle birebir aynı çıktı.
 - Wiki (satisfactory.wiki.gg) çapraz kontrol: güncel (Patch 1.2.5.3 sayfası var). CC BY-SA, atıf yazılacak.
 - Satisfactory Calculator: bot erişimine kapalı (robots.txt). Sadece kullanıcının elle kontrolü için; ondan toplu veri çekme.
@@ -43,10 +50,10 @@ Oyun sonu eşyası + hız (örn. 2/dk) seçilince komple fabrika planı: en veri
 - Oto-Pilot'un `AP` kopyasındaki "elle yazılmış META/STD" bayrakları hesaplanmıyor.
 
 ## Sıradaki adımlar
-1. Kullanıcı PC'de: klasör paylaşımı → `Docs.json` → fark raporu (oyun / wiki / uygulama) → ortak veriyi oyundan yeniden üret, her sayıya kaynak+sürüm yaz.
-2. Sürüm etiketlerini 1.2.5.3 yap. Bilinen hataların düzeltilmesi Aşama 0 sonrasına ertelendi (YOL-HARITASI C7).
-3. Düğüm verisi (FModel betiği veya MIT verisi + etiket).
-4. Yeni planlama motoru (doğrusal programlama çözücüsü, verimlilik skoru, uyarılar, oyun modu çarpanları), modüller, taşıma, kurulum sırası, özgürlük katmanı, tasarım. Ayrıntı: `YOL-HARITASI.md`.
+1. Yerel oturum raporu gelince yukarıdaki "ŞU AN" prosedürü. (Eski plan olan "klasör paylaşımı + `request_computer_folder`" bulut için **geçersiz**.)
+2. Kullanıcı onayıyla Aşama 1: oyundan veri (`Docs.json`) → ortak veriyi yeniden üret, her sayıya kaynak+sürüm yaz, fark raporu. Sürüm etiketlerini 1.2.5.3 yap. Bilinen hata düzeltmeleri ayrı ve onaylı (YOL-HARITASI C7).
+3. Düğüm verisi (FModel `Persistent_Level.umap` JSON'u veya MIT verisi + "doğrulanmadı" etiketi). FModel işi kullanıcıdadır, gerekirse yerel oturumla.
+4. Onay sonrası `shared/core/` çekirdeği, sonra diğer aşamalar. Ayrıntı: `YOL-HARITASI.md`.
 
 ## Yeni fikirler (planda)
 - Toplanabilir takibi: `.sav` yükle, toplananları haritada işaretle (`YOL-HARITASI.md` Aşama 3b). Kullanıcı PC'de `Docs.json` ile birlikte bir `.sav` dosyasını (`%LOCALAPPDATA%\FactoryGame\Saved\SaveGames\`) `satisfactory-veri` klasörüne koyacak. Alternatif tarif durumu: aynı `.sav`'dan açık/açılması gereken alternatif tarifler (`YOL-HARITASI.md` Aşama 3c). Kullanıcı başka fikirleri sonra yazacak.
@@ -63,6 +70,7 @@ Oyun sonu eşyası + hız (örn. 2/dk) seçilince komple fabrika planı: en veri
 - Commit sonuna: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` ve `Claude-Session: https://claude.ai/code/session_01HGMq2cTQPbqJ6jmrMihKzD`.
 
 ## Yeni sohbette yazılacak mesaj
+(Kısa form: "Devam. HANDOFF.md'deki ŞU AN bölümünden başla." Tam form aşağıda.)
 "Devam edelim. Cevap vermeden önce sırayla şunları yap: 1) caveman ve ponytail kurulu mu kontrol et (`claude plugin list`); kurulu değilse `/home/user/caveman` ve `/home/user/ponytail` klonlarından kur (`claude plugin marketplace add <klasör>` sonra `claude plugin install caveman@caveman` ve `ponytail@ponytail`), 2) `Skill` ile `caveman:caveman` ve `ponytail:ponytail` etkinleştir, 3) `HANDOFF.md` ve `YOL-HARITASI.md` dosyalarını oku, 4) kaldığımız yerden başla."
 
 Not: klonlar yoksa `add_repo` ile caveman ve ponytail repolarını oturuma ekle, sonra kur.
