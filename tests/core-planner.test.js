@@ -88,3 +88,14 @@ test('Somersloop ve Power Shard: Constructor 1 yuva ×2 çıktı ×4 güç; Asse
   assert.equal(M.boost('Build_AssemblerMk1_C', 0, 1.5).shards, 1);
   assert.throws(() => M.boost('Build_ConstructorMk1_C', 2));
 });
+test('Somersloop: Constructor 1 yuva doluyken Iron Plate 40/dk için tek makine, 30 cevher (girdi aynı), güç ×4', () => {
+  const p = P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 40 }], standardOnly: true, explain: false, sloops: { Build_ConstructorMk1_C: 1 } });
+  assert.ok(p.ok);
+  const pl = p.rows.find(r => r.name === 'Iron Plate');
+  near(pl.exact, 1); near(pl.inputs[0].rate, 30); // 30 külçe -> 40 plaka (girdi aynı)
+  near(pl.powerMW, 4 * 4);
+});
+test('Somersloop yok: aynı hedef 2 makine', () => {
+  const p = P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 40 }], standardOnly: true, explain: false });
+  near(p.rows.find(r => r.name === 'Iron Plate').exact, 2);
+});

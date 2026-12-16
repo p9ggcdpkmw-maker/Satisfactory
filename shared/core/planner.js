@@ -16,6 +16,8 @@
   // Amaç 'raw' ağırlıkları: katı maden 1; bol su ucuz (0.05), gaz/petrol 1. Değiştirilebilir (opts.weights).
   const WEIGHTS = { Desc_Water_C: 0.05 };
 
+  // Somersloop: opts.sloops = {makineId: dolu yuva}. Çıktı ×outMult, güç ×powerMult; girdi aynı kalır.
+  const ampOf = (opts, r) => MC.boost(r.m, (opts.sloops || {})[r.m] || 0);
   const byId = {}; D.recipes.forEach(r => (byId[r.id] = r));
   const nameOf = id => (D.items[id] ? D.items[id].n : id);
 
@@ -59,7 +61,7 @@
     const obj = opts.objective || 'raw', w = Object.assign({}, WEIGHTS, opts.weights || {});
     const node = opts.node || { purity: 'pure', clock: 1 };
     const cRec = model.rec.map(r => {
-      const p = MC.recipePower(r).avg * (opts.powerMult || 1);
+      const p = MC.recipePower(r).avg * (opts.powerMult || 1) * ampOf(opts, r).powerMult;
       if (obj === 'power') return p;
       if (obj === 'machines') return 1;
       return 1e-6 * p + 1e-7; // 'raw': yalnızca eşitlik kırıcı
@@ -82,7 +84,8 @@
     model.rec.forEach((r, j) => {
       const k = 60 / r.t;
       r.i.forEach(([i, a]) => (A[model.idx[i]][j] -= a * k));
-      r.o.forEach(([i, a]) => (A[model.idx[i]][j] += a * k));
+      const am = ampOf(opts, r).outMult;
+      r.o.forEach(([i, a]) => (A[model.idx[i]][j] += a * k * am));
     });
     rawIds.forEach((i, j) => (A[model.idx[i]][nR + j] += 1));
     const b = new Array(m + haveIds.length).fill(0);
@@ -106,12 +109,12 @@
     const rows = [];
     model.rec.forEach((r, j) => {
       if (x[j] < EPS) return;
-      const ck = opts.clock || 1, st = MC.stack(x[j] / ck), p = MC.recipePower(r), p100 = p.avg * opts.powerMult;
+      const ck = opts.clock || 1, st = MC.stack(x[j] / ck), p = MC.recipePower(r), am = ampOf(opts, r), p100 = p.avg * opts.powerMult * am.powerMult;
       const k = 60 / r.t;
       rows.push({ id: r.id, name: r.n, alt: !!r.alt, machine: r.m, machineName: D.machines[r.m].n, exact: x[j], stack: st,
         inputs: r.i.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),
-        outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),
-        clock: ck, powerMW: MC.stackPowerClock(x[j], ck, p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult, p.max * opts.powerMult] });
+        outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] * am.outMult })), sloops: (opts.sloops || {})[r.m] || 0, shards: MC.boost(r.m, 0, ck).shards,
+        clock: ck, powerMW: MC.stackPowerClock(x[j], ck, p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult * am.powerMult, p.max * opts.powerMult * am.powerMult] });
     });
     const raw = S.rawIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + j] })).filter(o => o.rate > EPS).map(o => {
       const e = extractorFor(o.item, opts.node), per = e.rate100 * e.clock, st = MC.stack(o.rate / per);
