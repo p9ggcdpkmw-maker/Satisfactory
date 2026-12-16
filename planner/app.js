@@ -1,0 +1,190 @@
+// Planlayıcı arayüzü: hesap yok, yalnızca shared/core (SFCore) sonuçlarını gösterir ve kullanıcı kararlarını duruma yazar.
+(function () {
+  const D = SFData, C = SFCore, F = C.freedom, W = C.world;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const nm = id => (D.items[id] ? D.items[id].n : id);
+  const f1 = n => (Math.round(n * 100) / 100).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+  const f3 = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 3 });
+  const PICKS = [['Desc_SpaceElevatorPart_1_C'], ['Desc_SpaceElevatorPart_2_C'], ['Desc_SpaceElevatorPart_3_C'], ['Desc_SpaceElevatorPart_4_C'], ['Desc_SpaceElevatorPart_5_C'], ['Desc_SpaceElevatorPart_6_C'], ['Desc_SpaceElevatorPart_7_C'], ['Desc_SpaceElevatorPart_8_C'], ['Desc_SpaceElevatorPart_9_C'], ['Desc_SpaceElevatorPart_10_C'], ['Desc_SpaceElevatorPart_11_C'], ['Desc_SpaceElevatorPart_12_C'], ['Desc_ComputerSuper_C'], ['Desc_MotorLightweight_C'], ['Desc_ModularFrameHeavy_C'], ['Desc_ModularFrameFused_C']];
+  const RES_COLOR = { Desc_OreIron_C: '#d9825b', Desc_OreCopper_C: '#e8a84c', Desc_Stone_C: '#bdb7a9', Desc_Coal_C: '#6b7280', Desc_OreGold_C: '#facc15', Desc_RawQuartz_C: '#f472b6', Desc_Sulfur_C: '#eab308', Desc_OreBauxite_C: '#ef4444', Desc_OreUranium_C: '#34d399', Desc_SAM_C: '#c084fc', Desc_LiquidOil_C: '#a855f7', Desc_Water_C: '#38bdf8', Desc_NitrogenGas_C: '#7dd3fc', Desc_GeothermalEnergy_C: '#fb7185' };
+  let state = F.blank(), cur = null, tab = 'plan', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
+
+  // ---- veri/biçim ----
+  const producible = [...new Set(D.recipes.filter(r => !r.o.some(([i]) => D.items[i].fic) && D.machines[r.m].kind === 'production').map(r => r.o[0][0]))].sort((a, b) => nm(a).localeCompare(nm(b)));
+  $('itemList').innerHTML = producible.map(i => `<option value="${esc(nm(i))}">`).join('');
+  $('qPick').innerHTML += PICKS.map(([id]) => `<option value="${id}">${esc(nm(id))}</option>`).join('');
+  const minerRate = () => 240 * ({ pure: 2, normal: 1, impure: 0.5 }[state.node.purity]) * state.node.clock;
+  $('dataStatus').textContent = `${D.meta.status} · ${D.meta.claimedGameVersion} (kaynak ve çapraz denetim: shared/data/KAYNAKLAR.md)`;
+
+  // ---- durum <-> form ----
+  function readForm() {
+    state.objective = $('oObj').value; state.standardOnly = $('oStd').checked; state.unlockedAlt = $('oAlt').value === 'none' ? [] : null;
+    state.node = { purity: $('oPur').value, clock: Math.min(2.5, Math.max(0.01, (+$('oClk').value || 100) / 100)) };
+    state.powerMult = Math.min(5, Math.max(0.25, +$('oPow').value || 1)); state.combined = $('oComb').checked;
+  }
+  function writeForm() {
+    $('oObj').value = state.objective; $('oStd').checked = state.standardOnly; $('oAlt').value = state.unlockedAlt && state.unlockedAlt.length === 0 ? 'none' : 'all';
+    $('oPur').value = state.node.purity; $('oClk').value = Math.round(state.node.clock * 100); $('oPow').value = state.powerMult; $('oComb').checked = state.combined;
+  }
+  function persist() { try { F.save(state, localStorage); } catch (e) { /* özel mod */ } }
+
+  // ---- hesap ----
+  function recalc(note) {
+    readForm();
+    const warn = $('warn'); warn.innerHTML = '';
+    if (!state.targets.length) { cur = null; $('minerBasis').textContent = '-'; view(); return; }
+    try {
+      const c = F.compute(state);
+      if (!c.ok) throw new Error(c.error || 'hesaplanamadı');
+      cur = c; persist();
+    } catch (e) { warn.innerHTML = `<div class="err">Hesaplanamadı: ${esc(e.message)}. Önceki geçerli plan korunuyor.</div>`; }
+    $('minerBasis').textContent = `Mk.3, ${state.node.purity} düğüm, %${Math.round(state.node.clock * 100)} saat = ${f1(minerRate())}/dk (etiketli taban; Docs: normal düğüm %100 = 240/dk)`;
+    view();
+    clearTimeout(explainTimer); const my = ++explaining;
+    explainTimer = setTimeout(() => { if (!cur || my !== explaining) return; try { C.planner.explainPlan(cur.plan); } catch (e) { /* sessiz */ } if (my === explaining) { view(); showWarnings(); } }, 30);
+  }
+  function showWarnings() {
+    if (!cur) return; const p = cur.plan, w = [];
+    if (p.vsStandardPct > 0.05) w.push(`<div class="info">Seçilen tarifler yalnız standart tariflere göre ${esc(p.objectiveLabel)} bakımından %${f1(p.vsStandardPct)} daha verimli.</div>`);
+    p.warnings.filter(x => x.type === 'verimsiz-secim').forEach(x => w.push(`<div class="err">${esc(x.text)}</div>`));
+    const rest = p.warnings.filter(x => x.type !== 'verimsiz-secim');
+    if (rest.length) w.push(`<details class="warnbox"><summary>${rest.length} altyapı / yan ürün uyarısı (engel değil, bilgi)</summary>${rest.map(x => `<div>${esc(x.text)}</div>`).join('')}</details>`);
+    if (!cur.roadmap.unlockedKnown) w.push('<div class="info">Hangi tariflerin/binaların açık olduğu bilinmiyor (save okunmadı): yol haritasındaki kilit durumları "bilinmiyor" görünür.</div>');
+    $('warn').innerHTML = w.join('');
+  }
+
+  // ---- sekmeler ----
+  const TABS = [['plan', 'Plan'], ['hammadde', 'Hammadde'], ['moduller', 'Modüller'], ['harita', 'Harita'], ['tasima', 'Taşıma'], ['yol', 'Yol haritası'], ['kaynak', 'Kaynak ve durum']];
+  function renderTabs() { $('tabs').innerHTML = TABS.map(([k, t]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${t}</button>`).join(''); }
+  function view() {
+    renderTabs(); renderTargets();
+    const v = $('view');
+    if (!cur) { v.innerHTML = '<p class="muted">Bir hedef eşya ve hız ekleyin. Plan otomatik hesaplanır.</p>'; return; }
+    v.innerHTML = ({ plan: vPlan, hammadde: vRaw, moduller: vMods, harita: vMap, tasima: vLinks, yol: vRoad, kaynak: vSrc })[tab]();
+    if (tab === 'harita') bindMap();
+  }
+  const stackTxt = s => (s.frac ? `${s.full} × %100 + 1 × %${f1(s.frac * 100)}` : `${s.full} × %100`);
+
+  function alts(item) { return D.recipes.filter(r => r.o[0][0] === item && D.machines[r.m].kind === 'production' && !r.o.some(([i]) => D.items[i].fic)); }
+  function vPlan() {
+    const p = cur.plan, t = p.totals;
+    const rows = p.rows.map(r => {
+      const main = r.outputs[0].item, opts = alts(main), locked = state.locks[main];
+      const sel = opts.length > 1 ? `<select data-lock="${main}" aria-label="${esc(nm(main))} tarifi"><option value="">Otomatik (en iyi)</option>${opts.map(o => `<option value="${o.id}" ${locked === o.id ? 'selected' : ''}>${esc(o.n)} (${esc(D.machines[o.m].n)})</option>`).join('')}</select>` : '';
+      return `<tr><td>${esc(nm(main))}</td><td>${esc(r.name)}${r.alt ? '<span class="tag alt">alternatif</span>' : ''}${locked ? '<span class="tag">kilitli</span>' : ''}<div class="muted">${esc(r.reason || (explaining ? 'gerekçe hesaplanıyor…' : ''))}</div>${sel}</td>
+      <td>${esc(r.machineName)}</td><td class="n">${f3(r.exact)}<div class="muted">${stackTxt(r.stack)} = ${r.stack.machines} yapı</div></td><td class="n">${f1(r.powerMW)}${r.powerVariable ? '<span class="tag est">ort.</span>' : ''}</td>
+      <td>${r.inputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td><td>${r.outputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td>
+      <td><button type="button" data-forbid="${r.id}">Yasakla</button></td></tr>`;
+    }).join('');
+    return `<p><b>${t.machines}</b> yapı · <b>${f1(t.powerMW)}</b> MW <span class="tag est">${esc(p.status)}</span> · amaç: ${esc(p.objectiveLabel)}${state.forbid.length ? ` · <button type="button" id="clrForbid">${state.forbid.length} yasağı kaldır</button>` : ''}${Object.keys(state.locks).length ? ` · <button type="button" id="clrLocks">kilitleri kaldır</button>` : ''}</p>
+    <table><thead><tr><th>Ürün</th><th>Tarif ve neden</th><th>Makine</th><th class="n">Adet (%100)</th><th class="n">MW</th><th>Girdi /dk</th><th>Çıktı /dk</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    ${p.surplus.length ? `<h3>Yan ürün fazlası</h3><p>${p.surplus.map(s => `${esc(s.name)} ${f1(s.rate)}/dk`).join(', ')}</p>` : ''}
+    ${p.fromStock.length ? `<h3>Eldeki stoktan</h3><p>${p.fromStock.map(s => `${esc(s.name)} ${f1(s.rate)}/dk`).join(', ')}</p>` : ''}`;
+  }
+  function vRaw() {
+    return `<table><thead><tr><th>Hammadde</th><th class="n">/dk</th><th>Çıkarıcı</th><th class="n">Adet</th><th class="n">MW</th><th>En iyi bölgeler (hücre · biyom adayı · kapasite)</th></tr></thead><tbody>${cur.plan.raw.map(r => {
+      const s = W.sites(r.item, { clock: state.node.clock }).slice(0, 3);
+      return `<tr><td>${esc(r.name)}</td><td class="n">${f1(r.rate)}</td><td>${esc(r.extractorName)}<div class="muted">${esc(r.basis || '')}${r.note ? '<br>' + esc(r.note) : ''}</div></td><td class="n">${f3(r.stack.exact)}<div class="muted">${stackTxt(r.stack)}</div></td><td class="n">${f1(r.powerMW)}</td>
+      <td>${s.map(x => `${x.label} · ${esc(x.biomes.join('/') || 'biyom adayı yok')} · ${f1(x.capacityPerMin)}/dk (${x.count} düğüm)`).join('<br>')}</td></tr>`;
+    }).join('')}</tbody></table><p class="note">Biyom adı wiki ızgara tablosundan, hücre düzeyinde yaklaşık; düğüm koordinatları ve sayıları oyun verisinden.</p>`;
+  }
+  function vMods() {
+    const rej = state.rejected;
+    return `<div class="cards">${cur.modules.modules.map(m => {
+      const pl = m.placement, off = rej.includes(m.id);
+      return `<div class="card" style="${off ? 'opacity:.55' : ''}"><h3>${esc(m.name)} ${off ? '<span class="tag">reddedildi / bende var</span>' : ''}</h3>
+      <div>${m.machines} yapı · ${f1(m.powerMW)} MW</div>
+      ${pl ? `<div>Yer: <b>${esc(pl.cell)}</b> ${esc((pl.biomes || []).join(', ') || '(biyom adayı yok)')} ${pl.manual ? '<span class="tag">elle</span>' : '<span class="tag est">öneri</span>'}<div class="muted">${esc(pl.why)}</div></div>` : ''}
+      <ul>${m.rows.map(r => `<li>${esc(r.name)} × ${f3(r.exact)} (${esc(r.machineName)})</li>`).join('')}${(m.extractors || []).map(e => `<li>${esc(e.extractorName)} × ${f3(e.stack.exact)} → ${esc(e.name)}</li>`).join('')}</ul>
+      <div class="acts"><button type="button" data-reject="${m.id}">${off ? 'Geri al' : 'Kurmayacağım / bende var'}</button><button type="button" data-move="${m.id}">Haritada taşı</button></div></div>`;
+    }).join('')}</div>`;
+  }
+  function vMap() {
+    const B = W.bounds, S = 800, sx = x => (x - B.xMin) / (B.xMax - B.xMin) * S, sy = y => (y - B.yMin) / (B.yMax - B.yMin) * S;
+    const cell = W.CELL_M * 100; let g = '';
+    for (let a = 0; a <= 8; a++) { const x = sx(-324600 + a * cell); g += `<line x1="${x}" y1="0" x2="${x}" y2="${S}" stroke="#1d2e3e"/>`; }
+    for (let b = 0; b <= 8; b++) { const y = sy(375000 - b * cell); g += `<line x1="0" y1="${y}" x2="${S}" y2="${y}" stroke="#1d2e3e"/>`; }
+    let cellsTop = '';
+    for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) {
+      const c = W.centerOf(a, b), h = cell * S / 750000, x0 = Math.max(0, sx(c.x) - h / 2), y0 = Math.max(0, sy(c.y) - h / 2), x1 = Math.min(S, sx(c.x) + h / 2), y1 = Math.min(S, sy(c.y) + h / 2);
+      if (x1 <= x0 || y1 <= y0) continue; // hücrenin haritayla kesişimi yok
+      g += `<text x="${x0 + 3}" y="${y0 + 12}" fill="#3b566b" font-size="10">X${a}Y${b}</text>`;
+      cellsTop += `<rect data-cell="X${a}Y${b}" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="transparent" style="cursor:${moveMod ? 'crosshair' : 'default'}"><title>X${a}Y${b} ${esc(W.biomesOf(a, b).join(', '))}</title></rect>`;
+    }
+    W.nodes.filter(n => mapRes.has(n.res) && n.type !== 'geyser').forEach(n => (g += `<circle cx="${sx(n.x)}" cy="${sy(n.y)}" r="${n.purity === 'pure' ? 3.2 : n.purity === 'normal' ? 2.5 : 1.8}" fill="${RES_COLOR[n.res] || '#fff'}" opacity=".85"/>`));
+    cur.modules.modules.forEach(m => { if (!m.placement) return; const x = sx(m.placement.x), y = sy(m.placement.y); g += `<g><rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="#19d3c5" stroke="#fff" stroke-width="1.5"/><text x="${x + 10}" y="${y + 4}" fill="#fff" font-size="12" font-weight="700" paint-order="stroke" stroke="#000" stroke-width="3">${esc(m.name)}</text></g>`; });
+    cur.modules.links.forEach(l => { const a = cur.modules.modules.find(m => m.id === l.from).placement, b = cur.modules.modules.find(m => m.id === l.to).placement; if (a && b) g += `<line x1="${sx(a.x)}" y1="${sy(a.y)}" x2="${sx(b.x)}" y2="${sy(b.y)}" stroke="#f4a340" stroke-width="1" stroke-dasharray="4 3" opacity=".7"/>`; });
+    const legend = Object.keys(RES_COLOR).filter(k => k !== 'Desc_GeothermalEnergy_C').map(k => `<label><input type="checkbox" data-res="${k}" ${mapRes.has(k) ? 'checked' : ''}><span class="dot" style="background:${RES_COLOR[k]}"></span>${esc(nm(k))}</label>`).join('');
+    return `<p class="note">${moveMod ? `<b>"${esc(moveMod)}" modülünü taşımak için bir hücreye tıklayın.</b>` : 'Modül kartında "Haritada taşı"ya basıp hücreye tıklayın.'} Nokta büyüklüğü saflık. Izgara 1,024 km; biyom adı yaklaşık.</p>
+    <div class="legend">${legend}</div><svg class="map" viewBox="0 0 ${S} ${S}" role="img" aria-label="Harita: kaynak düğümleri ve modül yerleri">${g}${cellsTop}</svg>`;
+  }
+  function vLinks() {
+    if (!cur.modules.links.length) return '<p class="muted">Modüller arası taşıma yok (tek modül).</p>';
+    const name = id => (cur.modules.modules.find(m => m.id === id) || {}).name;
+    return `<table><thead><tr><th>Bağlantı</th><th>Eşya</th><th class="n">/dk</th><th class="n">Mesafe</th><th>Öneri ve neden</th><th>Seçenekler</th></tr></thead><tbody>${cur.modules.links.map(l => `<tr><td>${esc(name(l.from))} → ${esc(name(l.to))}</td><td>${esc(l.name)}</td><td class="n">${f1(l.rate)}</td><td class="n">${Math.round(l.distanceM)} m</td>
+      <td><b>${esc(l.transport.pick)}</b> <span class="tag ${l.transport.status === 'estimated' ? 'est' : 'ok'}">${l.transport.status === 'estimated' ? 'tahmin' : 'hesap'}</span><div class="muted">${esc(l.transport.why)}</div></td>
+      <td>${l.transport.options.map(o => `${esc(o.mode)}: ${o.feasible ? esc(o.detail) : 'yetmez'}${o.mode === 'bant' || o.mode === 'boru' ? '' : ` ×${o.count}`}`).join('<br>')}</td></tr>`).join('')}</tbody></table>
+      <p class="note">Araç sonuçları tahmindir (yükleme süresi, yol/ray uzunluğu bilinmez; değerler wiki.gg). Bant ve boru hızları oyun verisinden.</p>`;
+  }
+  function vRoad() {
+    const s = cur.roadmap.steps;
+    return `<p>${s.filter(x => x.done).length}/${s.length} adım tamam · en yüksek gereken tier: <b>${cur.roadmap.tierMax || '-'}</b></p>` + s.map(x => {
+      const pw = x.options ? `<table><thead><tr><th>Santral</th><th class="n">Adet (%100)</th><th>Yakıt (her biri /dk)</th></tr></thead><tbody>${x.options.map(o => `<tr><td>${esc(o.name)} (${o.mwEach} MW)</td><td class="n">${o.count}</td><td>${o.fuels.map(f => `${esc(f.fuel)} ${f1(f.perGenPerMin)}`).join(', ') || '-'}</td></tr>`).join('')}</tbody></table>` : '';
+      const needs = (x.needs || []).map(n => `<li>${n.kind === 'bina' ? 'Bina' : 'Tarif'}: ${esc(n.label)} → ${n.schematic ? `${esc(n.schematic.name)} (${esc(n.how)}${n.schematic.tier ? ', Tier ' + n.schematic.tier : ''})` : 'şematik bulunamadı'} ${n.unlocked === true ? '<span class="tag ok">açık</span>' : n.unlocked === false ? '<span class="tag alt">açık değil</span>' : '<span class="tag">durum bilinmiyor</span>'}${n.schematic && n.schematic.deps.length ? `<div class="muted">önkoşul: ${n.schematic.deps.map(d => esc(d.name)).join(', ')}</div>` : ''}</li>`).join('');
+      const cost = (x.buildCost || []).slice(0, 8).map(c => `${esc(c.item)} ${c.amount}`).join(', ');
+      return `<div class="step ${x.done ? 'done' : ''}"><h3><label><input type="checkbox" data-done="${x.id}" ${x.done ? 'checked' : ''}> ${x.n}. ${esc(x.title)}</label></h3>
+        ${x.machines ? `<div>${Object.entries(x.machines).map(([k, v]) => `${esc(k)} × ${v}`).join(', ')} · ${f1(x.powerMW)} MW${x.place ? ` · yer: ${esc(x.place.cell)} ${esc((x.place.biomes || []).join(', '))}` : ''}</div>` : ''}${x.text ? `<div>${esc(x.text)}</div>` : ''}${pw}
+        ${needs ? `<ul>${needs}</ul>` : ''}${cost ? `<div class="muted">İnşaat maliyeti (yalnız makineler, bant/boru/direk hariç): ${cost}${x.buildCost.length > 8 ? '…' : ''}</div>` : ''}</div>`;
+    }).join('');
+  }
+  function vSrc() {
+    const m = cur.plan.meta;
+    return `<p>Oyun sürümü etiketi: <b>${esc(m.gameVersion)}</b> · veri durumu: <b>${esc(m.dataStatus)}</b></p><p class="note">${esc(D.meta.source)}</p><p class="note">${esc(D.meta.crossCheck)}</p>
+      <p class="note">Hiçbir sayı "doğrulandı" değildir: durumlar <i>calculated</i> (oyun verisinden hesap) ve <i>estimated</i> (tahmin: araç süreleri, kaynak kuyusu gücü, değişken güç ortalaması). Doğrulama için oyun içi ölçüm gerekir.</p>
+      <p class="note">Amaç ağırlıkları: ${esc(JSON.stringify(m.weights))} (katı maden 1; su ucuz).</p><p class="note">Düğüm verisi: ${esc(SFNodes.meta.source)}</p>`;
+  }
+
+  function renderTargets() {
+    $('targets').innerHTML = state.targets.map((t, i) => `<li><span>${esc(nm(t.item))} · ${f1(t.rate)}/dk</span><button type="button" data-rm="${i}" aria-label="${esc(nm(t.item))} hedefini kaldır">✕</button></li>`).join('');
+  }
+
+  // ---- olaylar ----
+  function addTarget() {
+    const rate = +$('qRate').value; let id = $('qPick').value;
+    if (!id) { const n = $('qItem').value.trim().toLowerCase(); id = (producible.find(i => nm(i).toLowerCase() === n) || ''); }
+    if (!id) { $('warn').innerHTML = '<div class="err">Eşya bulunamadı. Listeden seçin.</div>'; return; }
+    if (!(rate > 0)) { $('warn').innerHTML = '<div class="err">Hız 0\'dan büyük olmalı.</div>'; return; }
+    const ex = state.targets.find(t => t.item === id); if (ex) ex.rate = rate; else state.targets.push({ item: id, rate });
+    $('qPick').value = ''; $('qItem').value = ''; recalc();
+  }
+  $('btnAdd').onclick = addTarget;
+  $('qItem').onkeydown = e => { if (e.key === 'Enter') addTarget(); };
+  $('qPick').onchange = () => { $('qItem').value = ''; };
+  ['oObj', 'oStd', 'oAlt', 'oPur', 'oClk', 'oPow', 'oComb'].forEach(id => $(id).addEventListener('change', () => recalc()));
+  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; view(); } };
+  $('targets').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { state.targets.splice(+b.dataset.rm, 1); recalc(); } };
+  $('view').addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.lock !== undefined) { if (t.value) state.locks[t.dataset.lock] = t.value; else delete state.locks[t.dataset.lock]; recalc(); }
+    else if (t.dataset.done) { state.done = t.checked ? state.done.concat(t.dataset.done) : state.done.filter(x => x !== t.dataset.done); persist(); cur.roadmap.steps.forEach(s => (s.done = state.done.includes(s.id))); view(); }
+    else if (t.dataset.res) { t.checked ? mapRes.add(t.dataset.res) : mapRes.delete(t.dataset.res); view(); }
+  });
+  $('view').addEventListener('click', e => {
+    const b = e.target.closest('button'), c = e.target.closest('[data-cell]');
+    if (b && b.dataset.forbid) { state.forbid.push(b.dataset.forbid); recalc(); }
+    else if (b && b.id === 'clrForbid') { state.forbid = []; recalc(); }
+    else if (b && b.id === 'clrLocks') { state.locks = {}; recalc(); }
+    else if (b && b.dataset.reject) { const id = b.dataset.reject; state.rejected = state.rejected.includes(id) ? state.rejected.filter(x => x !== id) : state.rejected.concat(id); recalc(); }
+    else if (b && b.dataset.move) { moveMod = b.dataset.move; tab = 'harita'; view(); }
+    else if (c && moveMod) { state.placement[moveMod] = c.dataset.cell; moveMod = ''; recalc(); }
+  });
+  function bindMap() { /* olaylar $('view') üzerinde delege edilir */ }
+  $('btnExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([F.exportState(state)], { type: 'application/json' })); a.download = 'Satisfactory_Planlayici_Plan.json'; a.click(); URL.revokeObjectURL(a.href); };
+  $('fileImport').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { state = F.importState(await f.text()); writeForm(); recalc(); } catch (err) { $('warn').innerHTML = `<div class="err">Plan yüklenemedi: ${esc(err.message)}. Mevcut plan değişmedi.</div>`; } e.target.value = ''; };
+  $('btnReset').onclick = () => { if (confirm('Plan sıfırlansın mı?')) { state = F.blank(); writeForm(); recalc(); } };
+  window.__plannerExport = () => F.exportState(state);
+
+  try { const s = F.load(localStorage); if (s) state = s; } catch (e) { /* bozuk kayıt: boş başla */ }
+  writeForm(); recalc();
+})();

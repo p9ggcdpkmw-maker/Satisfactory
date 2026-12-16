@@ -155,7 +155,7 @@
         } else row.reason = 'Bu tarif olmadan hedef üretilemiyor.';
       } else row.reason = 'Standart tarif.';
       const needsWater = row.inputs.some(i => i.item === 'Desc_Water_C'), needsOil = row.inputs.some(i => i.item === 'Desc_LiquidOil_C');
-      if (row.alt && (needsWater || needsOil || row.machine === 'Build_OilRefinery_C')) out.warnings.push({ type: 'altyapi', recipe: row.id, text: `${row.name}: ${needsWater ? 'su hattı' : ''}${needsWater && needsOil ? ' ve ' : ''}${needsOil ? 'petrol' : ''} ve ${row.machineName} ister.` });
+      if (row.alt && (needsWater || needsOil || row.machine === 'Build_OilRefinery_C')) out.warnings.push({ type: 'altyapi', recipe: row.id, text: `${row.name}: ${[needsWater && 'su hattı', needsOil && 'petrol hattı', row.machineName].filter(Boolean).join(' ve ')} ister.` });
     });
     out.surplus.forEach(s => out.warnings.push({ type: 'yan-urun', item: s.item, text: `${s.name} yan ürünü ${s.rate.toFixed(2)}/dk fazla. İşlenmez veya depolanmazsa fabrika tıkanır.` }));
     // kilit uyarısı: optimuma göre fark

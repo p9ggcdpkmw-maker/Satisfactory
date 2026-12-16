@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Satisfactory 1.2.5.3 Fabrika Planlayıcı (yeni çekirdek)</title>
+<link rel="stylesheet" href="planner.css">
+</head>
+<body>
+<header class="ph">
+  <h1>Fabrika Planlayıcı <small>yeni çekirdek · Satisfactory 1.2.5.3 · veri: <span id="dataStatus"></span></small></h1>
+  <div class="ph-actions">
+    <button id="btnExport" type="button">⬇ Planı dışa aktar</button>
+    <label class="filebtn">⬆ Plan yükle<input id="fileImport" type="file" accept="application/json"></label>
+    <button id="btnReset" type="button">↺ Sıfırla</button>
+  </div>
+</header>
+<div class="layout">
+  <aside class="panel" aria-label="Girdiler">
+    <h2>Hedef</h2>
+    <div class="row"><label for="qPick">Oyun sonu eşyası</label>
+      <select id="qPick"><option value="">Seç…</option></select></div>
+    <div class="row"><label for="qItem">Herhangi eşya</label>
+      <input id="qItem" list="itemList" placeholder="örn. Computer" autocomplete="off"><datalist id="itemList"></datalist></div>
+    <div class="row"><label for="qRate">Hız (/dk)</label><input id="qRate" type="number" min="0.01" step="any" value="2"></div>
+    <button id="btnAdd" type="button" class="primary">+ Hedef ekle</button>
+    <ul id="targets" class="chips" aria-label="Hedefler"></ul>
+
+    <h2>Seçenekler</h2>
+    <div class="row"><label for="oObj">Amaç</label>
+      <select id="oObj"><option value="raw">En az hammadde</option><option value="power">En az güç</option><option value="machines">En az makine</option></select></div>
+    <div class="row check"><input id="oStd" type="checkbox"><label for="oStd">Yalnız standart tarifler (sade)</label></div>
+    <div class="row"><label for="oAlt">Alternatif tarifler</label>
+      <select id="oAlt"><option value="all">Hepsi açık</option><option value="none">Hiçbiri açık değil</option></select></div>
+    <div class="row"><label for="oPur">Düğüm saflığı</label>
+      <select id="oPur"><option value="pure">Saf (×2)</option><option value="normal">Normal (×1)</option><option value="impure">Saf değil (×0,5)</option></select></div>
+    <div class="row"><label for="oClk">Çıkarıcı saat hızı %</label><input id="oClk" type="number" min="1" max="250" step="1" value="100"></div>
+    <div class="row"><label for="oPow">Güç çarpanı (oyun modu)</label><input id="oPow" type="number" min="0.25" max="5" step="0.05" value="1"></div>
+    <div class="row check"><input id="oComb" type="checkbox"><label for="oComb">Tek birleşik fabrika (modüle bölme)</label></div>
+    <p class="note">Miner Mk.3 tabanı: <b id="minerBasis"></b>. Oyun modu çarpanları kayıtta okunamadı; elle girilir, varsayılan 1.</p>
+  </aside>
+  <main class="main">
+    <div id="warn" class="warns" role="status" aria-live="polite"></div>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <section id="view" tabindex="-1"></section>
+  </main>
+</div>
+<script src="../shared/data/gamedata.js"></script>
+<script src="../shared/data/nodes.js"></script>
+<script src="../shared/data/stacks.js"></script>
+<script src="../shared/core/value.js"></script>
+<script src="../shared/core/lp.js"></script>
+<script src="../shared/core/machine.js"></script>
+<script src="../shared/core/planner.js"></script>
+<script src="../shared/core/world.js"></script>
+<script src="../shared/core/logistics.js"></script>
+<script src="../shared/core/modules.js"></script>
+<script src="../shared/core/roadmap.js"></script>
+<script src="../shared/core/freedom.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

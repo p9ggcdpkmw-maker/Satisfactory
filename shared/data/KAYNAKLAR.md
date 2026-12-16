@@ -10,3 +10,9 @@
 Yeniden üretim: `tools/gamedata/fetch-sources.sh && node tools/gamedata/build-data.cjs`. Ham oyun dosyası repoya girmez.
 Eski motorlarla fark: `node tools/gamedata/compare-shared.cjs --list`.
 Lisans notu: türev sayılar (oranlar, güç) olgu verisidir; rockfactory MIT telifi ve wiki (CC BY-SA) atfı README'de.
+
+## Ek: yığın boyutları ve düğüm denetimi
+- `stacks.js` (`SFStacks`): eşya başına yığın boyutu, wiki.gg eşya sayfaları (CC BY-SA), 138 katı eşya; 16 etkinlik eşyası eksik (lojistikte 100 varsayılır). Üretim: `tools/gamedata/fetch-stacks.sh && node tools/gamedata/build-stacks.cjs`. Docs `mStackSize` ile tek tek karşılaştırılmadı: `estimated`.
+- Düğüm verisi denetimi: 459 `node` ve 118 `frackingSatellite` kaydı, kullanıcının save dosyasındaki `BP_ResourceNode_C` (459) ve `BP_FrackingSatellite_C` (118) sayılarıyla aynı; çarpan toplamı x 600 formülü Limestone 69.300, Iron 92.100 verir (KB-01).
+- Araç değerleri (`shared/core/logistics.js`): wiki.gg Truck 48 yuva, Freight Car 32 yuva, Electric Locomotive 120 km/h, Drone 9 yuva; yükleme süreleri yaklaşık, sonuçlar `estimated`.
+- Biyom adları: wiki.gg "World#Biome list" ızgara aralıkları (1,024 km hücre); belirsiz ve çakışan iki kayıt (Northern Forest, Desert Canyons) alınmadı. Hücre sınırı gerçek, biyom adı yaklaşık.

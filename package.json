@@ -5,6 +5,8 @@
   "scripts": {
     "test": "node --test \"tests/**/*.test.js\"",
     "golden:record": "node tests/tools/record-golden.js",
-    "compare:old": "node tests/tools/compare-old-engines.js"
+    "compare:old": "node tests/tools/compare-old-engines.js",
+    "test:ui": "node tests/browser/planner-ui.cjs",
+    "data:build": "node tools/gamedata/build-data.cjs && node tools/gamedata/build-stacks.cjs"
   }
 }

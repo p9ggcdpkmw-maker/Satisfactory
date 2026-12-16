@@ -48,3 +48,9 @@ test('eski motor verisi (shared/recipes.js) oyun verisiyle: sayı farkı yok', (
   assert.deepEqual(r.sayiFarki, []);
   assert.equal(r.uygulamadaOlupOyundaEsiYok.length, 2); // yalnız reaktör atığı kayıtları
 });
+
+test('yığın boyutları (wiki.gg): bilinen örnekler', () => {
+  const S = require('../shared/data/stacks.js');
+  assert.equal(S.stacks.Desc_IronPlate_C, 200); assert.equal(S.stacks.Desc_Cement_C, 500); assert.equal(S.stacks.Desc_Wire_C, 500); assert.equal(S.stacks.Desc_ModularFrame_C, 50);
+  assert.ok(Object.keys(S.stacks).length > 120);
+});
