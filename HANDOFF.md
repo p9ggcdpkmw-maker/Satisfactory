@@ -3,11 +3,13 @@
 Son güncelleme: 16 Aralık 2026. Önce bu dosyayı, sonra `YOL-HARITASI.md`'yi oku. Başka bir şeyi baştan keşfetme.
 
 ## ŞU AN (önce bunu oku)
-- **Aşama 0 bitti** (`docs/faz0/RAPOR.md`, `npm test`: 47 test, 45 geçti, 2 todo). Kullanıcı Aşama 0 çıktısını henüz **açıkça onaylamadı**; D-01..D-04 kararları (`docs/faz0/CEKIRDEK-TASARIM.md` §10) ve Aşama 1 onayı bekliyor. Onay olmadan çekirdek/üretim motoru kodu yazma, bilinen hataları düzeltme.
-- **Windows PC bulut oturumundan kullanılamıyor** (`list_computer_folders` `cannot_be_used`, neden `windows_off`; tekrar deneme). Bu yüzden kullanıcı PC'de **yerel bir Claude oturumu** başlattı. Talimat: `docs/faz1/YEREL-OTURUM-TALIMATI.md` (Görev A: `en-US.json` analizi, Görev B: `.sav` ayrıştırıcı denemesi). Yerel oturum `veri/yerel-rapor` dalına push edecek ve kullanıcı "yerel rapor hazır" diyecek.
-- **Kullanıcı "yerel rapor hazır" deyince:** (1) `git fetch origin veri/yerel-rapor`, (2) `git diff --stat main...origin/veri/yerel-rapor` ile **yalnızca** `docs/faz1/DOCS-JSON-RAPOR.md`, `docs/faz1/SAVE-RAPOR.md`, `tools/gamedata/analyze-docs.cjs` gibi beklenen dosyalar mı bak; ham oyun dosyası, `.sav`, oturum/oyuncu adı, Steam kimliği, `C:\Users` yolu varsa **birleştirme, kullanıcıya söyle**, (3) temizse `main`'e birleştir, (4) raporları oku, `docs/faz0/BILINEN-HATALAR.md` içindeki KB/N kayıtlarına gerçek oyun değerlerini ekle (kaynak ve sürümle; düzeltme yapma), (5) oyun/wiki/uygulama fark raporunu kullanıcıya özetle, (6) Aşama 1 ve D-01..D-04 için onay iste.
-- Ham dosyalar herkese açık repoya girmez (kök `.gitignore` var; web yüklemesini engellemez). Hesapların `Remote Control` klasörleri (`satisfactory-veri`, `kisavetuhaf`) bulutta kullanılamaz.
-- Kullanıcı sohbeti uzayınca temizlemek ister (birinci öncelik): oturum uzayınca **uyar**, bu dosyayı güncelle, `/clear` öner.
+- **Aşama 0-7 çekirdek olarak bitti** (kullanıcı "her aşamayı yap, sorma, en sonda rapor ver" dedi; D-01..D-04 ve Aşama 1 onaylı sayıldı). Yeni sekme: `planner/` (harita, modüller, taşıma, yol haritası, özgürlük katmanı). Çekirdek: `shared/core/*`, veri: `shared/data/*` (kaynaklar `shared/data/KAYNAKLAR.md`). `npm test` 85 geçer, `npm run test:ui` (playwright) geçer.
+- Veri: `rockfactory/satisfactory-logistics` (MIT, 9 Haz 2026) + kullanıcının Docs 1.2.5.3 raporuyla sayı çapraz denetimi + wiki ile 279/291 tarif 0 fark (`tools/gamedata/compare-wiki.cjs`). Oyun içi ölçüm YOK; durum `estimated`/`calculated`, "verified" yazma.
+- **Yapılmayanlar (dürüst liste):** Depot / Uzay Asansörü takibi / denetim / senaryolar; tarayıcıda `.sav` ayrıştırma (yalnızca yerel `tools/save/extract-unlocks.cjs`, gerçek kayıtla denenmedi); koleksiyon takibi; Somersloop/Power Shard modeli; oyun modu çarpanları elle (varsayılan 1); eski motorlar çekirdeğe taşınmadı (bilinçli); istif boyutları wiki'den, 16 etkinlik eşyası yok; araç süreleri ve biyom adları yaklaşık.
+- Düzeltilenler: KB-01 (Limestone 69.300, düğümlerden doğrulandı), KB-03 (Packaged Fuel), güç kuralı (değişken güç yalnız pmin/pmax'lı 3 bina).
+- Sonraki iş: kullanıcı gerçek kullanımda hata/istek bildirirse onu düzelt; yukarıdaki yapılmayanlardan öncelik sırası kullanıcıdan.
+- Ham dosyalar herkese açık repoya girmez (`.gitignore`). Windows PC bulutta kullanılamaz.
+- Oturum uzayınca uyar, bu dosyayı güncelle, `/clear` öner.
 
 ## Kullanıcı ve çalışma biçimi
 - Türkçe konuşur. Token tasarrufu ister: caveman + ponytail eklentileri kurulu (`claude plugin marketplace add /home/user/caveman`, `.../ponytail`, sonra `claude plugin install caveman@caveman ponytail@ponytail`; yeni oturumda `Skill` ile `caveman:caveman` ve `ponytail:ponytail` çağırılır).

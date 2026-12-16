@@ -22,7 +22,10 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 - Ham oyun dosyaları herkese açık repoya konmaz; yalnızca türetilen veri ve kaynak notu konur.
 - Her sayının yanında kaynak ve doğrulama durumu gösterilir. Kesin "%100 birebir" iddiası yazılmaz.
 
-## Bilinen hatalar (düzeltilecek)
+## Durum (16 Aralık 2026)
+Aşama 0-7 çekirdek tamam: veri (`shared/data`), LP planlayıcı (`shared/core`), harita/biyom, modüller, taşıma, yol haritası, özgürlük katmanı, yeni "Planlayıcı" sekmesi. Kalan/yapılmayan: Depot, Uzay Asansörü takibi, denetim, senaryolar, tarayıcıda .sav ayrıştırma, koleksiyon takibi, Somersloop/Power Shard. Ayrıntı: `HANDOFF.md`.
+
+## Bilinen hatalar (KB-01 ve KB-03 düzeltildi; ayrıntı docs/faz0/BILINEN-HATALAR.md)
 - Oto-Pilot Limestone dünya limiti 69.900, doğrusu 69.300 (wiki; formül: düğüm çarpanları toplamı × 600).
 - Miner hız tabanı etiketsiz: wiki "Maximum per min" Mk.3 + %250 hız (600/dk) tabanında. Tabanı açıkça etiketle (şu an 480 yazıldı, saf düğüm %100).
 - Kokpit `diluted_pfuel` tarifi yanlış ürünün altında (Packaged Fuel olmalı).
