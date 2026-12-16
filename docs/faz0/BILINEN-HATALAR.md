@@ -51,3 +51,20 @@ Bunlar önceki kayıtlarda yoktu. Hepsi **gözlem**dir; "doğru değer" iddiası
 
 ## D. Düzeltme süreci (onaya bağlı)
 Her kayıt için: (1) bugünkü sonuç zaten altın kayıtta, (2) beklenen sonuç ve dayanak belgelenir ve doğrulanır, (3) fark raporu (etkilenen ürün, tarif, makine, clock, güç) sunulur, (4) **kullanıcı onayı**, (5) düzeltme + `todo` kaldırılır + altın kayıt bilinçli yeniden üretilir ve farkı commit mesajında açıklanır.
+
+## E. Oyun verisi bulguları (Aşama 1 ön denetimi)
+
+Kaynak: kullanıcının kurulumundaki `CommunityResources/Docs/en-US.json`, kullanıcının bildirdiği sürüm 1.2.5.3 (dosyada sürüm alanı yok, kanıtlanamaz) ve `.sav` (buildVersion 588266). Ayrıntı: `docs/faz1/DOCS-JSON-RAPOR.md`, `docs/faz1/SAVE-RAPOR.md`. **Hiçbir düzeltme yapılmadı**; düzeltmeler kullanıcı onayı bekler.
+
+| ID | Oyun verisinin gösterdiği | Durum |
+|---|---|---|
+| KB-01 | Limestone dünya limiti Docs'ta yok (harita verisi). 69.300 hâlâ yalnız wiki dayanaklı | doğrulanmadı |
+| KB-02 | Docs: Mk.3 çevrim 0,25 sn, 1 eşya, normal düğüm %100 = 240/dk. Saflık ×2 ve %250 sınırı Docs'ta yok. Kabulle: saf %100 = 480 (uygulama), normal %250 = 600 (HANDOFF). Her iki sayı farklı taban; save'de tüm düğümler saf (NPS_AllPure) | hesap; çarpanlar doğrulanmadı |
+| KB-03 | Docs: `Alternate: Diluted Packaged Fuel` ürünü `Desc_Fuel_C` = Packaged Fuel. Beklenti **oyun verisiyle uyuşuyor** | oyun verisiyle desteklendi |
+| KB-05 | Docs'ta makinede üretilen 291 tarif; uygulama 203 kayıt (1 tekrar), 91'i oyunda olup uygulamada yok (Converter, Packager, mühimmat, biyokütle, 12 FICSMAS, 5 alternatif vb.) | ölçüldü |
+| N-05 | Jeneratör `mPowerConsumptionExponent` = 1,6 (uygulamadaki 1,3219 değil). Üretimin saatle nasıl ölçeklendiği Docs'ta yok | oyun içi ölçüm gerekir |
+| N-10 | Tek santral çıktıları Docs'ta var (Fuel 250, Nuclear 2500 MW; reaktör atığı ve su 240 m³/dk uyuşuyor). +60.000/+50.000/+75 GW sabitleri Docs'ta yok | sabitler kaynaksız |
+| N-18 | Üretim makineleri/çıkarıcılar 1,321929, jeneratörler 1,6 (42 bina 1,6; 20 bina 1,321929) | oyun verisiyle desteklendi |
+| Yeni KB-08 | Uygulama `tp_tm` ile `te_tm` aynı Turbo Electric Motor verisi; oyundaki `Alternate: Turbo Pressure Motor` yok | Docs |
+| Yeni KB-09 | Docs eşya adı farkları: Screw→Screws, Non-fissile→Non-Fissile Uranium, Synthetic Power Shard→Power Shard | Docs |
+| Yeni KB-10 | Tarif sayı farkı: **0** (199 tam eşleşme, 202 karşılaştırıldı) | Docs |
