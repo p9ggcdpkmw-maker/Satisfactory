@@ -96,7 +96,7 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 - Düzen, renk, mobil görünüm, erişilebilirlik. Veri ve motor oturduktan sonra.
 
 ## Factory Intelligence şartnamesi (kullanıcı verdi, analiz edildi)
-Kullanıcı 23 bölümlük bir ana şartname verdi: save analizi, üretim motoru, Dimensional Depot, Space Elevator/tier takibi, kaynak, güç, lojistik, fabrika planlayıcı, denetim, inşaat listesi, senaryo, envanter, 2D harita, kalıcılık, 20 test kategorisi. Karar: **yapılabilir, ama kademeli ve bazı parçalar kısmi**. Mevcut özellikler korunur, eski iki uygulama silinmez, tek dev HTML yapılmaz.
+Tam metin: `docs/SARTNAME-FACTORY-INTELLIGENCE.md`. Kullanıcı 23 bölümlük bir ana şartname verdi: save analizi, üretim motoru, Dimensional Depot, Space Elevator/tier takibi, kaynak, güç, lojistik, fabrika planlayıcı, denetim, inşaat listesi, senaryo, envanter, 2D harita, kalıcılık, 20 test kategorisi. Karar: **yapılabilir, ama kademeli ve bazı parçalar kısmi**. Mevcut özellikler korunur, eski iki uygulama silinmez, tek dev HTML yapılmaz.
 
 | Alan | Değerlendirme |
 |---|---|
