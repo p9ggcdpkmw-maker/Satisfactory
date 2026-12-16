@@ -2,7 +2,7 @@
 
 Kaynak: kullanıcının tek otomatik kaydı (dosya adı ve oturum adı [gizlendi]). Oyun sürümü (kullanıcı bildirimi): 1.2.5.3.
 Ayrıştırıcı: `@etothepii/satisfactory-file-parser` 4.1.2, repo dışında geçici klasörde kuruldu; repoya bağımlılık eklenmedi.
-Aşağıdakiler **dosyadan okundu**; oyun içinde henüz karşılaştırılmadı (bkz. §10).
+Aşağıdakiler **dosyadan okundu**; hangilerinin kontrol edildiği §10'da. §5'teki ada göre gruplama için §10'daki düzeltmeye bakın.
 
 ## 1. Ayrıştırma
 - **Çalıştı**, hata yok. Dosya 5.126.299 bayt; süre yaklaşık 3,2 sn; ayrıştırma sonrası RSS 556 MB, heap 361 MB (`--max-old-space-size=8192`, Node v26.13.1). Tepe bellek ölçülmedi.
@@ -131,8 +131,24 @@ Oyunda kontrol için (harita koordinatı ≈ cm/100): X 1072, Y −546, Z 174 ci
 ## 9. İki kayıt karşılaştırması
 **Yapılmadı:** elde tek kayıt var. Nesne kimliği kararlılığı doğrulanmadı.
 
-## 10. Kullanıcıdan oyun içi kontrol (bekliyor)
-1. Toplanan Hard Drive sayısı ~65 mi? Toplanan Somersloop ve Mercer Sphere sayısı?
-2. Açılmış alternatif tarif sayısı 40 mı (+2 envanter araştırması)? Bekleyen Hard Drive 20 mi?
-3. Dünya ayarında düğüm saflığı "hepsi saf" mı? Tarif/güç çarpanı varsayılan mı?
-4. §8'deki üç Constructor tarif, %250 saat ve Somersloop ile uyuşuyor mu?
+## 10. Kullanıcı kontrolü (sonuçlar)
+
+### Oyun içinde doğrulandı (kullanıcı bildirimi)
+- Düğüm saflığı: hepsi saf (§4 ile uyuşuyor).
+- Demir plaka Constructor'ı: 20 plaka/dk, 4 MW. Tarif maliyeti ve güç çarpanı bu dünyada varsayılan görünüyor.
+- §8'deki Constructor: saat %250, Somersloop takılı.
+
+### Üçüncü taraf araçla karşılaştırma (oyun içi değil)
+Kullanıcı aynı kaydı bir harita aracına (ekran görüntüsünden Satisfactory Calculator olduğu anlaşılıyor; çıkarım) yükleyip toplanan/toplam sayılarını bildirdi:
+
+| Kalem | Araç (toplanan/toplam) | Bu rapor | Sonuç |
+|---|---|---|---|
+| Hard Drive | 65/118 | `mLootedDropPods` = 65 | **aynı** |
+| Somersloop | 66/106 | WAT1+WAT2+ayrılamayan = 236 | toplam 237'ye karşı 236 (fark 1); tür bazında ada bakarak ayrılamıyor |
+| Mercer Sphere | 171/298 | (yukarıdaki toplam içinde) | |
+| Power Slug mavi / sarı / mor | 231/596, 160/389, 101/257 (toplam 492) | ada göre 285/129/79 (toplam 493) | toplam yakın (fark 1), **tür dağılımı yanlış** |
+
+**Düzeltme (§5):** nesne adından Power Slug seviyesi ve WAT türü çıkarılamaz. §5'teki mk1/mk2/mk3 dağılımı kullanılmamalı. Planlayıcı için nesne adı → tür eşlemesi dünya verisinden (harita/umap) gelmeli. Farkın nedeni (1'er adet) bulunmadı.
+
+### Henüz doğrulanmadı
+- Açılmış alternatif tarif sayısı (40) ve bekleyen Hard Drive (20).
