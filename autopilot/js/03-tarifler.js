@@ -4,7 +4,7 @@
 const WORLD_MAX_CAPS = {
   "Iron Ore": { max: 92100, unit: "/dk", unitEn: "/min", color: "#fb923c" },
   "Copper Ore": { max: 36900, unit: "/dk", unitEn: "/min", color: "#f97316" },
-  "Limestone": { max: 69900, unit: "/dk", unitEn: "/min", color: "#a8a29e" },
+  "Limestone": { max: 69300, unit: "/dk", unitEn: "/min", color: "#a8a29e" },
   "Coal": { max: 42300, unit: "/dk", unitEn: "/min", color: "#64748b" },
   "Caterium Ore": { max: 15000, unit: "/dk", unitEn: "/min", color: "#eab308" },
   "Raw Quartz": { max: 13500, unit: "/dk", unitEn: "/min", color: "#f472b6" },

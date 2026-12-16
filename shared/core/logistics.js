@@ -1,0 +1,53 @@
+// Taşıma önerisi: bant, boru, kamyon, tren, drone. Bant/boru hızı oyun verisinden (Docs); araç değerleri wiki.gg
+// (Truck 48 yuva, Freight Car 32 yuva / 2400 m³, Electric Locomotive 120 km/h, Drone 9 yuva, iniş+kalkış 51 sn).
+// Yüklenme süreleri ve gerçek yol/raylar bilinmez: araç sonuçları TAHMİN (status:'estimated') ve yalnızca karşılaştırma içindir.
+(function (g) {
+  const D = g.SFData || require('../data/gamedata.js');
+  const ST = g.SFStacks || (function () { try { return require('../data/stacks.js'); } catch (e) { return null; } })();
+  const VEH = {
+    truck: { name: 'Kamyon', slots: 48, kmh: 89, loadSec: 30, fluidM3: 3200, src: 'wiki.gg Truck' },
+    train: { name: 'Tren (1 lokomotif, 4 vagon)', slots: 32 * 4, kmh: 120, loadSec: 60, fluidM3: 2400 * 4, src: 'wiki.gg Freight Car, Electric Locomotive', cars: 4 },
+    drone: { name: 'Drone', slots: 9, kmh: 252, loadSec: 102, fluidM3: 0, src: 'wiki.gg Drone (hız yakıta bağlı, en yüksek değer; iniş+kalkış 51 sn x2)' }
+  };
+  const stackOf = item => (ST && ST.stacks[item]) || 100; // bilinmiyorsa 100 (tahmin)
+  const stackKnown = item => !!(ST && ST.stacks[item]);
+  const belts = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'belt').map(([id, m]) => ({ id, name: m.n, perMin: m.perMin })).sort((a, b) => a.perMin - b.perMin);
+  const pipes = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'pipe' && /Pipeline/.test(m.n)).map(([id, m]) => ({ id, name: m.n, perMin: m.perMin })).sort((a, b) => a.perMin - b.perMin);
+
+  // Bir bağlantı için tüm seçenekler ve öneri. link: {item, rate (/dk), distanceM}
+  function options(link) {
+    const it = D.items[link.item], fluid = it && (it.f === 'Liquid' || it.f === 'Gas'), d = link.distanceM, out = [];
+    if (fluid) {
+      const p = pipes().find(x => x.perMin >= link.rate);
+      out.push({ mode: 'boru', feasible: !!p, detail: p ? `${p.name} (${p.perMin} m³/dk)` : `tek boru yetmez, en çok ${pipes().slice(-1)[0].perMin} m³/dk; paralel boru gerekir`, count: p ? 1 : Math.ceil(link.rate / pipes().slice(-1)[0].perMin), status: 'calculated' });
+    } else {
+      const b = belts().find(x => x.perMin >= link.rate);
+      out.push({ mode: 'bant', feasible: !!b, detail: b ? `${b.name} (${b.perMin}/dk)` : `tek bant yetmez, en çok ${belts().slice(-1)[0].perMin}/dk`, count: b ? 1 : Math.ceil(link.rate / belts().slice(-1)[0].perMin), status: 'calculated' });
+    }
+    for (const k of fluid ? ['truck', 'train'] : ['truck', 'train', 'drone']) {
+      const v = VEH[k]; const payload = fluid ? v.fluidM3 : v.slots * stackOf(link.item);
+      if (!payload) continue;
+      const travel = 2 * (d / 1000) / v.kmh * 3600 + v.loadSec * 2; // gidiş-dönüş + iki yükleme (sn)
+      const perVehicle = payload * 60 / travel; // /dk
+      out.push({ mode: k, feasible: true, count: Math.max(1, Math.ceil(link.rate / perVehicle)), perVehicle, roundTripSec: travel, payload,
+        detail: `${v.name}: yük ${payload}, gidiş-dönüş ~${Math.round(travel)} sn, araç başı ~${perVehicle.toFixed(1)}/dk`, status: 'estimated', src: v.src, stackKnown: fluid ? true : stackKnown(link.item) });
+    }
+    return out;
+  }
+  // Öneri kuralı (açıklanır): kısa mesafe → bant/boru; uzun mesafe ve yüksek hız → tren; düşük hız, çok uzun → drone; ortası → kamyon.
+  function recommend(link) {
+    const opts = options(link), d = link.distanceM, by = Object.fromEntries(opts.map(o => [o.mode, o]));
+    const flow = by.bant || by.boru;
+    let pick, why;
+    if (flow.feasible && d <= 400) { pick = flow.mode; why = `Mesafe ${Math.round(d)} m (≤400 m) ve tek ${flow.mode} hızı yetiyor.`; }
+    else if (!by.drone && !by.train.feasible) { pick = 'boru'; why = 'Sıvı: boru.'; }
+    else if (by.drone && by.drone.count <= 2 && link.rate < 60 && d > 1500) { pick = 'drone'; why = `Düşük hız (${link.rate.toFixed(1)}/dk) ve uzun mesafe (${Math.round(d)} m): ${by.drone.count} drone yeter, ray/yol gerekmez.`; }
+    else if (link.rate >= 240 || d > 2500) { pick = 'train'; why = `Yüksek hız veya uzun mesafe: ${by.train.count} tren, yüksek taşıma kapasitesi.`; }
+    else if (flow.feasible && d <= 1200) { pick = flow.mode; why = `Mesafe ${Math.round(d)} m; ${flow.mode} hâlâ makul.`; }
+    else { pick = 'truck'; why = `Orta hız/mesafe: ${by.truck.count} kamyon, yalnızca yol gerekir.`; }
+    return { pick, why, options: opts, status: pick === 'bant' || pick === 'boru' ? 'calculated' : 'estimated' };
+  }
+  const api = { VEH, options, recommend, stackOf, belts, pipes };
+  g.SFCore = g.SFCore || {}; g.SFCore.logistics = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

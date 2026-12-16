@@ -1,0 +1,58 @@
+// Özgürlük katmanı: kullanıcı kararları (kilit, yasak, "bende var", modül reddi/taşıma, tamamlanan adımlar) tek durumda;
+// hesap her değişiklikte yeniden yapılır, fark (ChangeSet) döner. Hesap hatasında önceki geçerli plan korunur.
+(function (g) {
+  const C = g.SFCore || {};
+  const P = C.planner || require('./planner.js'), M = C.modules || require('./modules.js'), R = C.roadmap || require('./roadmap.js');
+  const SCHEMA = 1, KEY = 'sf_planner_state_v1'; // eski uygulamaların anahtarlarından ayrı
+  const blank = () => ({ schemaVersion: SCHEMA, targets: [], objective: 'raw', standardOnly: false, locks: {}, forbid: [], have: {}, unlockedAlt: null,
+    unlockedSchematics: null, node: { purity: 'pure', clock: 1 }, powerMult: 1, combined: false, placement: {}, rejected: [], done: [], notes: '' });
+  const migrate = s => { // n -> n+1 saf fonksiyonlar; bilinmeyen/yeni sürüm reddedilir, veri değişmez
+    if (!s || typeof s !== 'object') throw new Error('geçersiz plan dosyası');
+    if (s.schemaVersion > SCHEMA) throw new Error('bu plan daha yeni bir sürümden (' + s.schemaVersion + ')');
+    return Object.assign(blank(), JSON.parse(JSON.stringify(s)), { schemaVersion: SCHEMA });
+  };
+
+  function compute(state) {
+    const st = migrate(state);
+    if (!st.targets.length) return { ok: false, error: 'hedef yok' };
+    const base = () => ({ targets: st.targets, objective: st.objective, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: st.node, powerMult: st.powerMult,
+      unlockedAlt: st.unlockedAlt, explain: false });
+    let have = Object.assign({}, st.have), plan, res;
+    for (let pass = 0; pass < 3; pass++) {
+      plan = P.plan(Object.assign(base(), { have }));
+      if (!plan.ok) return plan;
+      res = M.split(plan, { combined: st.combined });
+      const rej = res.modules.filter(m => st.rejected.includes(m.id));
+      if (!rej.length) break;
+      // reddedilen modül dışarıdan (zaten var) sağlanır: ihracatı "bende var" olur
+      const add = {}; res.links.filter(l => st.rejected.includes(l.from) && !st.rejected.includes(l.to)).forEach(l => (add[l.item] = (add[l.item] || 0) + l.rate));
+      const next = Object.assign({}, st.have); Object.entries(add).forEach(([i, r]) => (next[i] = Math.max(next[i] || 0, r)));
+      if (JSON.stringify(next) === JSON.stringify(have)) break; have = next;
+    }
+    M.relocate(res, st.placement);
+    const unlocked = st.unlockedSchematics ? new Set(st.unlockedSchematics) : null;
+    const roadmap = R.build(plan, res, { unlocked });
+    roadmap.steps.forEach(s => (s.done = st.done.includes(s.id)));
+    return { ok: true, state: st, plan, modules: res, roadmap, have };
+  }
+  const summary = c => ({ powerMW: c.plan.totals.powerMW, machines: c.plan.totals.machines, raw: Object.fromEntries(c.plan.raw.map(r => [r.item, r.rate])), rows: Object.fromEntries(c.plan.rows.map(r => [r.id, r.exact])) });
+  function diff(a, b) {
+    const A = summary(a), B = summary(b), ch = { powerMW: B.powerMW - A.powerMW, machines: B.machines - A.machines, raw: {}, rows: {} };
+    for (const k of new Set([...Object.keys(A.raw), ...Object.keys(B.raw)])) { const d = (B.raw[k] || 0) - (A.raw[k] || 0); if (Math.abs(d) > 1e-6) ch.raw[k] = d; }
+    for (const k of new Set([...Object.keys(A.rows), ...Object.keys(B.rows)])) { const d = (B.rows[k] || 0) - (A.rows[k] || 0); if (Math.abs(d) > 1e-6) ch.rows[k] = { from: A.rows[k] || 0, to: B.rows[k] || 0 }; }
+    return ch;
+  }
+  // Durumu değiştir, yeniden hesapla, farkı ver. Hata olursa eski sonuç ve eski durum korunur.
+  function change(current, patch) {
+    const prevState = current.state, next = migrate(Object.assign({}, prevState, typeof patch === 'function' ? patch(JSON.parse(JSON.stringify(prevState))) : patch));
+    try { const c = compute(next); if (!c.ok) return { ok: false, error: c.error, kept: current }; return { ok: true, result: c, changes: diff(current, c) }; }
+    catch (e) { return { ok: false, error: String(e.message || e), kept: current }; }
+  }
+  const exportState = st => JSON.stringify(migrate(st), null, 1);
+  const importState = txt => migrate(JSON.parse(txt));
+  const save = (st, store) => store.setItem(KEY, exportState(st));
+  const load = store => { const t = store.getItem(KEY); return t ? importState(t) : null; };
+  const api = { SCHEMA, KEY, blank, migrate, compute, change, diff, exportState, importState, save, load };
+  g.SFCore = g.SFCore || {}; g.SFCore.freedom = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

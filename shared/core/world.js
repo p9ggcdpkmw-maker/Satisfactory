@@ -1,0 +1,37 @@
+// Harita: kaynak düğümleri, 1,024 km ızgara hücreleri, biyom adayları, uzaklık.
+// Düğüm koordinatları oyun verisinden (gerçek); biyom adı wiki ızgara tablosundan (yaklaşık, hücre düzeyi).
+(function (g) {
+  const N = g.SFNodes || require('../data/nodes.js');
+  const D = g.SFData || require('../data/gamedata.js');
+  const CELL_M = 1024, X0_M = -3246, Y0_M = 3750; // ızgara kökü: güney-batı köşe; y güneye doğru artar
+  // wiki.gg "World#Biome list" ızgara aralıkları [x1,y1,x2,y2]. Belirsiz (çakışan) kayıtlar dahil edilmedi: Northern Forest, Desert Canyons.
+  const BIOMES = [
+    ['Abyss Cliffs', 5, 1, 5, 1], ['Blue Crater', 4, 0, 4, 1], ['Crater Lakes', 2, 3, 2, 3], ['Dune Desert', 5, 3, 6, 5],
+    ['Eastern Dune Forest', 3, 1, 4, 1], ['Grass Fields', 2, 0, 2, 0], ['Jungle Spires', 1, 1, 1, 1], ['Lake Forest', 3, 3, 3, 3],
+    ['Maze Canyons', 4, 3, 4, 3], ['Red Bamboo Fields', 2, 2, 3, 2], ['Red Jungle', 1, 2, 2, 2], ['Rocky Desert', 0, 3, 1, 4],
+    ['Snaketree Forest', 2, 1, 2, 1], ['Southern Forest', 3, 0, 3, 1], ['Spire Coast', 3, 4, 5, 5], ['Swamp', 5, 2, 5, 2],
+    ['Titan Forest', 3, 2, 5, 3], ['Western Beaches', 0, 1, 0, 2], ['Western Dune Forest', 1, 1, 2, 2]
+  ];
+  const MULT = { impure: 0.5, normal: 1, pure: 2 };
+  const cellOf = (x, y) => { const gx = Math.floor((x / 100 - X0_M) / CELL_M), gy = Math.floor((Y0_M - y / 100) / CELL_M); return { gx, gy, label: 'X' + gx + 'Y' + gy }; };
+  const centerOf = (gx, gy) => ({ x: ((gx + 0.5) * CELL_M + X0_M) * 100, y: (Y0_M - (gy + 0.5) * CELL_M) * 100 });
+  const biomesOf = (gx, gy) => BIOMES.filter(b => gx >= b[1] && gx <= b[3] && gy >= b[2] && gy <= b[4]).map(b => b[0]);
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) / 100; // metre (yatay)
+  const nodes = N.nodes.map(([res, purity, type, x, y, z]) => ({ res, purity, type, x, y, z, cell: cellOf(x, y) }));
+
+  // Kaynak için bölge (hücre) listesi: düğüm sayısı, saflık dağılımı, %100 saatte Mk.3 kapasitesi (/dk, katı için).
+  function sites(res, opts) {
+    opts = opts || {};
+    const rate = res === 'Desc_Water_C' ? 120 : (D.machines.Build_MinerMk3_C.ex.perMin);
+    const by = {};
+    nodes.filter(n => n.res === res && (opts.types ? opts.types.includes(n.type) : n.type !== 'geyser')).forEach(n => {
+      const k = n.cell.label; const s = by[k] || (by[k] = { cell: n.cell, label: k, count: 0, purity: { impure: 0, normal: 0, pure: 0 }, mult: 0, x: 0, y: 0 });
+      s.count++; s.purity[n.purity]++; s.mult += MULT[n.purity]; s.x += n.x; s.y += n.y;
+    });
+    return Object.values(by).map(s => ({ ...s, x: s.x / s.count, y: s.y / s.count, biomes: biomesOf(s.cell.gx, s.cell.gy), capacityPerMin: s.mult * rate * (opts.clock || 1) })).sort((a, b) => b.capacityPerMin - a.capacityPerMin);
+  }
+  const worldMax = (res, clock) => nodes.filter(n => n.res === res && n.type === 'node').reduce((s, n) => s + MULT[n.purity], 0) * D.machines.Build_MinerMk3_C.ex.perMin * (clock || 2.5);
+  const api = { CELL_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  g.SFCore = g.SFCore || {}; g.SFCore.world = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

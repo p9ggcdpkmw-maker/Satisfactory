@@ -13,12 +13,12 @@ const { ck } = loadCockpit();
 const TODO = 'düzeltme kullanıcı onayı bekliyor (C7)';
 
 // KB-01 Limestone dünya limiti
-test('KB-01 bugünkü: Oto-Pilot Limestone limiti 69900, Kokpit 69300', () => {
-  assert.equal(ap.WORLD_MAX_CAPS['Limestone'].max, 69900);
-  assert.equal(ck.RESOURCE_CAPS['Limestone'], 69300);
-});
-test('KB-01 beklenen: Oto-Pilot Limestone limiti 69300 (dayanak: wiki; çarpan toplamı x 600; doğrulanmadı)', { todo: TODO }, () => {
+test('KB-01 düzeltildi: Limestone limiti iki motorda 69300 (dayanak: düğüm verisi, çarpan toplamı 115,5 x 600; shared/data/nodes.js)', () => {
   assert.equal(ap.WORLD_MAX_CAPS['Limestone'].max, 69300);
+  assert.equal(ck.RESOURCE_CAPS['Limestone'], 69300);
+  const N = require('../shared/data/nodes.js'), m = { impure: 0.5, normal: 1, pure: 2 };
+  const sum = N.nodes.filter(n => n[0] === 'Desc_Stone_C' && n[2] === 'node').reduce((s, n) => s + m[n[1]], 0);
+  assert.equal(sum * 600, 69300);
 });
 
 // KB-02 Miner hız tabanı
