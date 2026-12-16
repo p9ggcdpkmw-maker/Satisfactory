@@ -26,7 +26,15 @@
     const full = Math.floor(exact + 1e-9), frac = exact - full;
     return { exact, full, frac: frac > 1e-9 ? frac : 0, machines: full + (frac > 1e-9 ? 1 : 0), clockLast: frac > 1e-9 ? frac : 1 };
   }
-  const api = { EXP_PROD, recipePower, stackPower, stackPowerClock, stack };
+  // Somersloop: dolu yuva oranı f → çıktı ×(1+f), güç ×(1+f)^sexp (Docs mProductionBoostPowerConsumptionExponent). Power Shard: 1/2/3 adet → saat hızı üst sınırı %150/%200/%250.
+  function boost(machineId, sloops, clock) {
+    const m = D.machines[machineId], slots = m.sloops || 0, n = sloops || 0;
+    if (n < 0 || n > slots) throw new Error(`${m.n}: Somersloop yuvası 0..${slots}`);
+    const out = slots ? 1 + n / slots : 1, c = clock == null ? 1 : clock;
+    if (!(c >= 0.01 && c <= 2.5)) throw new Error('saat hızı 0,01..2,5');
+    return { outMult: out, powerMult: Math.pow(out, m.sexp), shards: Math.max(0, Math.ceil(c * 2 - 2 - 1e-9)) };
+  }
+  const api = { boost, EXP_PROD, recipePower, stackPower, stackPowerClock, stack };
   g.SFCore = g.SFCore || {}; g.SFCore.machine = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

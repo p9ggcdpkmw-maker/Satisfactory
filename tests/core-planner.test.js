@@ -81,3 +81,10 @@ test('makine saat hızı: %250 saatte adet 2,5 kat az, güç ∝ saat^1.3219; te
   near(rc.powerMW, 4 * Math.pow(2.5, 1.321929) + 4 * Math.pow(0.6 * 2.5, 1.321929), 1e-4);
   assert.throws(() => P.plan({ targets: t, clock: 3 }));
 });
+test('Somersloop ve Power Shard: Constructor 1 yuva ×2 çıktı ×4 güç; Assembler 1/2 yuva ×1,5; %250 saat 3 shard', () => {
+  assert.deepEqual(M.boost('Build_ConstructorMk1_C', 1), { outMult: 2, powerMult: 4, shards: 0 });
+  near(M.boost('Build_AssemblerMk1_C', 1).outMult, 1.5);
+  assert.equal(M.boost('Build_AssemblerMk1_C', 0, 2.5).shards, 3);
+  assert.equal(M.boost('Build_AssemblerMk1_C', 0, 1.5).shards, 1);
+  assert.throws(() => M.boost('Build_ConstructorMk1_C', 2));
+});
