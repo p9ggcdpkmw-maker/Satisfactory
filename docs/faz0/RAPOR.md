@@ -18,8 +18,8 @@ Tarih: 16 Aralık 2026. Kapsam: kullanıcı onaylı 7 madde. Üretim hesaplama k
 ```
 tests 47 | pass 45 | fail 0 | skipped 0 | todo 2
 ```
-- 14 karakterizasyon testi (7 vaka x iki motor) altın kayıtla aynı. Bu "doğru" demek değildir; altın kayıtlar `verified: false`.
-- 9 veri değişmezi testi, 24 bilinen hata testi (KB-01..06, N-01..16 kaynak/davranış kaydı; N-17/N-18 yalnızca belgede).
+- 15 karakterizasyon testi (7 vaka x iki motor + altın kaydın `verified: false` kontrolü); 14 vaka testi altın kayıtla aynı. Bu "doğru" demek değildir; altın kayıtlar `verified: false`.
+- 9 veri değişmezi testi, 23 bilinen hata testi (KB-01..05 ve N-01..N-16; KB-06 veri değişmezlerinde; KB-07, N-17, N-18 yalnızca belgede).
 - 2 `todo` (beklenen sonuç): KB-01 (Limestone 69.300) ve KB-03 (`diluted_pfuel` altı `Packaged Fuel`). Şu an başarısız olmaları **beklenen**; onaya kadar bekler. (`todo` testlerin başarısızlığı paket sonucunu bozmaz.)
 - Çalıştırılmayan: tarayıcı testi `tools/audit/t2.cjs` (uygulama dosyaları değişmediği için gerekmedi, ama çalıştırılmadı), görsel kontrol.
 
