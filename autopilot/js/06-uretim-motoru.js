@@ -1,5 +1,5 @@
 // ============================================================================
-// 6. %100 BİREBİR ÜRETİM ZİNCİRİ & KESİRLİ / SAAT HIZI MOTORU
+// 6. ÇAPRAZ DENETİMLİ ÜRETİM ZİNCİRİ & KESİRLİ / SAAT HIZI MOTORU
 // ============================================================================
 function getActiveRecipeForItem(itemName) {
   const entry = RECIPES_MULTI[itemName];

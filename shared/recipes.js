@@ -1,4 +1,4 @@
-// Ortak tarif veritabanı: Satisfactory 1.1 (kaynak: satisfactory.wiki.gg tarif tablosu ile doğrulandı).
+// Ortak tarif veritabanı: Satisfactory 1.2.5.3 (kaynak: wiki tarif tablosu ve Docs çapraz denetimi; bkz. docs/faz1/DOCS-JSON-RAPOR.md).
 // TEK KAYNAK. Rakam düzeltmesi sadece burada yapılır; Oto-Pilot ve Kokpit buradan türetilir.
 // Alanlar: item=ürün, machine, power=MW, out=/dk çıktı, inputs=/dk girdiler, byprod=yan ürün.
 //   powerMin/powerMax=değişken güçlü makineler (Converter, Particle Accelerator, Quantum Encoder); power=ortalama.

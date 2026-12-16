@@ -1,5 +1,5 @@
 // ============================================================================
-// 3. %100 BİREBİR SATISFACTORY 1.1 TARİF VERİTABANI (GİRDİ/ÇIKTI/MAKİNE/GÜÇ)
+// 3. ÇAPRAZ DENETİMLİ SATISFACTORY 1.2.5.3 TARİF VERİTABANI (GİRDİ/ÇIKTI/MAKİNE/GÜÇ)
 // ============================================================================
 const WORLD_MAX_CAPS = {
   "Iron Ore": { max: 92100, unit: "/dk", unitEn: "/min", color: "#fb923c" },
@@ -33,6 +33,6 @@ const RAW_EXTRACTORS = {
   "Water": { machine: "Water Extractor", rate: 120, biome: "Gold Coast & Blue Crater" }
 };
 
-// Her ürün için %100 resmi Satisfactory 1.1 giriş/çıkış hızları (/dk)
+// Her ürün için %100 resmi Satisfactory 1.2.5.3 giriş/çıkış hızları (/dk)
 const RECIPES_MULTI = buildAutopilotRecipes(SHARED_RECIPES, SHARED_AP_BIOMES); // veri: shared/recipes.js
 

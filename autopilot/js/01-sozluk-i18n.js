@@ -3,8 +3,8 @@
 // ============================================================================
 const UI_TEXT = {
   tr: {
-    appTitle: "SATISFACTORY 1.1 — NİHAİ AKILLI OTO-PİLOT & FABRİKA PLANLAYICI",
-    appSubtitle: "%100 Birebir Oyun Oranları • Akıllı Meta Tarifler • Sinerjik 28 Tesis • Bölgesel Lojistik Rehberi",
+    appTitle: "SATISFACTORY 1.2.5.3 — NİHAİ AKILLI OTO-PİLOT & FABRİKA PLANLAYICI",
+    appSubtitle: "Oyun Verisiyle Çapraz Denetimli Oranlar • Akıllı Meta Tarifler • Sinerjik 28 Tesis • Bölgesel Lojistik Rehberi",
     hudPower: "⚡ Güç:",
     hudMachines: "⚙️ Makine:",
     hudFactories: "🏭 Tesis:",
@@ -15,7 +15,7 @@ const UI_TEXT = {
     tabTemplates: (n) => `🏭 Hazır Fabrikalar (${n} / 28 Şablon)`,
     tabRegional: "📍 Şunu Şuraya Kur (Kurulum & Lojistik)",
     tabAnalytics: "📊 Makine, Hammadde, Güç & Tarif Doğrulama",
-    autoBadge: "✅ %100 BİREBİR SATISFACTORY 1.1 ORANLARI + CANLI ADAPTE OLAN ZİNCİR",
+    autoBadge: "✅ OYUN VERİSİYLE ÇAPRAZ DENETİMLİ SATISFACTORY 1.2.5.3 ORANLARI + CANLI ADAPTE OLAN ZİNCİR",
     synergyLiveBadge: "🔗 Akıllı Sinerji Aktif (Hazır fabrikalar düşüldü)",
     autoHeading: "Hedef Ürünleri Seç — En Mantıklı Tarifler & En Uygun Bölgeler Otomatik Hesaplansın",
     autoDesc: "Oyundaki birebir giriş/çıkış hızlarıyla (ör. 2/dk Demir Çubuk = 2/dk Demir Külçesi, 0.13 Üretici = 1 makine @ %13.3 saat hızı) çalışır. İsterseniz herhangi bir ara parçanın tarifini değiştirin; tüm zincir anında uyarlanır.",
@@ -78,7 +78,7 @@ const UI_TEXT = {
     thAnaMCount: "Kurulacak Adet",
     thAnaMTotal: "Toplam Güç",
     anaResTitle: "🌍 Dünya Haritası Kaynak Kapasitesi Kullanımı",
-    auditTitle: "🔍 Satisfactory 1.1 Tarif Doğrulama & Otomasyonsuz Eşyalar Denetim Rehberi",
+    auditTitle: "🔍 Satisfactory 1.2.5.3 Tarif Doğrulama & Otomasyonsuz Eşyalar Denetim Rehberi",
     auditSub: "Oyundaki hangi eşyaların tam otomasyonla üretildiğini (⚙️ Otomasyon) ve hangilerinin keşif/el üretimi/ekipman atölyesi gerektirdiğini (🖐️ Otomasyonsuz) buradan anında sorgulayabilirsiniz.",
     auditAll: "Tümü",
     auditAuto: "⚙️ Otomasyon (Tarifler)",
@@ -89,11 +89,11 @@ const UI_TEXT = {
     powerNetLbl: "Net Şebeke Dengesi",
     powerDeficitWarn: (mw, rCount, nCount) => `⚠️ Güç Açığı Uyarısı (${mw} MW Eksik): Şebekeyi ayakta tutmak için Hazır Fabrikalar sekmesinden en az ${rCount}x Roket Yakıtı Mega Santrali (+60.000 MW) veya ${nCount}x Nükleer Güç Kompleksi (+50.000 MW) eklemeniz önerilir.`,
     powerSafeMsg: "✔ Şebeke Dengesi Güvenli: Üretilen enerji tüm tesislerinizi tam kapasite beslemeye yetiyor.",
-    footerText: "FICSIT Engineering Terminal • Satisfactory 1.1 Çift Dilli Akıllı Oto-Pilot & Modüler Fabrika Planlayıcı (%100 Birebir Oyun Oranları)"
+    footerText: "FICSIT Engineering Terminal • Satisfactory 1.2.5.3 Çift Dilli Akıllı Oto-Pilot & Modüler Fabrika Planlayıcı (Oyun Verisiyle Çapraz Denetimli Oranlar)"
   },
   en: {
-    appTitle: "SATISFACTORY 1.1 — ULTIMATE SMART AUTO-PILOT & FACTORY PLANNER",
-    appSubtitle: "100% Exact 1.1 Game Ratios • Smart Meta Recipes • Synergistic 28 Plants • Regional Logistics Guide",
+    appTitle: "SATISFACTORY 1.2.5.3 — ULTIMATE SMART AUTO-PILOT & FACTORY PLANNER",
+    appSubtitle: "Cross-checked 1.2.5.3 Game Ratios • Smart Meta Recipes • Synergistic 28 Plants • Regional Logistics Guide",
     hudPower: "⚡ Power:",
     hudMachines: "⚙️ Machines:",
     hudFactories: "🏭 Plants:",
@@ -104,7 +104,7 @@ const UI_TEXT = {
     tabTemplates: (n) => `🏭 Ready-Made Factories (${n} / 28 Templates)`,
     tabRegional: "📍 Build What Where (Setup & Logistics)",
     tabAnalytics: "📊 Machines, Resources, Power & Recipe Audit",
-    autoBadge: "✅ 100% EXACT SATISFACTORY 1.1 RATIOS + LIVE ADAPTIVE SUPPLY CHAIN",
+    autoBadge: "✅ CROSS-CHECKED SATISFACTORY 1.2.5.3 RATIOS + LIVE ADAPTIVE SUPPLY CHAIN",
     synergyLiveBadge: "🔗 Smart Synergy Active (Ready-made outputs deducted)",
     autoHeading: "Select Target Items — Optimal Recipes & Best Biomes Calculated Automatically",
     autoDesc: "Uses exact 1:1 in-game input/output rates (e.g., 2/min Iron Rod = 2/min Iron Ingot, 0.13 Constructors = 1 machine @ 13.3% clock speed). Override any recipe dropdown to adapt the entire chain live.",
@@ -167,7 +167,7 @@ const UI_TEXT = {
     thAnaMCount: "Build Count",
     thAnaMTotal: "Total Power",
     anaResTitle: "🌍 World Map Resource Capacity Utilization",
-    auditTitle: "🔍 Satisfactory 1.1 Recipe Verification & Non-Automated Items Audit Guide",
+    auditTitle: "🔍 Satisfactory 1.2.5.3 Recipe Verification & Non-Automated Items Audit Guide",
     auditSub: "Verify which items in the game are fully automated (⚙️ Automated) and which require manual exploration, hand-gathering, or Equipment Workshop crafting (🖐️ Non-Automated).",
     auditAll: "All",
     auditAuto: "⚙️ Automated (Recipes)",
@@ -178,11 +178,11 @@ const UI_TEXT = {
     powerNetLbl: "Net Grid Balance",
     powerDeficitWarn: (mw, rCount, nCount) => `⚠️ Power Deficit Warning (${mw} MW Short): Add at least ${rCount}x Rocket Fuel Mega Power Plant (+60,000 MW) or ${nCount}x Nuclear Power Complex (+50,000 MW) from Ready-Made Factories.`,
     powerSafeMsg: "✔ Grid Balance Safe: Generated power covers 100% of your active factory consumption.",
-    footerText: "FICSIT Engineering Terminal • Satisfactory 1.1 Bilingual Smart Auto-Pilot & Modular Factory Planner (100% Exact Game Ratios)"
+    footerText: "FICSIT Engineering Terminal • Satisfactory 1.2.5.3 Bilingual Smart Auto-Pilot & Modular Factory Planner (Cross-checked Game Ratios)"
   }
 };
 
-// Makine İsimleri & Resmi Satisfactory 1.1 Güç Tüketimleri (Ortalama MW)
+// Makine İsimleri & Resmi Satisfactory 1.2.5.3 Güç Tüketimleri (Ortalama MW)
 // Tarife özgü güç (MW) varsa onu, yoksa makine ortalamasını kullanır. Veri: shared/recipes.js
 function recipeMW(rec) { return rec.power ?? MACHINES_DB[rec.machine]?.mw ?? 15; }
 const MACHINES_DB = SHARED_MACHINES; // veri: shared/machines.js

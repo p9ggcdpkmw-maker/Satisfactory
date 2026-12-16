@@ -10,3 +10,4 @@ Docs.json
 *.uasset
 *.pak
 node_modules/
+.cache/

@@ -257,27 +257,27 @@ function setLang(lang) {
   currentLang = lang;
   ['tr', 'en', 'both'].forEach(l => document.getElementById('btn-' + l).classList.toggle('active', l === lang));
   if (currentLang === 'en') {
-    document.getElementById('ui-title').textContent = "Satisfactory 1.1 Industrial Cockpit & Live Factory Editor";
+    document.getElementById('ui-title').textContent = "Satisfactory 1.2.5.3 Industrial Cockpit & Live Factory Editor";
     document.getElementById('ui-sub').textContent = "100% Standard + Alternate Recipes • Interactive Biome & Rail Canvas • Live Clock Speed";
     document.getElementById('canvas-head').textContent = "🗺️ Interactive Biome, Machine Flow & Rail Network Canvas";
     document.getElementById('mtab-biomes').textContent = "Biome & Rail Map";
     document.getElementById('mtab-flow').textContent = "Production Chain & Flow";
     document.getElementById('mtab-tpl').textContent = "Ready Factories (28)";
     document.getElementById('mtab-codex').textContent = "Complete Recipe Codex";
-    document.getElementById('res-head').textContent = "⛏️ World Raw Resource Cap Utilization (Satisfactory 1.1)";
+    document.getElementById('res-head').textContent = "⛏️ World Raw Resource Cap Utilization (Satisfactory 1.2.5.3)";
     document.getElementById('insp-head').textContent = "🎛️ Live Recipe & Clock Speed Editor";
     document.getElementById('tgt-head').textContent = "🎯 Target Outputs (/min)";
     document.getElementById('quick-tpl-head').textContent = "🏭 Ready Factory Sync";
     document.getElementById('btn-reset-all').textContent = "Reset";
   } else {
-    document.getElementById('ui-title').textContent = "Satisfactory 1.1 Endüstriyel Kokpit & Canlı Fabrika Editörü";
+    document.getElementById('ui-title').textContent = "Satisfactory 1.2.5.3 Endüstriyel Kokpit & Canlı Fabrika Editörü";
     document.getElementById('ui-sub').textContent = "Tüm Standart + Tüm Alternatif Tarifler • İnteraktif Biyom & Tren Tuvali • Canlı Saat Hızı";
     document.getElementById('canvas-head').textContent = "🗺️ İnteraktif Biyom, Makine Akışı & Tren Ağı Tuvali";
     document.getElementById('mtab-biomes').textContent = "Biyom & Tren Haritası";
     document.getElementById('mtab-flow').textContent = "Üretim Zinciri & Akış";
     document.getElementById('mtab-tpl').textContent = "Hazır Fabrikalar (28)";
     document.getElementById('mtab-codex').textContent = "Tam Tarif Ansiklopedisi";
-    document.getElementById('res-head').textContent = "⛏️ Dünya Hammadde Kapasite Kullanımı (Satisfactory 1.1)";
+    document.getElementById('res-head').textContent = "⛏️ Dünya Hammadde Kapasite Kullanımı (Satisfactory 1.2.5.3)";
     document.getElementById('insp-head').textContent = "🎛️ Canlı Tarif & Saat Hızı Editörü";
     document.getElementById('tgt-head').textContent = "🎯 Hedef Üretimler (/dk)";
     document.getElementById('quick-tpl-head').textContent = "🏭 Hazır Tesis Senkronizasyonu";
