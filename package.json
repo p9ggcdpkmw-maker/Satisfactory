@@ -1,0 +1,10 @@
+{
+  "name": "satisfactory-planner",
+  "private": true,
+  "description": "Yalnızca test koşucusu için. Uygulama build adımı gerektirmez.",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\"",
+    "golden:record": "node tests/tools/record-golden.js",
+    "compare:old": "node tests/tools/compare-old-engines.js"
+  }
+}

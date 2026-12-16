@@ -1,0 +1,1563 @@
+{
+  "meta": {
+    "source": "eski motor çıktısı (karakterizasyon)",
+    "verified": false,
+    "note": "Beklenen doğru sonuç değildir. Doğrulama için docs/faz0 ve Docs.json/oyun içi ölçüm gerekir."
+  },
+  "cases": {
+    "default-endgame-2": {
+      "items": {
+        "AI Expansion Server": {
+          "rate": 2,
+          "machine": "Quantum Encoder",
+          "whole": 1,
+          "clockPct": 50,
+          "mw": 400
+        },
+        "AI Limiter": {
+          "rate": 30.58,
+          "machine": "Assembler",
+          "whole": 7,
+          "clockPct": 87.4,
+          "mw": 88
+        },
+        "Adaptive Control Unit": {
+          "rate": 1,
+          "machine": "Manufacturer",
+          "whole": 1,
+          "clockPct": 100,
+          "mw": 55
+        },
+        "Alclad Aluminum Sheet": {
+          "rate": 157.75,
+          "machine": "Assembler",
+          "whole": 6,
+          "clockPct": 87.6,
+          "mw": 76
+        },
+        "Alumina Solution": {
+          "rate": 1052.11,
+          "machine": "Refinery",
+          "whole": 5,
+          "clockPct": 87.7,
+          "mw": 126
+        },
+        "Aluminum Casing": {
+          "rate": 192,
+          "machine": "Constructor",
+          "whole": 4,
+          "clockPct": 80,
+          "mw": 12
+        },
+        "Aluminum Ingot": {
+          "rate": 789.08,
+          "machine": "Smelter",
+          "whole": 27,
+          "clockPct": 97.4,
+          "mw": 104
+        },
+        "Aluminum Scrap": {
+          "rate": 1578.17,
+          "machine": "Refinery",
+          "whole": 5,
+          "clockPct": 87.7,
+          "mw": 126
+        },
+        "Assembly Director System": {
+          "rate": 0.5,
+          "machine": "Assembler",
+          "whole": 1,
+          "clockPct": 66.7,
+          "mw": 9
+        },
+        "Automated Wiring": {
+          "rate": 5,
+          "machine": "Manufacturer",
+          "whole": 1,
+          "clockPct": 66.7,
+          "mw": 32
+        },
+        "Ballistic Warp Drive": {
+          "rate": 2,
+          "machine": "Manufacturer",
+          "whole": 2,
+          "clockPct": 100,
+          "mw": 110
+        },
+        "Battery": {
+          "rate": 25,
+          "machine": "Manufacturer",
+          "whole": 1,
+          "clockPct": 83.3,
+          "mw": 43
+        },
+        "Biochemical Sculptor": {
+          "rate": 2,
+          "machine": "Blender",
+          "whole": 1,
+          "clockPct": 100,
+          "mw": 75
+        },
+        "Cable": {
+          "rate": 12.5,
+          "machine": "Constructor",
+          "whole": 1,
+          "clockPct": 41.7,
+          "mw": 1
+        },
+        "Caterium Ingot": {
+          "rate": 87.16,
+          "machine": "Refinery",
+          "whole": 8,
+          "clockPct": 90.8,
+          "mw": 211
+        },
+        "Circuit Board": {
+          "rate": 38.5,
+          "machine": "Assembler",
+          "whole": 4,
+          "clockPct": 77,
+          "mw": 42
+        },
+        "Computer": {
+          "rate": 21.5,
+          "machine": "Assembler",
+          "whole": 7,
+          "clockPct": 92.1,
+          "mw": 94
+        },
+        "Concrete": {
+          "rate": 344,
+          "machine": "Refinery",
+          "whole": 5,
+          "clockPct": 86,
+          "mw": 123
+        },
+        "Cooling System": {
+          "rate": 6,
+          "machine": "Blender",
+          "whole": 1,
+          "clockPct": 100,
+          "mw": 75
+        },
+        "Copper Ingot": {
+          "rate": 4331.66,
+          "machine": "Foundry",
+          "whole": 44,
+          "clockPct": 98.4,
+          "mw": 689
+        },
+        "Copper Powder": {
+          "rate": 600,
+          "machine": "Constructor",
+          "whole": 12,
+          "clockPct": 100,
+          "mw": 48
+        },
+        "Copper Sheet": {
+          "rate": 273.62,
+          "machine": "Refinery",
+          "whole": 13,
+          "clockPct": 93.5,
+          "mw": 357
+        },
+        "Crystal Oscillator": {
+          "rate": 22.75,
+          "machine": "Manufacturer",
+          "whole": 13,
+          "clockPct": 93.3,
+          "mw": 652
+        },
+        "Dark Matter Crystal": {
+          "rate": 136,
+          "machine": "Particle Accelerator",
+          "whole": 5,
+          "clockPct": 90.7,
+          "mw": 4395
+        },
+        "Dark Matter Residue": {
+          "rate": 680,
+          "machine": "Converter",
+          "whole": 7,
+          "clockPct": 97.1,
+          "mw": 1683
+        },
+        "Diamonds": {
+          "rate": 156,
+          "machine": "Particle Accelerator",
+          "whole": 3,
+          "clockPct": 86.7,
+          "mw": 1242
+        },
+        "Electromagnetic Control Rod": {
+          "rate": 7.83,
+          "machine": "Assembler",
+          "whole": 2,
+          "clockPct": 97.9,
+          "mw": 29
+        },
+        "Empty Canister": {
+          "rate": 104,
+          "machine": "Constructor",
+          "whole": 2,
+          "clockPct": 86.7,
+          "mw": 7
+        },
+        "Encased Industrial Beam": {
+          "rate": 20,
+          "machine": "Assembler",
+          "whole": 5,
+          "clockPct": 100,
+          "mw": 75
+        },
+        "Excited Photonic Matter": {
+          "rate": 250,
+          "machine": "Converter",
+          "whole": 2,
+          "clockPct": 62.5,
+          "mw": 269
+        },
+        "Ficsite Ingot": {
+          "rate": 23.33,
+          "machine": "Converter",
+          "whole": 1,
+          "clockPct": 77.8,
+          "mw": 179
+        },
+        "Ficsite Trigon": {
+          "rate": 70,
+          "machine": "Constructor",
+          "whole": 3,
+          "clockPct": 77.8,
+          "mw": 9
+        },
+        "Fuel": {
+          "rate": 84.67,
+          "machine": "Blender",
+          "whole": 1,
+          "clockPct": 84.7,
+          "mw": 60
+        },
+        "Fused Modular Frame": {
+          "rate": 5,
+          "machine": "Blender",
+          "whole": 2,
+          "clockPct": 83.3,
+          "mw": 118
+        },
+        "Heat Sink": {
+          "rate": 12,
+          "machine": "Assembler",
+          "whole": 2,
+          "clockPct": 80,
+          "mw": 22
+        },
+        "Heavy Modular Frame": {
+          "rate": 6,
+          "machine": "Manufacturer",
+          "whole": 3,
+          "clockPct": 71.1,
+          "mw": 105
+        },
+        "Heavy Oil Residue": {
+          "rate": 129,
+          "machine": "Refinery",
+          "whole": 4,
+          "clockPct": 80.6,
+          "mw": 90
+        },
+        "High-Speed Connector": {
+          "rate": 1.25,
+          "machine": "Manufacturer",
+          "whole": 1,
+          "clockPct": 33.3,
+          "mw": 13
+        },
+        "Iron Ingot": {
+          "rate": 759.08,
+          "machine": "Refinery",
+          "whole": 12,
+          "clockPct": 97.3,
+          "mw": 347
+        },
+        "Iron Plate": {
+          "rate": 171.11,
+          "machine": "Constructor",
+          "whole": 9,
+          "clockPct": 95.1,
+          "mw": 34
+        },
+        "Magnetic Field Generator": {
+          "rate": 2,
+          "machine": "Assembler",
+          "whole": 2,
+          "clockPct": 100,
+          "mw": 30
+        },
+        "Modular Engine": {
+          "rate": 5,
+          "machine": "Manufacturer",
+          "whole": 5,
+          "clockPct": 100,
+          "mw": 275
+        },
+        "Modular Frame": {
+          "rate": 18.5,
+          "machine": "Assembler",
+          "whole": 7,
+          "clockPct": 88.1,
+          "mw": 89
+        },
+        "Motor": {
+          "rate": 14.67,
+          "machine": "Assembler",
+          "whole": 3,
+          "clockPct": 97.8,
+          "mw": 44
+        },
+        "Neural-Quantum Processor": {
+          "rate": 2,
+          "machine": "Quantum Encoder",
+          "whole": 1,
+          "clockPct": 66.7,
+          "mw": 585
+        },
+        "Nitric Acid": {
+          "rate": 40,
+          "machine": "Blender",
+          "whole": 2,
+          "clockPct": 66.7,
+          "mw": 88
+        },
+        "Nuclear Pasta": {
+          "rate": 3,
+          "machine": "Particle Accelerator",
+          "whole": 6,
+          "clockPct": 100,
+          "mw": 6000
+        },
+        "Packaged Turbofuel": {
+          "rate": 104,
+          "machine": "Packager",
+          "whole": 6,
+          "clockPct": 86.7,
+          "mw": 50
+        },
+        "Petroleum Coke": {
+          "rate": 52,
+          "machine": "Refinery",
+          "whole": 1,
+          "clockPct": 43.3,
+          "mw": 10
+        },
+        "Plastic": {
+          "rate": 117,
+          "machine": "Refinery",
+          "whole": 6,
+          "clockPct": 97.5,
+          "mw": 174
+        },
+        "Pressure Conversion Cube": {
+          "rate": 3,
+          "machine": "Assembler",
+          "whole": 3,
+          "clockPct": 100,
+          "mw": 45
+        },
+        "Quartz Crystal": {
+          "rate": 227.5,
+          "machine": "Refinery",
+          "whole": 5,
+          "clockPct": 86.7,
+          "mw": 124
+        },
+        "Quickwire": {
+          "rate": 681.67,
+          "machine": "Assembler",
+          "whole": 8,
+          "clockPct": 94.7,
+          "mw": 112
+        },
+        "Radio Control Unit": {
+          "rate": 12,
+          "machine": "Manufacturer",
+          "whole": 5,
+          "clockPct": 96,
+          "mw": 261
+        },
+        "Reanimated SAM": {
+          "rate": 386.67,
+          "machine": "Constructor",
+          "whole": 13,
+          "clockPct": 99.1,
+          "mw": 51
+        },
+        "Reinforced Iron Plate": {
+          "rate": 17.33,
+          "machine": "Assembler",
+          "whole": 4,
+          "clockPct": 77,
+          "mw": 42
+        },
+        "Rotor": {
+          "rate": 39,
+          "machine": "Assembler",
+          "whole": 8,
+          "clockPct": 97.5,
+          "mw": 116
+        },
+        "Rubber": {
+          "rate": 266.25,
+          "machine": "Refinery",
+          "whole": 14,
+          "clockPct": 95.1,
+          "mw": 393
+        },
+        "Silica": {
+          "rate": 84.7,
+          "machine": "Assembler",
+          "whole": 2,
+          "clockPct": 80.7,
+          "mw": 23
+        },
+        "Singularity Cell": {
+          "rate": 10,
+          "machine": "Manufacturer",
+          "whole": 1,
+          "clockPct": 100,
+          "mw": 55
+        },
+        "Smart Plating": {
+          "rate": 10,
+          "machine": "Manufacturer",
+          "whole": 2,
+          "clockPct": 100,
+          "mw": 110
+        },
+        "Stator": {
+          "rate": 43.58,
+          "machine": "Assembler",
+          "whole": 9,
+          "clockPct": 96.9,
+          "mw": 129
+        },
+        "Steel Beam": {
+          "rate": 15,
+          "machine": "Constructor",
+          "whole": 1,
+          "clockPct": 100,
+          "mw": 4
+        },
+        "Steel Ingot": {
+          "rate": 753.63,
+          "machine": "Foundry",
+          "whole": 13,
+          "clockPct": 96.6,
+          "mw": 199
+        },
+        "Steel Pipe": {
+          "rate": 462.42,
+          "machine": "Constructor",
+          "whole": 24,
+          "clockPct": 96.3,
+          "mw": 91
+        },
+        "Supercomputer": {
+          "rate": 2.5,
+          "machine": "Manufacturer",
+          "whole": 2,
+          "clockPct": 52.1,
+          "mw": 46
+        },
+        "Superposition Oscillator": {
+          "rate": 6,
+          "machine": "Quantum Encoder",
+          "whole": 2,
+          "clockPct": 60,
+          "mw": 1018
+        },
+        "Thermal Propulsion Rocket": {
+          "rate": 2,
+          "machine": "Manufacturer",
+          "whole": 2,
+          "clockPct": 100,
+          "mw": 110
+        },
+        "Time Crystal": {
+          "rate": 10,
+          "machine": "Converter",
+          "whole": 2,
+          "clockPct": 83.3,
+          "mw": 393
+        },
+        "Turbo Motor": {
+          "rate": 2,
+          "machine": "Manufacturer",
+          "whole": 1,
+          "clockPct": 71.1,
+          "mw": 35
+        },
+        "Turbofuel": {
+          "rate": 104,
+          "machine": "Blender",
+          "whole": 3,
+          "clockPct": 77,
+          "mw": 159
+        },
+        "Versatile Framework": {
+          "rate": 5,
+          "machine": "Manufacturer",
+          "whole": 1,
+          "clockPct": 66.7,
+          "mw": 32
+        },
+        "Wire": {
+          "rate": 910.72,
+          "machine": "Assembler",
+          "whole": 11,
+          "clockPct": 92,
+          "mw": 148
+        }
+      },
+      "rawUsedDisplayed": {
+        "Bauxite": 877,
+        "Caterium Ore": 174,
+        "Coal": 2588,
+        "Copper Ore": 2166,
+        "Crude Oil": 672,
+        "Iron Ore": 2575,
+        "Limestone": 577,
+        "Nitrogen Gas": 310,
+        "Raw Quartz": 329,
+        "SAM": 1547,
+        "Sulfur": 90,
+        "Uranium": 0
+      },
+      "telemetry": [
+        "409",
+        "23268 MW",
+        "6 / 6",
+        "0"
+      ]
+    },
+    "default-endgame-2-std": {
+      "items": {
+        "AI Expansion Server": {
+          "rate": 2,
+          "machine": "Quantum Encoder",
+          "whole": 1,
+          "clockPct": 50,
+          "mw": 400
+        },
+        "AI Limiter": {
+          "rate": 7,
+          "machine": "Assembler",
+          "whole": 2,
+          "clockPct": 70,
+          "mw": 19
+        },
+        "Adaptive Control Unit": {
+          "rate": 1,
+          "machine": "Manufacturer",
+          "whole": 1,
+          "clockPct": 100,
+          "mw": 55
+        },
+        "Alclad Aluminum Sheet": {
+          "rate": 194,
+          "machine": "Assembler",
+          "whole": 7,
+          "clockPct": 92.4,
+          "mw": 95
+        },
+        "Alumina Solution": {
+          "rate": 902.33,
+          "machine": "Refinery",
+          "whole": 8,
+          "clockPct": 94,
+          "mw": 221
+        },
+        "Aluminum Casing": {
+          "rate": 410,
+          "machine": "Constructor",
+          "whole": 7,
+          "clockPct": 97.6,
+          "mw": 27
+        },
+        "Aluminum Ingot": {
+          "rate": 902.33,
+          "machine": "Foundry",
+          "whole": 16,
+          "clockPct": 94,
+          "mw": 236
+        },
+        "Aluminum Scrap": {
+          "rate": 1353.5,
+          "machine": "Refinery",
+          "whole": 4,
+          "clockPct": 94,
+          "mw": 111
+        },
+        "Assembly Director System": {
+          "rate": 0.5,
+          "machine": "Assembler",
+          "whole": 1,
+          "clockPct": 66.7,
+          "mw": 9
+        },
+        "Automated Wiring": {
+          "rate": 5,
+          "machine": "Assembler",
+          "whole": 2,
+          "clockPct": 100,
+          "mw": 30
+        },
+        "Ballistic Warp Drive": {
+          "rate": 2,
+          "machine": "Manufacturer",
+          "whole": 2,
+          "clockPct": 100,
+          "mw": 110
+        },
+        "Biochemical Sculptor": {
+          "rate": 2,
+          "machine": "Blender",
+          "whole": 1,
+          "clockPct": 100,
+          "mw": 75
+        },
+        "Cable": {
+          "rate": 505,
+          "machine": "Constructor",
+          "whole": 17,
+          "clockPct": 99,
+          "mw": 67
+        },
+        "Caterium Ingot": {
+          "rate": 112,
+          "machine": "Smelter",
+          "whole": 8,
+          "clockPct": 93.3,
+          "mw": 29
+        },
+        "Circuit Board": {
+          "rate": 100.5,
+          "machine": "Assembler",
+          "whole": 14,
+          "clockPct": 95.7,
+          "mw": 198
+        },
+        "Computer": {
+          "rate": 22,
+          "machine": "Manufacturer",
+          "whole": 9,
+          "clockPct": 97.8,
+          "mw": 481
+        },
+        "Concrete": {
+          "rate": 380,
+          "machine": "Constructor",
+          "whole": 26,
+          "clockPct": 97.4,
+          "mw": 100
+        },
+        "Cooling System": {
+          "rate": 14,
+          "machine": "Blender",
+          "whole": 3,
+          "clockPct": 77.8,
+          "mw": 161
+        },
+        "Copper Ingot": {
+          "rate": 4985.67,
+          "machine": "Smelter",
+          "whole": 167,
+          "clockPct": 99.5,
+          "mw": 664
+        },
+        "Copper Powder": {
+          "rate": 600,
+          "machine": "Constructor",
+          "whole": 12,
+          "clockPct": 100,
+          "mw": 48
+        },
+        "Copper Sheet": {
+          "rate": 320,
+          "machine": "Constructor",
+          "whole": 32,
+          "clockPct": 100,
+          "mw": 128
+        },
+        "Crystal Oscillator": {
+          "rate": 11,
+          "machine": "Manufacturer",
+          "whole": 11,
+          "clockPct": 100,
+          "mw": 605
+        },
+        "Dark Matter Crystal": {
+          "rate": 136,
+          "machine": "Particle Accelerator",
+          "whole": 5,
+          "clockPct": 90.7,
+          "mw": 4395
+        },
+        "Dark Matter Residue": {
+          "rate": 680,
+          "machine": "Converter",
+          "whole": 7,
+          "clockPct": 97.1,
+          "mw": 1683
+        },
+        "Diamonds": {
+          "rate": 156,
+          "machine": "Particle Accelerator",
+          "whole": 6,
+          "clockPct": 86.7,
+          "mw": 2484
+        },
+        "Electromagnetic Control Rod": {
+          "rate": 2,
+          "machine": "Assembler",
+          "whole": 1,
+          "clockPct": 50,
+          "mw": 6
+        },
+        "Encased Industrial Beam": {
+          "rate": 30,
+          "machine": "Assembler",
+          "whole": 5,
+          "clockPct": 100,
+          "mw": 75
+        },
+        "Excited Photonic Matter": {
+          "rate": 250,
+          "machine": "Converter",
+          "whole": 2,
+          "clockPct": 62.5,
+          "mw": 269
+        },
+        "Ficsite Ingot": {
+          "rate": 23.33,
+          "machine": "Converter",
+          "whole": 1,
+          "clockPct": 77.8,
+          "mw": 179
+        },
+        "Ficsite Trigon": {
+          "rate": 70,
+          "machine": "Constructor",
+          "whole": 3,
+          "clockPct": 77.8,
+          "mw": 9
+        },
+        "Fused Modular Frame": {
+          "rate": 5,
+          "machine": "Blender",
+          "whole": 4,
+          "clockPct": 83.3,
+          "mw": 236
+        },
+        "Heat Sink": {
+          "rate": 28,
+          "machine": "Assembler",
+          "whole": 4,
+          "clockPct": 93.3,
+          "mw": 55
+        },
+        "Heavy Modular Frame": {
+          "rate": 6,
+          "machine": "Manufacturer",
+          "whole": 3,
+          "clockPct": 100,
+          "mw": 165
+        },
+        "High-Speed Connector": {
+          "rate": 7.5,
+          "machine": "Manufacturer",
+          "whole": 2,
+          "clockPct": 100,
+          "mw": 110
+        },
+        "Iron Ingot": {
+          "rate": 2077.5,
+          "machine": "Smelter",
+          "whole": 70,
+          "clockPct": 98.9,
+          "mw": 276
+        },
+        "Iron Plate": {
+          "rate": 617.5,
+          "machine": "Constructor",
+          "whole": 31,
+          "clockPct": 99.6,
+          "mw": 123
+        },
+        "Iron Rod": {
+          "rate": 1151.25,
+          "machine": "Constructor",
+          "whole": 77,
+          "clockPct": 99.7,
+          "mw": 307
+        },
+        "Magnetic Field Generator": {
+          "rate": 2,
+          "machine": "Assembler",
+          "whole": 2,
+          "clockPct": 100,
+          "mw": 30
+        },
+        "Modular Engine": {
+          "rate": 5,
+          "machine": "Manufacturer",
+          "whole": 5,
+          "clockPct": 100,
+          "mw": 275
+        },
+        "Modular Frame": {
+          "rate": 32.5,
+          "machine": "Assembler",
+          "whole": 17,
+          "clockPct": 95.6,
+          "mw": 240
+        },
+        "Motor": {
+          "rate": 18,
+          "machine": "Assembler",
+          "whole": 4,
+          "clockPct": 90,
+          "mw": 52
+        },
+        "Neural-Quantum Processor": {
+          "rate": 2,
+          "machine": "Quantum Encoder",
+          "whole": 1,
+          "clockPct": 66.7,
+          "mw": 585
+        },
+        "Nuclear Pasta": {
+          "rate": 3,
+          "machine": "Particle Accelerator",
+          "whole": 6,
+          "clockPct": 100,
+          "mw": 6000
+        },
+        "Plastic": {
+          "rate": 824,
+          "machine": "Refinery",
+          "whole": 42,
+          "clockPct": 98.1,
+          "mw": 1228
+        },
+        "Pressure Conversion Cube": {
+          "rate": 3,
+          "machine": "Assembler",
+          "whole": 3,
+          "clockPct": 100,
+          "mw": 45
+        },
+        "Quartz Crystal": {
+          "rate": 198,
+          "machine": "Constructor",
+          "whole": 9,
+          "clockPct": 97.8,
+          "mw": 35
+        },
+        "Quickwire": {
+          "rate": 560,
+          "machine": "Constructor",
+          "whole": 10,
+          "clockPct": 93.3,
+          "mw": 36
+        },
+        "Radio Control Unit": {
+          "rate": 10,
+          "machine": "Manufacturer",
+          "whole": 4,
+          "clockPct": 100,
+          "mw": 220
+        },
+        "Reanimated SAM": {
+          "rate": 386.67,
+          "machine": "Constructor",
+          "whole": 13,
+          "clockPct": 99.1,
+          "mw": 51
+        },
+        "Reinforced Iron Plate": {
+          "rate": 86.25,
+          "machine": "Assembler",
+          "whole": 18,
+          "clockPct": 95.8,
+          "mw": 255
+        },
+        "Rotor": {
+          "rate": 46,
+          "machine": "Assembler",
+          "whole": 12,
+          "clockPct": 95.8,
+          "mw": 170
+        },
+        "Rubber": {
+          "rate": 151,
+          "machine": "Refinery",
+          "whole": 8,
+          "clockPct": 94.4,
+          "mw": 222
+        },
+        "Screw": {
+          "rate": 2905,
+          "machine": "Constructor",
+          "whole": 73,
+          "clockPct": 99.5,
+          "mw": 290
+        },
+        "Silica": {
+          "rate": 1127.92,
+          "machine": "Constructor",
+          "whole": 31,
+          "clockPct": 97,
+          "mw": 119
+        },
+        "Singularity Cell": {
+          "rate": 10,
+          "machine": "Manufacturer",
+          "whole": 1,
+          "clockPct": 100,
+          "mw": 55
+        },
+        "Smart Plating": {
+          "rate": 10,
+          "machine": "Assembler",
+          "whole": 5,
+          "clockPct": 100,
+          "mw": 75
+        },
+        "Stator": {
+          "rate": 44,
+          "machine": "Assembler",
+          "whole": 9,
+          "clockPct": 97.8,
+          "mw": 131
+        },
+        "Steel Beam": {
+          "rate": 120,
+          "machine": "Constructor",
+          "whole": 8,
+          "clockPct": 100,
+          "mw": 32
+        },
+        "Steel Ingot": {
+          "rate": 858,
+          "machine": "Foundry",
+          "whole": 20,
+          "clockPct": 95.3,
+          "mw": 300
+        },
+        "Steel Pipe": {
+          "rate": 252,
+          "machine": "Constructor",
+          "whole": 13,
+          "clockPct": 96.9,
+          "mw": 50
+        },
+        "Supercomputer": {
+          "rate": 2.5,
+          "machine": "Manufacturer",
+          "whole": 2,
+          "clockPct": 66.7,
+          "mw": 64
+        },
+        "Superposition Oscillator": {
+          "rate": 6,
+          "machine": "Quantum Encoder",
+          "whole": 2,
+          "clockPct": 60,
+          "mw": 1018
+        },
+        "Thermal Propulsion Rocket": {
+          "rate": 2,
+          "machine": "Manufacturer",
+          "whole": 2,
+          "clockPct": 100,
+          "mw": 110
+        },
+        "Time Crystal": {
+          "rate": 10,
+          "machine": "Converter",
+          "whole": 2,
+          "clockPct": 83.3,
+          "mw": 393
+        },
+        "Turbo Motor": {
+          "rate": 2,
+          "machine": "Manufacturer",
+          "whole": 2,
+          "clockPct": 53.3,
+          "mw": 48
+        },
+        "Versatile Framework": {
+          "rate": 5,
+          "machine": "Assembler",
+          "whole": 1,
+          "clockPct": 100,
+          "mw": 15
+        },
+        "Wire": {
+          "rate": 1362,
+          "machine": "Constructor",
+          "whole": 46,
+          "clockPct": 98.7,
+          "mw": 181
+        }
+      },
+      "rawUsedDisplayed": {
+        "Bauxite": 902,
+        "Caterium Ore": 336,
+        "Coal": 4429,
+        "Copper Ore": 4986,
+        "Crude Oil": 1463,
+        "Iron Ore": 2936,
+        "Limestone": 1140,
+        "Nitrogen Gas": 475,
+        "Raw Quartz": 1007,
+        "SAM": 1547,
+        "Sulfur": 0,
+        "Uranium": 0
+      },
+      "telemetry": [
+        "943",
+        "26568 MW",
+        "6 / 6",
+        "0"
+      ]
+    },
+    "iron-rod-2": {
+      "items": {
+        "Iron Ingot": {
+          "rate": 2,
+          "machine": "Smelter",
+          "whole": 1,
+          "clockPct": 6.7,
+          "mw": 0
+        },
+        "Iron Rod": {
+          "rate": 2,
+          "machine": "Constructor",
+          "whole": 1,
+          "clockPct": 13.3,
+          "mw": 0
+        }
+      },
+      "rawUsedDisplayed": {
+        "Bauxite": 0,
+        "Caterium Ore": 0,
+        "Coal": 0,
+        "Copper Ore": 0,
+        "Crude Oil": 0,
+        "Iron Ore": 2,
+        "Limestone": 0,
+        "Nitrogen Gas": 0,
+        "Raw Quartz": 0,
+        "SAM": 0,
+        "Sulfur": 0,
+        "Uranium": 0
+      },
+      "telemetry": [
+        "2",
+        "0 MW",
+        "2 / 6",
+        "0"
+      ]
+    },
+    "iron-rod-100-std": {
+      "items": {
+        "Iron Ingot": {
+          "rate": 100,
+          "machine": "Smelter",
+          "whole": 4,
+          "clockPct": 83.3,
+          "mw": 13
+        },
+        "Iron Rod": {
+          "rate": 100,
+          "machine": "Constructor",
+          "whole": 7,
+          "clockPct": 95.2,
+          "mw": 26
+        }
+      },
+      "rawUsedDisplayed": {
+        "Bauxite": 0,
+        "Caterium Ore": 0,
+        "Coal": 0,
+        "Copper Ore": 0,
+        "Crude Oil": 0,
+        "Iron Ore": 100,
+        "Limestone": 0,
+        "Nitrogen Gas": 0,
+        "Raw Quartz": 0,
+        "SAM": 0,
+        "Sulfur": 0,
+        "Uranium": 0
+      },
+      "telemetry": [
+        "11",
+        "39 MW",
+        "2 / 6",
+        "0"
+      ]
+    },
+    "multi-shared-intermediates": {
+      "items": {
+        "Cable": {
+          "rate": 80,
+          "machine": "Constructor",
+          "whole": 3,
+          "clockPct": 88.9,
+          "mw": 10
+        },
+        "Circuit Board": {
+          "rate": 40,
+          "machine": "Assembler",
+          "whole": 6,
+          "clockPct": 88.9,
+          "mw": 77
+        },
+        "Computer": {
+          "rate": 10,
+          "machine": "Manufacturer",
+          "whole": 4,
+          "clockPct": 100,
+          "mw": 220
+        },
+        "Concrete": {
+          "rate": 150,
+          "machine": "Constructor",
+          "whole": 10,
+          "clockPct": 100,
+          "mw": 40
+        },
+        "Copper Ingot": {
+          "rate": 360,
+          "machine": "Smelter",
+          "whole": 12,
+          "clockPct": 100,
+          "mw": 48
+        },
+        "Copper Sheet": {
+          "rate": 80,
+          "machine": "Constructor",
+          "whole": 8,
+          "clockPct": 100,
+          "mw": 32
+        },
+        "Encased Industrial Beam": {
+          "rate": 25,
+          "machine": "Assembler",
+          "whole": 5,
+          "clockPct": 83.3,
+          "mw": 59
+        },
+        "Heavy Modular Frame": {
+          "rate": 5,
+          "machine": "Manufacturer",
+          "whole": 3,
+          "clockPct": 83.3,
+          "mw": 130
+        },
+        "Iron Ingot": {
+          "rate": 1117.5,
+          "machine": "Smelter",
+          "whole": 38,
+          "clockPct": 98,
+          "mw": 148
+        },
+        "Iron Plate": {
+          "rate": 225,
+          "machine": "Constructor",
+          "whole": 12,
+          "clockPct": 93.8,
+          "mw": 44
+        },
+        "Iron Rod": {
+          "rate": 780,
+          "machine": "Constructor",
+          "whole": 52,
+          "clockPct": 100,
+          "mw": 208
+        },
+        "Modular Frame": {
+          "rate": 25,
+          "machine": "Assembler",
+          "whole": 13,
+          "clockPct": 96.2,
+          "mw": 185
+        },
+        "Motor": {
+          "rate": 15,
+          "machine": "Assembler",
+          "whole": 3,
+          "clockPct": 100,
+          "mw": 45
+        },
+        "Plastic": {
+          "rate": 320,
+          "machine": "Refinery",
+          "whole": 16,
+          "clockPct": 100,
+          "mw": 480
+        },
+        "Reinforced Iron Plate": {
+          "rate": 37.5,
+          "machine": "Assembler",
+          "whole": 8,
+          "clockPct": 93.8,
+          "mw": 110
+        },
+        "Rotor": {
+          "rate": 30,
+          "machine": "Assembler",
+          "whole": 8,
+          "clockPct": 93.8,
+          "mw": 110
+        },
+        "Screw": {
+          "rate": 1800,
+          "machine": "Constructor",
+          "whole": 45,
+          "clockPct": 100,
+          "mw": 180
+        },
+        "Stator": {
+          "rate": 30,
+          "machine": "Assembler",
+          "whole": 6,
+          "clockPct": 100,
+          "mw": 90
+        },
+        "Steel Beam": {
+          "rate": 75,
+          "machine": "Constructor",
+          "whole": 5,
+          "clockPct": 100,
+          "mw": 20
+        },
+        "Steel Ingot": {
+          "rate": 585,
+          "machine": "Foundry",
+          "whole": 13,
+          "clockPct": 100,
+          "mw": 208
+        },
+        "Steel Pipe": {
+          "rate": 190,
+          "machine": "Constructor",
+          "whole": 10,
+          "clockPct": 95,
+          "mw": 37
+        },
+        "Wire": {
+          "rate": 400,
+          "machine": "Constructor",
+          "whole": 14,
+          "clockPct": 95.2,
+          "mw": 52
+        }
+      },
+      "rawUsedDisplayed": {
+        "Bauxite": 0,
+        "Caterium Ore": 0,
+        "Coal": 585,
+        "Copper Ore": 360,
+        "Crude Oil": 480,
+        "Iron Ore": 1703,
+        "Limestone": 450,
+        "Nitrogen Gas": 0,
+        "Raw Quartz": 0,
+        "SAM": 0,
+        "Sulfur": 0,
+        "Uranium": 0
+      },
+      "telemetry": [
+        "294",
+        "2535 MW",
+        "4 / 6",
+        "0"
+      ]
+    },
+    "multi-shared-intermediates-meta": {
+      "items": {
+        "AI Limiter": {
+          "rate": 5,
+          "machine": "Assembler",
+          "whole": 1,
+          "clockPct": 100,
+          "mw": 15
+        },
+        "Caterium Ingot": {
+          "rate": 24.31,
+          "machine": "Refinery",
+          "whole": 3,
+          "clockPct": 67.5,
+          "mw": 54
+        },
+        "Circuit Board": {
+          "rate": 15,
+          "machine": "Assembler",
+          "whole": 2,
+          "clockPct": 60,
+          "mw": 15
+        },
+        "Computer": {
+          "rate": 10,
+          "machine": "Assembler",
+          "whole": 3,
+          "clockPct": 100,
+          "mw": 45
+        },
+        "Concrete": {
+          "rate": 120,
+          "machine": "Refinery",
+          "whole": 2,
+          "clockPct": 75,
+          "mw": 41
+        },
+        "Copper Ingot": {
+          "rate": 163.57,
+          "machine": "Foundry",
+          "whole": 2,
+          "clockPct": 81.8,
+          "mw": 25
+        },
+        "Copper Sheet": {
+          "rate": 58,
+          "machine": "Refinery",
+          "whole": 3,
+          "clockPct": 85.9,
+          "mw": 74
+        },
+        "Crystal Oscillator": {
+          "rate": 5,
+          "machine": "Manufacturer",
+          "whole": 3,
+          "clockPct": 88.9,
+          "mw": 141
+        },
+        "Encased Industrial Beam": {
+          "rate": 16.67,
+          "machine": "Assembler",
+          "whole": 5,
+          "clockPct": 83.3,
+          "mw": 59
+        },
+        "Heavy Modular Frame": {
+          "rate": 5,
+          "machine": "Manufacturer",
+          "whole": 2,
+          "clockPct": 88.9,
+          "mw": 94
+        },
+        "Iron Ingot": {
+          "rate": 428.89,
+          "machine": "Refinery",
+          "whole": 7,
+          "clockPct": 94.3,
+          "mw": 194
+        },
+        "Iron Plate": {
+          "rate": 29.63,
+          "machine": "Constructor",
+          "whole": 2,
+          "clockPct": 74.1,
+          "mw": 5
+        },
+        "Iron Rod": {
+          "rate": 30,
+          "machine": "Constructor",
+          "whole": 2,
+          "clockPct": 100,
+          "mw": 8
+        },
+        "Modular Frame": {
+          "rate": 13.33,
+          "machine": "Assembler",
+          "whole": 5,
+          "clockPct": 88.9,
+          "mw": 64
+        },
+        "Motor": {
+          "rate": 15,
+          "machine": "Assembler",
+          "whole": 3,
+          "clockPct": 100,
+          "mw": 45
+        },
+        "Quartz Crystal": {
+          "rate": 50,
+          "machine": "Refinery",
+          "whole": 1,
+          "clockPct": 95.2,
+          "mw": 28
+        },
+        "Quickwire": {
+          "rate": 100,
+          "machine": "Assembler",
+          "whole": 2,
+          "clockPct": 55.6,
+          "mw": 14
+        },
+        "Reinforced Iron Plate": {
+          "rate": 8.89,
+          "machine": "Assembler",
+          "whole": 2,
+          "clockPct": 79,
+          "mw": 22
+        },
+        "Rotor": {
+          "rate": 30,
+          "machine": "Assembler",
+          "whole": 6,
+          "clockPct": 100,
+          "mw": 90
+        },
+        "Rubber": {
+          "rate": 35,
+          "machine": "Refinery",
+          "whole": 2,
+          "clockPct": 87.5,
+          "mw": 50
+        },
+        "Silica": {
+          "rate": 33,
+          "machine": "Assembler",
+          "whole": 1,
+          "clockPct": 62.9,
+          "mw": 8
+        },
+        "Stator": {
+          "rate": 30,
+          "machine": "Assembler",
+          "whole": 6,
+          "clockPct": 100,
+          "mw": 90
+        },
+        "Steel Ingot": {
+          "rate": 531.67,
+          "machine": "Foundry",
+          "whole": 9,
+          "clockPct": 98.5,
+          "mw": 141
+        },
+        "Steel Pipe": {
+          "rate": 354.44,
+          "machine": "Constructor",
+          "whole": 18,
+          "clockPct": 98.5,
+          "mw": 71
+        },
+        "Wire": {
+          "rate": 479.26,
+          "machine": "Assembler",
+          "whole": 6,
+          "clockPct": 88.8,
+          "mw": 77
+        }
+      },
+      "rawUsedDisplayed": {
+        "Bauxite": 0,
+        "Caterium Ore": 49,
+        "Coal": 354,
+        "Copper Ore": 82,
+        "Crude Oil": 53,
+        "Iron Ore": 313,
+        "Limestone": 204,
+        "Nitrogen Gas": 0,
+        "Raw Quartz": 78,
+        "SAM": 0,
+        "Sulfur": 0,
+        "Uranium": 0
+      },
+      "telemetry": [
+        "98",
+        "1470 MW",
+        "4 / 6",
+        "0"
+      ]
+    },
+    "huge-target": {
+      "items": {
+        "Cable": {
+          "rate": 4800,
+          "machine": "Constructor",
+          "whole": 160,
+          "clockPct": 100,
+          "mw": 640
+        },
+        "Circuit Board": {
+          "rate": 2400,
+          "machine": "Assembler",
+          "whole": 320,
+          "clockPct": 100,
+          "mw": 4800
+        },
+        "Computer": {
+          "rate": 600,
+          "machine": "Manufacturer",
+          "whole": 240,
+          "clockPct": 100,
+          "mw": 13200
+        },
+        "Copper Ingot": {
+          "rate": 14400,
+          "machine": "Smelter",
+          "whole": 480,
+          "clockPct": 100,
+          "mw": 1920
+        },
+        "Copper Sheet": {
+          "rate": 4800,
+          "machine": "Constructor",
+          "whole": 480,
+          "clockPct": 100,
+          "mw": 1920
+        },
+        "Plastic": {
+          "rate": 19200,
+          "machine": "Refinery",
+          "whole": 960,
+          "clockPct": 100,
+          "mw": 28800
+        },
+        "Wire": {
+          "rate": 9600,
+          "machine": "Constructor",
+          "whole": 320,
+          "clockPct": 100,
+          "mw": 1280
+        }
+      },
+      "rawUsedDisplayed": {
+        "Bauxite": 0,
+        "Caterium Ore": 0,
+        "Coal": 0,
+        "Copper Ore": 14400,
+        "Crude Oil": 28800,
+        "Iron Ore": 0,
+        "Limestone": 0,
+        "Nitrogen Gas": 0,
+        "Raw Quartz": 0,
+        "SAM": 0,
+        "Sulfur": 0,
+        "Uranium": 0
+      },
+      "telemetry": [
+        "2960",
+        "52560 MW",
+        "4 / 6",
+        "0"
+      ]
+    }
+  }
+}

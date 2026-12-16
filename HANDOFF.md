@@ -55,7 +55,7 @@ Oyun sonu eşyası + hız (örn. 2/dk) seçilince komple fabrika planı: en veri
 
 - İkinci şartname (küresel tutarlılık, 8 madde) analiz edildi: `YOL-HARITASI.md` "Küresel tutarlılık şartnamesi", tam metin `docs/SARTNAME-EKI-GLOBAL-TUTARLILIK.md`. Açık karar: eski iki sekme ile yeni çekirdek ilişkisi (kullanıcı onayı bekliyor).
 
-- Mimari karar onaylandı (`docs/SARTNAME-EKI-MIMARI-KARAR.md`): `shared/core/` yeni çekirdek, eski motorlar kalır, modül modül geçiş. **Şu an Aşama 0**: envanter, çekirdek tasarımı, test altyapısı, save ayrıştırıcı araştırması, geçiş planı. Üretim motoru koduna **kullanıcı onayı olmadan başlanmaz**. Çelişki kaydı: `YOL-HARITASI.md` "Belge çelişkileri ve çözümleri" (C1..C9).
+- Mimari karar onaylandı (`docs/SARTNAME-EKI-MIMARI-KARAR.md`): `shared/core/` yeni çekirdek, eski motorlar kalır, modül modül geçiş. **Aşama 0 tamamlandı, kullanıcı onayı bekleniyor** (`docs/faz0/RAPOR.md`, `npm test`). Bilinen hata kaydı `docs/faz0/BILINEN-HATALAR.md` (düzeltmeler onay bekler). Onay gelmeden Aşama 1'e geçme. Üretim motoru koduna **kullanıcı onayı olmadan başlanmaz**. Çelişki kaydı: `YOL-HARITASI.md` "Belge çelişkileri ve çözümleri" (C1..C9).
 
 ## Teknik notlar
 - Her değişiklikten sonra tarayıcı testi: `node tools/audit/t2.cjs` (yerel sunucu + playwright; `NODE_PATH=$(npm root -g)`), JS hatası olmamalı. Tailwind ve fontlar CDN'den gelir.

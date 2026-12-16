@@ -47,7 +47,8 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 
 ## Aşamalar
 
-### Aşama 0: Temel, envanter ve tasarım (şu an burada; üretim kodu yok)
+### Aşama 0: Temel, envanter ve tasarım (yapıldı, kullanıcı onayı bekleniyor; üretim kodu yok)
+Çıktılar: `docs/faz0/` (RAPOR.md, ENVANTER.md, BILINEN-HATALAR.md, CEKIRDEK-TASARIM.md, SAVE-PARSER-ARASTIRMA.md, GECIS-PLANI.md, ESKI-MOTOR-FARKLARI.md), `tests/` (`npm test`: 47 test, 45 geçti, 0 kaldı, 2 todo). Onaysız sonraki aşamaya geçilmez.
 Kullanıcı onaylı kapsam, yalnızca bunlar:
 1. **Teknik envanter:** Oto-Pilot (`autopilot/js/06-uretim-motoru.js` ve bağlı dosyalar) ve Kokpit (`cockpit/js/app.js`) hesaplama davranışları ve özellikleri, kod okunarak çıkarılır.
 2. **Çekirdek tasarımı:** `shared/core/` modül sınırları, kaynak izli değer biçimi `{değer, kaynak, sürüm, formül, durum}`, dört veri sınıfı, bağımlılık grafiği (döngü tespiti, yalnızca etkilenen düğümleri çözme), plan sürümü ve migration.
