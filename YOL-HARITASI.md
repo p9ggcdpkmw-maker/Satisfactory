@@ -119,6 +119,24 @@ Sıra (mevcut aşamalarla birleşik, bağımlılığa göre): 1) test altyapıs�
 
 Belgeler: şartname 8 belge öneriyor; mevcut `HANDOFF.md` + `YOL-HARITASI.md` yeterli, tekrar yaratmaz. Gerekirse `KNOWN_ISSUES.md` ve `GAME_DATA_SOURCES.md` eklenir.
 
+## Küresel tutarlılık şartnamesi (ikinci şartname, analiz edildi)
+Tam metin: `docs/SARTNAME-EKI-GLOBAL-TUTARLILIK.md`. 8 madde: otomatik bağımlılık yeniden hesabı, küresel üretim/kaynak bütçesi, öncelik kuralları, dört ayrı veri sınıfı (fiziksel, planlı, envanter, Depot), hesap şeffaflığı ve kaynak izi, regresyon testleri, tek veri kaynağı, onaylı küçük aşamalarla uygulama. Karar: **yapılabilir. Bunlar özellik değil mimari kuraldır, bu yüzden çekirdek baştan buna göre kurulur.**
+
+| Madde | Değerlendirme |
+|---|---|
+| 1 Otomatik yeniden hesap | Yapılabilir. Tek durum nesnesi + bağımlılık grafiği; değişiklikte etkilenen planlar yeniden çözülür, fark gösterilir. Sertifikalı/kilitli fabrika değişmez, yalnızca "öneri" üretilir |
+| 2 Küresel bütçe | Yapılabilir. Tüm fabrikalar tek doğrusal programlama modelinde. Fiziksel bant/boru/tren kapasitesi save bağlantı grafiğine bağlı, kısmi (önceki şartname notuna bak) |
+| 3 Öncelik kuralları | Yapılabilir. Kurallar veri olarak tutulur, her dağıtım kararının gerekçesi yazılır, gizli karar yok |
+| 4 Dört veri sınıfı | Yapılabilir, ama her kayıt `kaynak: save / hesap / plan / tahmin / elle` etiketi taşır. Oyuncu envanterinin save'de olup olmadığı doğrulanmadı |
+| 5 Şeffaflık ve kaynak izi | Yapılabilir. Her sayı `{değer, kaynak, sürüm, formül, durum}` taşır. "Verified" yalnızca oyun içi kontrolle konur; kontrol yoksa "estimated/unknown" |
+| 6 Regresyon | Yapılabilir ama bugün doğrulanmış vaka yok. İlk altın vakalar wiki + `Docs.json` + kullanıcının oyun içi ölçümleri. Bir sonucun sessizce değişmesi testle yakalanır |
+| 7 Tek veri kaynağı | Yapılabilir, ama **mevcut iki uygulamayla gerilim var** (aşağı bak) |
+| 8 Onaylı küçük aşamalar | Zaten çalışma biçimimiz |
+
+**Gerilim (onay gerekir):** Madde 7 "ayrı hesap uygulaması olmasın" diyor; ilk şartname ve kullanıcı kuralı "mevcut özellikleri silme" diyor. Oto-Pilot ve Kokpit bugün tarifleri `shared/`'ten alıyor ama hesabı kendi motorlarıyla yapıyor. Önerilen yol: yeni çekirdek `shared/core/` içinde ayrı kurulur ve testlenir; eski sekmeler çalışmaya devam eder; yeni çekirdek eşdeğerliğe ulaşınca eski sekmeler çekirdeğin üzerinde görünüme çevrilir (silme değil, kullanıcı onayıyla). O zamana kadar iki hesap yan yana durur ve aralarındaki fark raporlanır.
+
+Plana etkisi: test altyapısı ve veri modeli (kaynak izli değer biçimi, dört veri sınıfı) Aşama 1'den önce tasarlanır; sonradan eklemek tüm sayıları yeniden yazmak demek olurdu.
+
 ## Oturum devri
 - Sohbet uzayınca token maliyeti artar. Bu durumda `HANDOFF.md` yazılır (durum, kararlar, açık işler) ve yeni sohbette ondan devam edilir. Claude uzamayı fark edince kullanıcıyı uyarır.
 
