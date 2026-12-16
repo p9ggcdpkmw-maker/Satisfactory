@@ -44,7 +44,7 @@ Oyun sonu eşyası + hız (örn. 2/dk) seçilince komple fabrika planı: en veri
 
 ## Sıradaki adımlar
 1. Kullanıcı PC'de: klasör paylaşımı → `Docs.json` → fark raporu (oyun / wiki / uygulama) → ortak veriyi oyundan yeniden üret, her sayıya kaynak+sürüm yaz.
-2. Sürüm etiketlerini 1.2.5.3 yap, bilinen hataları düzelt.
+2. Sürüm etiketlerini 1.2.5.3 yap. Bilinen hataların düzeltilmesi Aşama 0 sonrasına ertelendi (YOL-HARITASI C7).
 3. Düğüm verisi (FModel betiği veya MIT verisi + etiket).
 4. Yeni planlama motoru (doğrusal programlama çözücüsü, verimlilik skoru, uyarılar, oyun modu çarpanları), modüller, taşıma, kurulum sırası, özgürlük katmanı, tasarım. Ayrıntı: `YOL-HARITASI.md`.
 
@@ -55,9 +55,11 @@ Oyun sonu eşyası + hız (örn. 2/dk) seçilince komple fabrika planı: en veri
 
 - İkinci şartname (küresel tutarlılık, 8 madde) analiz edildi: `YOL-HARITASI.md` "Küresel tutarlılık şartnamesi", tam metin `docs/SARTNAME-EKI-GLOBAL-TUTARLILIK.md`. Açık karar: eski iki sekme ile yeni çekirdek ilişkisi (kullanıcı onayı bekliyor).
 
+- Mimari karar onaylandı (`docs/SARTNAME-EKI-MIMARI-KARAR.md`): `shared/core/` yeni çekirdek, eski motorlar kalır, modül modül geçiş. **Şu an Aşama 0**: envanter, çekirdek tasarımı, test altyapısı, save ayrıştırıcı araştırması, geçiş planı. Üretim motoru koduna **kullanıcı onayı olmadan başlanmaz**. Çelişki kaydı: `YOL-HARITASI.md` "Belge çelişkileri ve çözümleri" (C1..C9).
+
 ## Teknik notlar
 - Her değişiklikten sonra tarayıcı testi: `node tools/audit/t2.cjs` (yerel sunucu + playwright; `NODE_PATH=$(npm root -g)`), JS hatası olmamalı. Tailwind ve fontlar CDN'den gelir.
-- Uygulama verisi 2 uygulamada iki farklı biçimde tutulur; değişiklik **sadece `shared/*.js`** içinde yapılır.
+- Uygulama verisi 2 uygulamada iki farklı biçimde tutulur; değişiklik **`shared/`** altında (alt dizinler dahil) yapılır; eski motor kodunda hata düzeltmesi için bkz. YOL-HARITASI C7.
 - Commit sonuna: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` ve `Claude-Session: https://claude.ai/code/session_01HGMq2cTQPbqJ6jmrMihKzD`.
 
 ## Yeni sohbette yazılacak mesaj

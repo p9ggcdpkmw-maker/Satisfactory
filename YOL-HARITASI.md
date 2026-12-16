@@ -47,11 +47,21 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 
 ## Aşamalar
 
+### Aşama 0: Temel, envanter ve tasarım (şu an burada; üretim kodu yok)
+Kullanıcı onaylı kapsam, yalnızca bunlar:
+1. **Teknik envanter:** Oto-Pilot (`autopilot/js/06-uretim-motoru.js` ve bağlı dosyalar) ve Kokpit (`cockpit/js/app.js`) hesaplama davranışları ve özellikleri, kod okunarak çıkarılır.
+2. **Çekirdek tasarımı:** `shared/core/` modül sınırları, kaynak izli değer biçimi `{değer, kaynak, sürüm, formül, durum}`, dört veri sınıfı, bağımlılık grafiği (döngü tespiti, yalnızca etkilenen düğümleri çözme), plan sürümü ve migration.
+3. **Test altyapısı:** Node test koşucusu (build adımı yok). Eski motorların bugünkü sonuçları "eski motor çıktısı" vakası olarak kaydedilir; bunlar beklenen değer değildir. Docs.json ve oyun verisinden bağımsız vakalar ayrıca yazılır.
+4. **Save ayrıştırıcı teknik araştırması:** kütüphane seçenekleri, 1.2.5.3 uyumu, hangi alanların okunabildiği. Gerçek save PC'de gelince denenir.
+5. **Geçiş planı ve belgeler.**
+Çıkış: rapor sunulur, **kullanıcı onayı** alınır, ondan sonra üretim motoru geçişi başlar. Belgede "tamam" yazmak yetmez: gerçek kod, test çıktısı ve doğrulanabilir sonuç gerekir.
+
 ### Aşama 1: Veri eksiksiz ve birebir
 - Wiki'den eksik tüm tarifler eklenir; iki uygulama aynı kümeyi kullanır.
 - Eşya, makine, yapı (santral, bant, boru, depo), araç (tren, drone, kamyon) ve kilit açma aşaması (tier/milestone) verisi eklenir.
 - Tekrar çalıştırılabilir denetim betiği repoya konur (`tools/`), sürüm değişince veri yeniden doğrulanır.
 - Çıkış ölçütü: denetim 0 fark, 0 eksik.
+- Güncelleme: wiki ile 0 fark tek başına doğruluk kanıtı değildir (bkz. çelişki C4). Bu aşamadan önce Aşama 0 tamamlanır.
 
 ### Aşama 2: Yeni planlama motoru (ortak veri üzerinde)
 - Hedef eşya ve hız verilir; tarif ağacı çözülür, makine sayısı %100 saat hızıyla hesaplanır (isteğe bağlı saat hızı).
@@ -61,6 +71,7 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 - Kullanıcı her ara ürün için tarifi kilitleyebilir veya değiştirebilir.
 - **Oyun modu ayarları (1.2):** tarif maliyet çarpanı (0,25 ile 2), güç tüketimi çarpanı (0,25 ile 5), kaynak düğümü saflığı ve rastgeleleştirme seçenekleri plana yansır.
 - Karar: eski iki uygulama silinmez. Yeni motor üçüncü bir sekme olarak eklenir, eşitlik sağlanınca birleştirilir.
+- Güncelleme: yeni hesap `shared/core/` altında arayüzsüz çekirdek olarak kurulur; üçüncü sekme çekirdeğin ilk arayüzüdür. "Birleştirme" modül modül yapılır, kullanıcı onayıyla (bkz. C2, C3). Üretim motoruna geçişten önce kullanıcı onayı şart.
 
 ### Aşama 3: Harita ve biyomlar
 - Oyun haritasındaki bölgeler ve hangi kaynağın nerede olduğu eklenir. Kaynak: wiki'deki `Map` sayfasında düğüm verisi yok, önce uygun kaynak aranacak. Düğüm düzeyinde veri bulunamazsa bölge düzeyinde başlanır ve bu açıkça yazılır.
@@ -133,9 +144,32 @@ Tam metin: `docs/SARTNAME-EKI-GLOBAL-TUTARLILIK.md`. 8 madde: otomatik bağıml�
 | 7 Tek veri kaynağı | Yapılabilir, ama **mevcut iki uygulamayla gerilim var** (aşağı bak) |
 | 8 Onaylı küçük aşamalar | Zaten çalışma biçimimiz |
 
-**Gerilim (onay gerekir):** Madde 7 "ayrı hesap uygulaması olmasın" diyor; ilk şartname ve kullanıcı kuralı "mevcut özellikleri silme" diyor. Oto-Pilot ve Kokpit bugün tarifleri `shared/`'ten alıyor ama hesabı kendi motorlarıyla yapıyor. Önerilen yol: yeni çekirdek `shared/core/` içinde ayrı kurulur ve testlenir; eski sekmeler çalışmaya devam eder; yeni çekirdek eşdeğerliğe ulaşınca eski sekmeler çekirdeğin üzerinde görünüme çevrilir (silme değil, kullanıcı onayıyla). O zamana kadar iki hesap yan yana durur ve aralarındaki fark raporlanır.
+**Gerilim (ÇÖZÜLDÜ, kullanıcı önerilen yolu onayladı; bkz. "Mimari karar ve geçiş protokolü"):** Madde 7 "ayrı hesap uygulaması olmasın" diyor; ilk şartname ve kullanıcı kuralı "mevcut özellikleri silme" diyor. Oto-Pilot ve Kokpit bugün tarifleri `shared/`'ten alıyor ama hesabı kendi motorlarıyla yapıyor. Önerilen yol: yeni çekirdek `shared/core/` içinde ayrı kurulur ve testlenir; eski sekmeler çalışmaya devam eder; yeni çekirdek eşdeğerliğe ulaşınca eski sekmeler çekirdeğin üzerinde görünüme çevrilir (silme değil, kullanıcı onayıyla). O zamana kadar iki hesap yan yana durur ve aralarındaki fark raporlanır.
 
 Plana etkisi: test altyapısı ve veri modeli (kaynak izli değer biçimi, dört veri sınıfı) Aşama 1'den önce tasarlanır; sonradan eklemek tüm sayıları yeniden yazmak demek olurdu.
+
+## Mimari karar ve geçiş protokolü (kullanıcı onayladı)
+Tam metin: `docs/SARTNAME-EKI-MIMARI-KARAR.md`. Özet:
+- `shared/core/` yeni, bağımsız çekirdek; üretim, kaynak, makine, clock, güç, tarif, yan ürün ve optimizasyonun tek doğruluk kaynağı. Yeni özellikler çekirdeğe göre yazılır.
+- Eski Oto-Pilot ve Kokpit motorları silinmez, değiştirilmez, devre dışı bırakılmaz. Geçiş dönemi: iki motorun sonuçları yan yana karşılaştırılır.
+- Geçiş sırası: (1) iki motorun davranış envanteri, (2) eski sonuçlar vaka olarak kaydedilir, (3) çekirdek aynı girdiyle çalışır, (4) fark ürün/tarif/makine/clock/güç alanlarına göre raporlanır, (5) her farkın nedeni bulunur (eski hatalı ya da yeni doğru varsayımı yok), (6) kanıtlanan sonuç regresyon testi olur, (7) modüller tek tek geçer, (8) geçiş bitmeden eski motor kalkmaz, (9) kullanıcı verisi, kayıtlı plan, tarif tercihi ve ayar kaybolmaz.
+- Eşdeğerlik doğruluk değildir. Her hesapta: beklenen sonuç, eski motor sonucu, çekirdek sonucu, fark ve nedeni, doğrulama durumu tutulur. Doğrulanmayan **Verified** olmaz.
+- Veri modeli ve bağımlılık grafiği tek: global kaynak bütçesi, etkilenen planların yeniden çözümü, kilitli/sertifikalı fabrikaya onaysız dokunulmaz, dört veri sınıfı ayrı, her değişiklikte etkilenenler gösterilir.
+- Performans: yalnızca etkilenen bağımlılıklar yeniden çözülür, döngü tespit edilir, kaynak çifte tahsis edilmez, hesap hatasında önceki geçerli plan bozulmaz, kayıtlı planlar sürümlü ve migration'lı.
+- **Onay kapısı:** Aşama 0 raporundan sonra, üretim motoru geçişine başlamadan önce kullanıcıdan onay alınır.
+
+## Belge çelişkileri ve çözümleri (hiçbiri sessizce silinmedi)
+| # | Çelişki | Karar |
+|---|---|---|
+| C1 | Aşama 1 "önce veri" ↔ yeni karar "önce envanter, tasarım, test, save araştırması" | Yeni **Aşama 0** eklendi. Aşama 1 (Docs.json ile veri) üretim motoru onayından bağımsız ama Aşama 0'dan sonra. Docs.json PC gerektirir |
+| C2 | Aşama 2 "eşitlik sağlanınca birleştirilir" (tümü) ↔ "modül modül, bitmeden eski motor kalkmaz" | Modül bazlı geçiş. Birleştirme/kaldırma her modül için ayrı ve kullanıcı onaylı |
+| C3 | Aşama 2 "üçüncü sekme" ↔ `shared/core/` arayüzsüz çekirdek | Çekirdek arayüzsüz. Üçüncü sekme onun ilk arayüzü. İkisi çelişmez, ikisi de geçerli |
+| C4 | Aşama 1 çıkışı "wiki ile 0 fark" ↔ "eşdeğerlik/uyum doğruluk kanıtı değildir" | Wiki uyumu gerekli, yeterli değil. Doğruluk için Docs.json + formül + oyun içi ölçüm. Verified yalnızca bunlarla |
+| C5 | Yol haritası "%100 birebir iddiası yazılmaz" ↔ şartname "Verified" durumu | Çelişki yok: Verified yalnızca doğrulama kanıtı olan sayıya konur; yoksa estimated/unknown. "%100 birebir" iddiası yine yazılmaz |
+| C6 | HANDOFF "değişiklik sadece `shared/*.js`" ↔ `shared/core/` alt dizini | Kural `shared/` (alt dizinler dahil) olarak güncellendi |
+| C7 | HANDOFF "bilinen hataları düzelt" (Limestone 69.900 vb.) ↔ "eski motorlara dokunma, önce sonucu kaydet" | Eski motorda hata düzeltmesinden önce bugünkü sonuç vaka olarak kaydedilir, fark kullanıcıya raporlanır, düzeltme kullanıcı onayıyla yapılır. Bu yüzden "bilinen hatalar" Aşama 0 sonrasına kaldı |
+| C8 | Şartname 8 belge öneriyor ↔ mevcut 2 belge + `docs/` | `HANDOFF.md` + `YOL-HARITASI.md` + `docs/` şartname dosyaları. `KNOWN_ISSUES.md`, `GAME_DATA_SOURCES.md` gerekince eklenir. Kullanıcı itiraz etmedi; itiraz ederse değişir |
+| C9 | Önceki "Gerilim (onay gerekir)" paragrafı | Çözüldü, işaretlendi, silinmedi |
 
 ## Oturum devri
 - Sohbet uzayınca token maliyeti artar. Bu durumda `HANDOFF.md` yazılır (durum, kararlar, açık işler) ve yeni sohbette ondan devam edilir. Claude uzamayı fark edince kullanıcıyı uyarır.
