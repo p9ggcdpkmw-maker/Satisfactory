@@ -51,6 +51,8 @@ Oyun sonu eşyası + hız (örn. 2/dk) seçilince komple fabrika planı: en veri
 ## Yeni fikirler (planda)
 - Toplanabilir takibi: `.sav` yükle, toplananları haritada işaretle (`YOL-HARITASI.md` Aşama 3b). Kullanıcı PC'de `Docs.json` ile birlikte bir `.sav` dosyasını (`%LOCALAPPDATA%\FactoryGame\Saved\SaveGames\`) `satisfactory-veri` klasörüne koyacak. Alternatif tarif durumu: aynı `.sav`'dan açık/açılması gereken alternatif tarifler (`YOL-HARITASI.md` Aşama 3c). Kullanıcı başka fikirleri sonra yazacak.
 
+- Factory Intelligence şartnamesi (23 bölüm) analiz edildi, `YOL-HARITASI.md` "Factory Intelligence şartnamesi" bölümünde. Yapılamaz: canlı akış. Belirsiz: save'deki oyun modu ayarları. Kısmi: bağlantı denetimi, arazi. Tam metin repoda yok (kullanıcı yeniden yapıştırabilir).
+
 ## Teknik notlar
 - Her değişiklikten sonra tarayıcı testi: `node tools/audit/t2.cjs` (yerel sunucu + playwright; `NODE_PATH=$(npm root -g)`), JS hatası olmamalı. Tailwind ve fontlar CDN'den gelir.
 - Uygulama verisi 2 uygulamada iki farklı biçimde tutulur; değişiklik **sadece `shared/*.js`** içinde yapılır.

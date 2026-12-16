@@ -95,6 +95,30 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 ### Aşama 7: Tasarım ve mobil
 - Düzen, renk, mobil görünüm, erişilebilirlik. Veri ve motor oturduktan sonra.
 
+## Factory Intelligence şartnamesi (kullanıcı verdi, analiz edildi)
+Kullanıcı 23 bölümlük bir ana şartname verdi: save analizi, üretim motoru, Dimensional Depot, Space Elevator/tier takibi, kaynak, güç, lojistik, fabrika planlayıcı, denetim, inşaat listesi, senaryo, envanter, 2D harita, kalıcılık, 20 test kategorisi. Karar: **yapılabilir, ama kademeli ve bazı parçalar kısmi**. Mevcut özellikler korunur, eski iki uygulama silinmez, tek dev HTML yapılmaz.
+
+| Alan | Değerlendirme |
+|---|---|
+| Game Data (tarif, makine, stack, bant, boru, tier, Space Elevator, Depot yükseltmeleri) | Yapılabilir. Kaynak `Docs.json` 1.2.5.3. Her sayı kaynak+sürümle. Docs.json'da hangi alanların olduğu PC'de doğrulanacak |
+| Üretim motoru, clock, overclock, yan ürün, çoklu hedef, alternatif tarif | Yapılabilir. Saf hesap, doğrusal programlama. Yuvarlama sonda |
+| Güç, Somersloop, Power Shard, Depot stok ve uploader matematiği, senaryo, kalıcılık, JSON/IndexedDB | Yapılabilir. Depot ile fabrika tüketimi ayrı modellenir |
+| Space Elevator, tier, açık tarif/schematic takibi | Yapılabilir, save'den okunur. Biçim doğrulanmadı |
+| Save: yapılar, koordinat, tarif, clock, düğümler, Depot içeriği, save karşılaştırma | Büyük olasılıkla yapılabilir. Kütüphane 1.2.5.3'ü okuyor mu denenmedi. İlk iş gerçek save ile spike |
+| Save: oyun modu çarpanları, World Randomization, Node Purity ayarı | Belirsiz. Save'de olup olmadığı bilinmiyor. Okunamazsa "Unknown" gösterilir, çıkarım yapılmaz |
+| Bant/boru/ray bağlantı grafiği, Factory Audit (Certified/Warning/Failed) | Kısmi ve ağır. Bağlantılar save'de var ama grafiği çözmek büyük iş. Denetim önce makine/tarif/clock/kaynak/güç düzeyinde, bağlantı denetimi sonra |
+| Canlı üretim akışı | **Yapılamaz.** Save'de yok. Uydurulmaz, UI'da yazılır |
+| Fabrika yeri önerisi | Kısmi. Kaynak, saflık, mesafe, su/petrol var. Arazi uygunluğu verisi yok |
+| Tren/kamyon/drone/boru | Kapasite ve yaklaşık tur süresi hesabı yapılır, "tahmin" etiketiyle. Sinyal ve sıvı dalgalanması simüle edilmez |
+| 2D harita ve katmanlar | Yapılabilir. 3D kapsam dışı |
+| Test | Şu an test yok (yalnızca `tools/audit`). Önce bu kurulur: saf hesap modülleri + Node test koşucusu, build adımı yok |
+
+Mimari: mevcut düz JS + `shared/` kalır. Hesap ve veri `shared/core/` altında saf ES modülleri (arayüzsüz, Node'da test edilir). Save ayrıştırıcı ayrı modül. 20 modül ayrı dosya olmak zorunda değil, sorumluluğa göre birleşir.
+
+Sıra (mevcut aşamalarla birleşik, bağımlılığa göre): 1) test altyapısı, 2) Game Data (Docs.json), 3) üretim motoru + clock + alternatif tarif, 4) **save ayrıştırıcı spike (riski erken göster)**, 5) World Analyzer + toplanabilir + açık tarif, 6) Depot, 7) Space Elevator/tier, 8) kaynak çakışması + güç, 9) lojistik, 10) planlayıcı + senaryo + inşaat listesi, 11) denetim, 12) harita katmanları, 13) UI birleştirme. Her aşama bitmeden sonrakine geçilmez; test geçmeden "tamam" denmez.
+
+Belgeler: şartname 8 belge öneriyor; mevcut `HANDOFF.md` + `YOL-HARITASI.md` yeterli, tekrar yaratmaz. Gerekirse `KNOWN_ISSUES.md` ve `GAME_DATA_SOURCES.md` eklenir.
+
 ## Oturum devri
 - Sohbet uzayınca token maliyeti artar. Bu durumda `HANDOFF.md` yazılır (durum, kararlar, açık işler) ve yeni sohbette ondan devam edilir. Claude uzamayı fark edince kullanıcıyı uyarır.
 
