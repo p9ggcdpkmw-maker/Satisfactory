@@ -1,0 +1,12 @@
+# Ham oyun dosyaları ve kullanıcı kayıtları herkese açık repoya girmez.
+# Yalnızca türetilmiş veri ve kaynak notu commit edilir.
+veri-ham/
+*.sav
+*.sbp
+*.sbpcfg
+en-US.json
+Docs.json
+*.umap
+*.uasset
+*.pak
+node_modules/
