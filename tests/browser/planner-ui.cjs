@@ -20,6 +20,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.click('[data-tab=harita]');
   ok(await pg.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth === 2000); i.onerror = () => r(false); i.src = document.querySelector('svg.map image').getAttribute('href'); })), 'harita: oyun görseli yüklendi');
   await pg.uncheck('[data-mapimg]'); ok((await pg.locator('svg.map image').count()) === 0, 'harita: görsel kapatılır'); await pg.check('[data-mapimg]');
+  ok((await pg.locator('#view').innerText()).includes('Somersloop (veri yok)'), 'harita: toplanabilir filtreleri veri yok diye gösterilir');
   const vb0 = await pg.getAttribute('svg.map', 'viewBox'); await pg.click('[data-zoom=in]'); const vb1 = await pg.getAttribute('svg.map', 'viewBox');
   ok(+vb1.split(' ')[2] < +vb0.split(' ')[2], 'harita: yakınlaştırma');
   await pg.click('[data-zoom=reset]'); await pg.locator('circle[data-n]').first().dispatchEvent('click'); ok((await pg.locator('#view').innerText()).includes('Koordinat (m)'), 'harita: düğüm bilgisi');

@@ -19,6 +19,8 @@
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) / 100; // metre (yatay)
   const nodes = N.nodes.map(([res, purity, type, x, y, z]) => ({ res, purity, type, x, y, z, cell: cellOf(x, y) }));
 
+  const COLL = (g.SFCollect || require('../data/collectibles.js')).items.map(([type, x, y, z]) => ({ type, x, y, z, cell: cellOf(x, y) }));
+
   // Kaynak için bölge (hücre) listesi: düğüm sayısı, saflık dağılımı, %100 saatte Mk.3 kapasitesi (/dk, katı için).
   function sites(res, opts) {
     opts = opts || {};
@@ -33,7 +35,7 @@
   const worldMax = (res, clock) => nodes.filter(n => n.res === res && n.type === 'node').reduce((s, n) => s + MULT[n.purity], 0) * D.machines.Build_MinerMk3_C.ex.perMin * (clock || 2.5);
   // Arka plan görseli (wiki.gg Biome Map, 5000 px): ızgara çizgilerinden ölçüldü. X0 sol kenarı px 95; Y0 güney kenarı py 4550; hücre 684,3 px = 1,024 km.
   const MAPIMG = { src: '../assets/harita-biyom.jpg', size: 5000, leftPx: 95, southPx: 4550, cellPx: 684.3 };
-  const api = { MAPIMG, CELL_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  const api = { collectibles: COLL, MAPIMG, CELL_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

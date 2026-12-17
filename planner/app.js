@@ -8,7 +8,9 @@
   const f3 = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 3 });
   const PICKS = [['Desc_SpaceElevatorPart_1_C'], ['Desc_SpaceElevatorPart_2_C'], ['Desc_SpaceElevatorPart_3_C'], ['Desc_SpaceElevatorPart_4_C'], ['Desc_SpaceElevatorPart_5_C'], ['Desc_SpaceElevatorPart_6_C'], ['Desc_SpaceElevatorPart_7_C'], ['Desc_SpaceElevatorPart_8_C'], ['Desc_SpaceElevatorPart_9_C'], ['Desc_SpaceElevatorPart_10_C'], ['Desc_SpaceElevatorPart_11_C'], ['Desc_SpaceElevatorPart_12_C'], ['Desc_ComputerSuper_C'], ['Desc_MotorLightweight_C'], ['Desc_ModularFrameHeavy_C'], ['Desc_ModularFrameFused_C']];
   const RES_COLOR = { Desc_OreIron_C: '#d9825b', Desc_OreCopper_C: '#e8a84c', Desc_Stone_C: '#bdb7a9', Desc_Coal_C: '#6b7280', Desc_OreGold_C: '#facc15', Desc_RawQuartz_C: '#f472b6', Desc_Sulfur_C: '#eab308', Desc_OreBauxite_C: '#ef4444', Desc_OreUranium_C: '#34d399', Desc_SAM_C: '#c084fc', Desc_LiquidOil_C: '#a855f7', Desc_Water_C: '#38bdf8', Desc_NitrogenGas_C: '#7dd3fc', Desc_GeothermalEnergy_C: '#fb7185' };
-  const MAPS = 800; let mapImg = true, mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
+  const MAPS = 800; const COLLS = [['sloop', 'Somersloop', '#ff7043'], ['mercer', 'Mercer Sphere', '#cfd8dc'], ['slug_blue', 'Power Slug (mavi)', '#4aa3ff'], ['slug_yellow', 'Power Slug (sarı)', '#ffd60a'], ['slug_purple', 'Power Slug (mor)', '#b266ff'], ['harddrive', 'Hard Drive', '#7cffb2']];
+  const collOn = new Set(COLLS.map(c => c[0])); let selColl = -1;
+  let mapImg = true, mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
   let state = F.blank(), cur = null, tab = 'plan', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
 
   // ---- veri/biçim ----
@@ -104,6 +106,8 @@
   }
 
   function nodeInfo() {
+    const cc = W.collectibles[selColl];
+    if (cc) { const ct = COLLS.find(x => x[0] === cc.type), bi = W.biomesOf(cc.cell.gx, cc.cell.gy); return `<div class="card"><h3>${esc(ct ? ct[1] : cc.type)}</h3><div>Hücre <b>${esc(cc.cell.label)}</b> (${esc(bi.join(', ') || 'biyom adayı yok')}) · koordinat (m): x ${f1(cc.x / 100)}, y ${f1(cc.y / 100)}, yükseklik ${f1(cc.z / 100)} <span class="tag est">${esc(SFCollect.meta.status)}</span></div></div>`; }
     const n = W.nodes[selNode]; if (!n) return '<p class="note">Bir kaynak noktasına tıklayın: tür, saflık, koordinat ve hız görünür.</p>';
     const c = n.cell, bi = W.biomesOf(c.gx, c.gy), solid = n.type === 'node' || n.type === 'deposit';
     const rate = n.type === 'node' ? W.MULT[n.purity] * D.machines.Build_MinerMk3_C.ex.perMin * state.node.clock : null;
@@ -123,6 +127,8 @@
     for (let b = 0; b <= 8; b++) { const y = sy(375000 - b * cell); g += `<line x1="0" y1="${y}" x2="${S}" y2="${y}" stroke="#1d2e3e"/>`; }
     const MI = W.MAPIMG, k = cell / MI.cellPx; // cm / px
     if (mapImg) g += `<image href="${MI.src}" x="${sx(-324600 - MI.leftPx * k)}" y="${sy(375000 - MI.southPx * k)}" width="${MI.size * k / (B.xMax - B.xMin) * S}" height="${MI.size * k / (B.yMax - B.yMin) * S}" opacity=".75" preserveAspectRatio="none"/>`;
+    W.collectibles.forEach((c, ci) => { if (!collOn.has(c.type)) return; const col = (COLLS.find(x => x[0] === c.type) || [0, 0, '#fff'])[2], x = sx(c.x), y = sy(c.y), r = 5 * Math.max(0.5, Math.sqrt(mapView.w / MAPS)) * (ci === selColl ? 1.6 : 1);
+      g += `<path data-c="${ci}" d="M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z" fill="${col}" stroke="#000" stroke-width=".8" style="cursor:pointer"><title>${esc((COLLS.find(z => z[0] === c.type) || [0, c.type])[1])}</title></path>`; });
     let cellsTop = '';
     for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) {
       const c = W.centerOf(a, b), h = cell * S / 750000, x0 = Math.max(0, sx(c.x) - h / 2), y0 = Math.max(0, sy(c.y) - h / 2), x1 = Math.min(S, sx(c.x) + h / 2), y1 = Math.min(S, sy(c.y) + h / 2);
@@ -137,7 +143,8 @@
     cur.modules.links.forEach(l => { const a = cur.modules.modules.find(m => m.id === l.from).placement, b = cur.modules.modules.find(m => m.id === l.to).placement; if (a && b) g += `<line x1="${sx(a.x)}" y1="${sy(a.y)}" x2="${sx(b.x)}" y2="${sy(b.y)}" stroke="#f4a340" stroke-width="1" stroke-dasharray="4 3" opacity=".7"/>`; });
     const legend = Object.keys(RES_COLOR).filter(k => k !== 'Desc_GeothermalEnergy_C').map(k => `<label><input type="checkbox" data-res="${k}" ${mapRes.has(k) ? 'checked' : ''}><span class="dot" style="background:${RES_COLOR[k]}"></span>${esc(nm(k))}</label>`).join('');
     return `<p class="note">${moveMod ? `<b>"${esc(moveMod)}" modülünü taşımak için bir hücreye tıklayın.</b>` : 'Modül kartında "Haritada taşı"ya basıp hücreye tıklayın.'} Nokta büyüklüğü saflık. Izgara 1,024 km; biyom adı yaklaşık.</p>
-    <div class="legend"><label><input type="checkbox" data-mapimg ${mapImg ? 'checked' : ''}>Oyun haritası (biyomlar)</label>${legend}</div><div class="mapbar"><button type="button" data-zoom="in" aria-label="Yakınlaştır">＋</button><button type="button" data-zoom="out" aria-label="Uzaklaştır">－</button><button type="button" data-zoom="reset">Sıfırla</button> <span class="muted">Tekerlek: yakınlaştır · sürükle: kaydır · noktaya tıkla: bilgi</span></div>
+    <div class="legend"><label><input type="checkbox" data-mapimg ${mapImg ? 'checked' : ''}>Oyun haritası (biyomlar)</label>${legend}</div>
+    <div class="legend">${COLLS.map(([k, t, col]) => { const n = W.collectibles.filter(c => c.type === k).length; return `<label><input type="checkbox" data-coll="${k}" ${collOn.has(k) ? 'checked' : ''} ${n ? '' : 'disabled'}><span class="dot" style="background:${col};border-radius:2px;transform:rotate(45deg)"></span>${esc(t)} (${n ? n : 'veri yok'})</label>`; }).join('')}</div><div class="mapbar"><button type="button" data-zoom="in" aria-label="Yakınlaştır">＋</button><button type="button" data-zoom="out" aria-label="Uzaklaştır">－</button><button type="button" data-zoom="reset">Sıfırla</button> <span class="muted">Tekerlek: yakınlaştır · sürükle: kaydır · noktaya tıkla: bilgi</span></div>
     <svg class="map" viewBox="${mapView.x} ${mapView.y} ${mapView.w} ${mapView.h}" role="img" aria-label="Harita: kaynak düğümleri ve modül yerleri">${g}${cellsTop}</svg><p class="note">Arka plan: satisfactory.wiki.gg "Biome Map" (wiki içeriği CC BY-SA 4.0; oyun sanatı Coffee Stain Studios). Hizalama ızgara çizgilerinden ölçüldü, kaynak noktaları kıyı çizgisiyle gözle tutarlı; metre düzeyinde hassas değil.</p>${nodeInfo()}`;
   }
   function vLinks() {
@@ -218,12 +225,14 @@
     else if (t.dataset.built) { state.built[t.dataset.built] = Math.floor(num(t.value)); persist(); view(); }
     else if (t.dataset.dstock || t.dataset.ddraw) { const i = t.dataset.dstock || t.dataset.ddraw; state.depot[i] = Object.assign({}, state.depot[i], { [t.dataset.dstock ? 'stock' : 'draw']: num(t.value) }); persist(); view(); }
     else if (t.id === 'elJson') { try { const j = JSON.parse(t.value); if (!Array.isArray(j.phases)) throw new Error('phases dizi olmalı'); state.elevator = { phases: j.phases, delivered: j.delivered || {} }; persist(); view(); } catch (err) { $('warn').innerHTML = `<div class="err">Asansör JSON'u geçersiz: ${esc(err.message)}</div>`; } }
+    else if (t.dataset.coll) { t.checked ? collOn.add(t.dataset.coll) : collOn.delete(t.dataset.coll); view(); }
     else if (t.dataset.mapimg !== undefined) { mapImg = t.checked; view(); }
     else if (t.dataset.res) { t.checked ? mapRes.add(t.dataset.res) : mapRes.delete(t.dataset.res); view(); }
   });
   $('view').addEventListener('click', e => {
     if (dragged) { dragged = false; return; }
-    const nd = e.target.closest('[data-n]'); if (nd) { selNode = +nd.dataset.n; view(); return; }
+    const nd = e.target.closest('[data-n]'); if (nd) { selNode = +nd.dataset.n; selColl = -1; view(); return; }
+    const cd = e.target.closest('[data-c]'); if (cd) { selColl = +cd.dataset.c; selNode = -1; view(); return; }
     const z = e.target.closest('[data-zoom]'); if (z) { z.dataset.zoom === 'reset' ? (mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, view()) : zoomMap(z.dataset.zoom === 'in' ? 0.7 : 1.4); return; }
     const b = e.target.closest('button'), c = e.target.closest('[data-cell]');
     if (b && b.dataset.forbid) { state.forbid.push(b.dataset.forbid); recalc(); }
