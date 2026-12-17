@@ -115,4 +115,4 @@ Kullanıcı kararı: adım 4 veri gelince yapılacak. Eksik veri uydurulmaz.
 
 **Oyunda ölçülecek örnekler:** önceki "KULLANICIDAN BEKLENEN" listesi (Smelter, Pure Iron Ingot, Particle Accelerator/Converter MW, Miner Mk.3, Somersloop, %150 saat hızı).
 
-**Kullanıcı kararları:** toplanabilirler ve harita görseli herkese açık kalır, kaynak notu dosyada durur (karar verildi, kapandı); `autopilot/index.html:374` "(1.1)" etiketi önemsiz, dokunulmaz (kapandı). Bekleyen: petrol ağırlığı varsayılanı; eski sekmelerin (Oto-Pilot, Kokpit) çekirdeğe geçişi ve eski motorların kaldırılması (onay şart).
+**Kullanıcı kararları (kapandı):** toplanabilirler ve harita görseli herkese açık, kaynak notu durur. `autopilot/index.html:374` "(1.1)" büyük olasılıkla harita kodu (başındaki yazı gezegen adı); dokunulmaz. Petrol ağırlığı özel ayarlanmaz: tüm kaynaklar haritadaki düğümlere ve çıkarılabilir kapasiteye göre sıralanır (şu anki hesap, petrol 5,69). Eski motorlar (Oto-Pilot, Kokpit): kullanıcı yalnızca yeni kaynakların %100 doğru olduğundan emin olunca silinmesini istedi; oyun dosyası/ölçümle doğrulanmadan silinmez (şu an doğrulanmadı, SİLME).
