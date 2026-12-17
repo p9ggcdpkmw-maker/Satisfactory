@@ -232,3 +232,11 @@ Kalan eksikler: Sink işleme hızı; Oil/Water/Fracking hız ve saflık; yakıt 
 - Oil Extractor (saf düğüm): %100 = 240 m³/dk, 40 MW, 0,5 sn; %200 = 480 m³/dk, 100 MW (40·2^1,3219=100); %250 = 600 m³/dk, 134,3 MW. Taban 120 m³/dk · saflık(0,5/1/2) · saat. 600 m³/dk = Mk.2 boru üst sınırı ("Maksimum Akış Hızı").
 - Aşama 5 maliyeti: oyunda henüz doğrulanamaz, wiki tablosu kullanılıyor (kullanıcı kararı).
 Eksik: Fracking (Resource Well Pressurizer + extractor) hız/güç/saflık; Sink eşya/dk; Converter ve Quantum Encoder yuva sayısı (oyunda).
+
+## Beşinci tur (Resource Well, Sink, Particle Accelerator) — status manual
+- Resource Well Pressurizer (wiki): 150 MW taban (saat^1,3219 ile uyuşuyor: %25 24, %50 60, %200 375, %250 503,66 MW), Extractor güç istemez, Pressurizer akıştan bağımsız tam güç çeker (standby yok). Satellite düğüm hızı %100: impure 30, normal 60, pure 120 m³/dk (%250: 75/150/300); Pressurizer saati TÜM satellite'lere uygulanır. Kuyu toplamları (%250, wiki): Nitrogen 12.000 (2/7/36 düğüm, 6 kuyu), Crude Oil 2.700 (8/6/4, 3 kuyu), Water 13.125 (7/12/36, 8 kuyu): düğüm sayısı·hız ile hesap tutuyor. Tier 8 Advanced Aluminum Production ile açılır; Extractor yükseltme 10 m head lift.
+- AWESOME Sink: 30 MW, boşta güç çekmez, tek Sink üst sınırı 1.200 eşya/dk (Mk.6 bant). Eşya puan tablosu wiki'de; 18 eşyalık örnek Docs `mResourceSinkPoints` ile birebir (fark 0), yani tam kaynak Docs. Sink'lenemeyenler: Power Slug/Shard, Hard Drive, Mercer Sphere, Somersloop, Alien kalıntıları, Uranium Waste (Plutonium Fuel Rod istisna) vb.
+- Docs: bant hızı Mk1 120 / Mk6 2400 (iki katı = 60 / 1200 /dk, Sink 1200 ile tutarlı); boru akış sınırı Mk1 5, Mk2 10 (m³/sn; Mk2 = 600 m³/dk, oyunda "Maksimum Akış Hızı 600" ile tutarlı).
+- Değişken güç (Particle Accelerator, Plutonium Pellet, oyun ekranı 250-750 MW): Docs tarif alanları `mVariablePowerConsumptionConstant`=250 ve `Factor`=500 => aralık 250..750, ortalama 500. Bina düzeyi tahmini aralıklar Docs'ta: Particle Accelerator 250-1500, Converter 100-400, Quantum Encoder 0-2000 (tarife göre değişir; tarif alanı kullanılmalı). Sloop/overclock ile çarpım doğrulanmadı.
+- Particle Accelerator 4/4 sloop yuvası (ekran).
+Eksik: Converter ve Quantum Encoder sloop yuva sayısı; değişken güçlü makinelerde saat/sloop çarpımı (aralık nasıl ölçekleniyor).
