@@ -99,3 +99,17 @@ test('Somersloop yok: aynı hedef 2 makine', () => {
   const p = P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 40 }], standardOnly: true, explain: false });
   near(p.rows.find(r => r.name === 'Iron Plate').exact, 2);
 });
+// Regresyon: çok sıfır sağ taraflı (bozulmuş) LP'ler eskiden 'iterlimit' ile çözülemiyordu (sitenin varsayılan oyun sonu hedefleri dahil).
+const balanceOk = p => {
+  const D = require('../shared/data/gamedata.js'), net = {};
+  p.rows.forEach(r => { r.outputs.forEach(o => (net[o.item] = (net[o.item] || 0) + o.rate)); r.inputs.forEach(o => (net[o.item] = (net[o.item] || 0) - o.rate)); });
+  p.raw.concat(p.fromStock).forEach(o => (net[o.item] = (net[o.item] || 0) + o.rate));
+  const want = {}; p.opts.targets.forEach(t => (want[t.item] = (want[t.item] || 0) + t.rate));
+  return Object.keys(net).every(i => net[i] - (want[i] || 0) >= -1e-4) && p.opts.targets.every(t => net[t.item] >= t.rate - 1e-4);
+};
+test('4 oyun sonu ürünü 2/dk: standart ve tüm tariflerle çözülür, kütle dengesi tutar', () => {
+  const D = require('../shared/data/gamedata.js'), id = n => Object.entries(D.items).find(([, v]) => v.n === n)[0];
+  const targets = ['Ballistic Warp Drive', 'AI Expansion Server', 'Biochemical Sculptor', 'Nuclear Pasta'].map(n => ({ item: id(n), rate: 2 }));
+  for (const standardOnly of [true, false]) { const p = P.plan({ targets, standardOnly, explain: false }); assert.ok(p.ok, p.error); assert.ok(balanceOk(p), 'kütle dengesi ' + standardOnly); }
+  for (const n of ['AI Expansion Server', 'Nuclear Pasta']) { const p = P.plan({ targets: [{ item: id(n), rate: 2 }], explain: false }); assert.ok(p.ok, n + ': ' + p.error); assert.ok(balanceOk(p)); }
+});

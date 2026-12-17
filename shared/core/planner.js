@@ -109,16 +109,18 @@
     const rows = [];
     model.rec.forEach((r, j) => {
       if (x[j] < EPS) return;
-      const ck = opts.clock || 1, st = MC.stack(x[j] / ck), p = MC.recipePower(r), am = ampOf(opts, r), p100 = p.avg * opts.powerMult * am.powerMult;
+      let ck = opts.clock || 1, st = MC.stack(x[j] / ck); const p = MC.recipePower(r), am = ampOf(opts, r), p100 = p.avg * opts.powerMult * am.powerMult;
+      const ev = opts.evenClock ? MC.stackEven(x[j], ck, p100, D.machines[r.m].exp) : null; if (ev) { st = ev.stack; st.exact = x[j] / (opts.clock || 1); ck = ev.each; }
       const k = 60 / r.t;
       rows.push({ id: r.id, name: r.n, alt: !!r.alt, machine: r.m, machineName: D.machines[r.m].n, exact: x[j], stack: st,
         inputs: r.i.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),
         outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] * am.outMult })), sloops: (opts.sloops || {})[r.m] || 0, shards: MC.boost(r.m, 0, ck).shards,
-        clock: ck, powerMW: MC.stackPowerClock(x[j], ck, p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult * am.powerMult, p.max * opts.powerMult * am.powerMult] });
+        clock: ck, powerMW: ev ? ev.powerMW : MC.stackPowerClock(x[j], ck, p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult * am.powerMult, p.max * opts.powerMult * am.powerMult] });
     });
     const raw = S.rawIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + j] })).filter(o => o.rate > EPS).map(o => {
-      const e = extractorFor(o.item, opts.node), per = e.rate100 * e.clock, st = MC.stack(o.rate / per);
-      return Object.assign(o, { extractor: e.id, extractorName: e.name, perExtractor: per, stack: st, powerMW: MC.stackPower(st.exact, e.mw, e.exp) * opts.powerMult, basis: e.basis || '', note: e.note || '' });
+      const e = extractorFor(o.item, opts.node), per = e.rate100 * e.clock, ev = opts.evenClock ? MC.stackEven(o.rate / e.rate100, e.clock, e.mw, e.exp) : null, st = ev ? ev.stack : MC.stack(o.rate / per);
+      if (ev) st.exact = o.rate / per;
+      return Object.assign(o, { extractor: e.id, extractorName: e.name, perExtractor: per, stack: st, powerMW: (ev ? ev.powerMW : MC.stackPower(st.exact, e.mw, e.exp)) * opts.powerMult, basis: e.basis || '', note: e.note || '' });
     });
     const fromStock = S.haveIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + S.rawIds.length + j] })).filter(o => o.rate > EPS);
     // yan ürün fazlası

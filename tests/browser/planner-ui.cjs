@@ -64,6 +64,10 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.fill('#idbName', 'idb1'); await pg.click('#idbSave'); await pg.waitForFunction(() => document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kayıt eklendi');
   await pg.reload(); await pg.waitForSelector('#view table'); await pg.click('[data-tab=isletme]'); await pg.waitForFunction(() => document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kaydı yeniden yüklemede duruyor');
   await pg.click('[data-idbdel=idb1]'); await pg.waitForFunction(() => !document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kaydı silindi');
+  // dengeli saat hızı: güç değişir, hata yok
+  await pg.click('[data-tab=plan]'); const mw0 = (await pg.locator('#view p').first().innerText()); await pg.check('#oEven'); await pg.waitForTimeout(400); ok((await pg.locator('#view').innerText()).includes('MW'), 'dengeli saat hızı: plan yeniden hesaplandı'); await pg.uncheck('#oEven'); await pg.waitForTimeout(300);
+  // 4 oyun sonu ürünü varsayılanı (eskiden iterlimit): çözülür
+  await pg.evaluate(() => { const D = SFData, id = n => Object.entries(D.items).find(([, v]) => v.n === n)[0]; window.__p4 = SFCore.planner.plan({ targets: ['Ballistic Warp Drive', 'AI Expansion Server', 'Biochemical Sculptor', 'Nuclear Pasta'].map(n => ({ item: id(n), rate: 2 })), explain: false }).ok; }); ok(await pg.evaluate(() => window.__p4), 'tarayıcıda 4 oyun sonu ürünü çözülür');
   // mobil
   await pg.setViewportSize({ width: 390, height: 800 }); ok(await pg.evaluate(() => document.documentElement.scrollWidth <= 400), 'mobil: yatay taşma yok');
   // kabuk: üçüncü sekme

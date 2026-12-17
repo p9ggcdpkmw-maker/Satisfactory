@@ -9,14 +9,19 @@
     const W = ncol + 1;
     const T = new Float64Array((m + 1) * W);
     const basis = new Int32Array(m);
+    // Bozulma (degenerelik) önlemi: sıfır sağ taraflı satırlar çok sayıda olduğunda simpleks döngüye girer (çok hedefli planlar).
+    // Bu satırların sağ tarafı çok küçük, satır başına farklı bir değerle oynatılır; çözümden sonra gerçek sağ taraf ile temel tabandan yeniden hesaplanır.
+    const pert = i => 1e-7 * (1 + (((i + 1) * 2654435761) % 1000) / 1000);
     for (let i = 0; i < m; i++) {
       const o = i * W, pos = b[i] > EPS;
       const sgn = pos ? 1 : -1;
       for (let j = 0; j < n; j++) T[o + j] = sgn * A[i][j];
       T[o + n + i] = pos ? -1 : 1;
-      T[o + W - 1] = pos ? b[i] : -b[i];
+      T[o + W - 1] = pos ? b[i] : -b[i] + pert(i);
       if (pos) { T[o + n + m + i] = 1; basis[i] = n + m + i; } else basis[i] = n + i;
     }
+    const M0 = Float64Array.from(T); // tabanı geri çözmek için, sağ taraf aşağıda gerçeğiyle değiştirilir
+    for (let i = 0; i < m; i++) M0[i * W + W - 1] = b[i] > EPS ? b[i] : -b[i];
     const maxIter = (opts && opts.maxIter) || 20000;
     let iters = 0;
     function run(cost, allowed) {
@@ -82,8 +87,23 @@
     for (let j = 0; j < n; j++) c2[j] = c[j];
     st = run(c2, n + m);
     if (st !== 'optimal') return { status: st };
-    const x = new Float64Array(n);
+    let x = new Float64Array(n);
     for (let i = 0; i < m; i++) if (basis[i] < n) x[basis[i]] = T[i * W + W - 1];
+    // Gerçek sağ tarafla temel çözümü: B y = rhs (kısmi pivotlu Gauss). Uygunsa onu kullan, değilse oynatılmış çözüm kalır.
+    const G = new Float64Array(m * (m + 1));
+    for (let i = 0; i < m; i++) { for (let k = 0; k < m; k++) G[i * (m + 1) + k] = M0[i * W + basis[k]]; G[i * (m + 1) + m] = M0[i * W + W - 1]; }
+    let okSolve = true;
+    for (let c0 = 0; c0 < m && okSolve; c0++) {
+      let pr = c0; for (let r = c0 + 1; r < m; r++) if (Math.abs(G[r * (m + 1) + c0]) > Math.abs(G[pr * (m + 1) + c0])) pr = r;
+      if (Math.abs(G[pr * (m + 1) + c0]) < 1e-12) { okSolve = false; break; }
+      if (pr !== c0) for (let k = 0; k <= m; k++) { const t = G[c0 * (m + 1) + k]; G[c0 * (m + 1) + k] = G[pr * (m + 1) + k]; G[pr * (m + 1) + k] = t; }
+      for (let r = 0; r < m; r++) if (r !== c0) { const f = G[r * (m + 1) + c0] / G[c0 * (m + 1) + c0]; if (f !== 0) for (let k = c0; k <= m; k++) G[r * (m + 1) + k] -= f * G[c0 * (m + 1) + k]; }
+    }
+    if (okSolve) {
+      const xs = new Float64Array(n); let good = true;
+      for (let i = 0; i < m; i++) { const y = G[i * (m + 1) + m] / G[i * (m + 1) + i]; if (y < -1e-7) { good = false; break; } if (basis[i] < n) xs[basis[i]] = Math.max(0, y); }
+      if (good) x = xs;
+    }
     let obj = 0; for (let j = 0; j < n; j++) obj += c[j] * x[j];
     return { status: 'optimal', x, obj, iters };
   }

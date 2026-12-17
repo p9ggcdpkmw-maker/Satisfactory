@@ -34,7 +34,12 @@
     if (!(c >= 0.01 && c <= 2.5)) throw new Error('saat hızı 0,01..2,5');
     return { outMult: out, powerMult: Math.pow(out, m.sexp), shards: Math.max(0, Math.ceil(c * 2 - 2 - 1e-9)) };
   }
-  const api = { boost, EXP_PROD, recipePower, stackPower, stackPowerClock, stack };
+  // Dengeli dağılım: ceil(exact/clock) makinenin hepsi aynı hızda (exact/n). Güç ∝ saat^üs dışbükey olduğundan "tam + 1 kısmi" dağılımdan az güç harcar.
+  function stackEven(exact, clock, p100, exp) {
+    const ck = clock || 1, e = exp == null ? EXP_PROD : exp, n = Math.max(1, Math.ceil(exact / ck - 1e-9)), each = exact / n;
+    return { stack: { exact, full: n, frac: 0, machines: n, clockLast: 1 }, each, powerMW: n * p100 * Math.pow(each, e) };
+  }
+  const api = { stackEven, boost, EXP_PROD, recipePower, stackPower, stackPowerClock, stack };
   g.SFCore = g.SFCore || {}; g.SFCore.machine = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

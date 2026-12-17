@@ -15,7 +15,7 @@
   function compute(state) {
     const st = migrate(state);
     if (!st.targets.length) return { ok: false, error: 'hedef yok' };
-    const base = () => ({ targets: st.targets, objective: st.objective, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: st.node, powerMult: st.powerMult, clock: st.clock, sloops: st.sloops,
+    const base = () => ({ targets: st.targets, objective: st.objective, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: st.node, powerMult: st.powerMult, clock: st.clock, evenClock: st.evenClock, sloops: st.sloops,
       unlockedAlt: st.unlockedAlt, explain: false });
     let have = Object.assign({}, st.have), plan, res;
     for (let pass = 0; pass < 3; pass++) {

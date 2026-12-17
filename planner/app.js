@@ -25,12 +25,12 @@
   function readForm() {
     state.objective = $('oObj').value; state.standardOnly = $('oStd').checked; if (!state.unlockedSchematics) state.unlockedAlt = $('oAlt').value === 'none' ? [] : null;
     state.node = { purity: $('oPur').value, clock: Math.min(2.5, Math.max(0.01, (+$('oClk').value || 100) / 100)) };
-    state.powerMult = Math.min(5, Math.max(0.25, +$('oPow').value || 1)); state.clock = Math.min(2.5, Math.max(0.01, (+$('oMClk').value || 100) / 100)); state.combined = $('oComb').checked;
+    state.powerMult = Math.min(5, Math.max(0.25, +$('oPow').value || 1)); state.clock = Math.min(2.5, Math.max(0.01, (+$('oMClk').value || 100) / 100)); state.evenClock = $('oEven').checked; state.combined = $('oComb').checked;
   }
   function writeForm() {
     $('unlockInfo').textContent = state.unlockedSchematics ? `${state.unlockedSchematics.length} açık şematik, ${state.unlockedAlt ? state.unlockedAlt.length : 0} açık alternatif tarif yüklendi.` : 'Save okunmadı: açık/kapalı durumu bilinmiyor.';
     $('oObj').value = state.objective; $('oStd').checked = state.standardOnly; $('oAlt').value = state.unlockedAlt && state.unlockedAlt.length === 0 ? 'none' : 'all'; $('oAlt').disabled = !!(state.unlockedSchematics);
-    $('oPur').value = state.node.purity; $('oClk').value = Math.round(state.node.clock * 100); $('oPow').value = state.powerMult; $('oMClk').value = Math.round(state.clock * 100); $('oComb').checked = state.combined;
+    $('oEven').checked = !!state.evenClock; $('oPur').value = state.node.purity; $('oClk').value = Math.round(state.node.clock * 100); $('oPow').value = state.powerMult; $('oMClk').value = Math.round(state.clock * 100); $('oComb').checked = state.combined;
   }
   function persist() { try { F.save(state, localStorage); } catch (e) { /* özel mod */ } }
 
@@ -272,7 +272,7 @@
   $('btnAdd').onclick = addTarget;
   $('qItem').onkeydown = e => { if (e.key === 'Enter') addTarget(); };
   $('qPick').onchange = () => { $('qItem').value = ''; };
-  ['oObj', 'oStd', 'oAlt', 'oPur', 'oClk', 'oMClk', 'oPow', 'oComb'].forEach(id => $(id).addEventListener('change', () => recalc()));
+  ['oObj', 'oStd', 'oAlt', 'oPur', 'oClk', 'oMClk', 'oPow', 'oEven', 'oComb'].forEach(id => $(id).addEventListener('change', () => recalc()));
   $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; view(); } };
   $('targets').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { state.targets.splice(+b.dataset.rm, 1); recalc(); } };
   $('view').addEventListener('change', e => {
