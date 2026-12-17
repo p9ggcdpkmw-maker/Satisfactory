@@ -31,9 +31,9 @@ Kullanıcı `tr.json`, `en-US.json`, `.sav` verdi (üçü `veri-ham/oyun/` altı
 - Açılış sayfası (kök `index.html`) varsayılanı, eski motor emekliliği: kullanıcı onayı yok, dokunulmadı.
 - Hard Drive kapsüllerinin 14'ü haritaya eşlenemedi (GUID); `_UAID_` adlı toplananlar eşlenmedi. Kontrol edildi: save'deki `BP_Ship_C` nesnelerinde GUID alanı yok, eşleme yalnız oyunun harita dosyasından (FModel) yapılabilir.
 - Save'den oyun ayarları: yalnız düğüm saflığı okunur (`BP_GameState_C.mNodePuritySettings` = `NPS_AllPure`, kullanıcının ayarıyla tutuyor) ve `mNodeRandomizationSeed`. Space Elevator/tarif maliyeti/güç çarpanları save'de BULUNAMADI (`FGGameRulesSubsystem` yalnız `mHasInitialized`, `PlayerRules` boş; `mapOptions` yalnız kimlik alanları); çarpan elle girilir.
-- Bant/boru/ray bağlantı grafiği ve bağlantı denetimi (save'de var, çözülmedi); `ops.audit` hâlâ yalnız makine adedi.
+- Bağlantı denetimi YAPILDI (kısmi): `shared/core/network.js` (graf) + `ops.connections` (port bağlı mı, girdi eşyası bağlı üretici/dış kaynaktan gelebiliyor mu, ilk bant/boru hızı yeter mi); Üretim Akışı sekmesinde panel. Gerçek save: 725 makine, 690 sağlam, 19 uyarı, 16 sorunlu. SINIR: ayırıcı/birleştirici/akıllı ayırıcı mantığı ve banttaki gerçek akış yorumlanmaz, bant ucu boş zincir 'bulunamadı' verir, hız yalnız ilk banttan, hangi porttan hangi eşya geldiği bilinmez. `ops.audit` hâlâ yalnız makine adedi.
 - Tier karşılaştırması 7 tarif farkı: İNCELENDİ. `node tools/gamedata/compare-docs.cjs`: 291 tarifin 290'ı oyunun Docs en-US.json'ıyla girdi/çıktı/süre olarak AYNI (kalan 1, Automated Miner, ayrıştırma sınırı). Yani fark bizim veride değil; topluluk listesi yan ürünü/girdiyi farklı sayıyor (yöntem farkı). Veri düzeltmesi gerekmedi.
-- Adım 4 kodu: çok hücreli dağıtım, modül birleştirme/ayırma kararı, gerçek taşıma bedeliyle yer seçimi.
+- Adım 4 YAPILDI: çok hücreli dağıtım (`m.extraCells`; hücreler arası taşıma bedeli yok) ve gerçek bant/boru malzemesiyle yer seçimi (`logistics.pathCost`: 2 m parça, Docs `mMeshLength` 200; ağırlık = km başına malzeme). Direk, asansör, destek malzemesi DAHİL DEĞİL. Açık: modül birleştirme/ayırma kararı (yalnız `combined` seçeneği var).
 - Tarayıcı belleği: yalnız headless Chromium'da ölçüldü; düşük RAM'li telefonda denenmedi.
 - Alt Tarifler: "Açık mı" sütunu save'den gelir; Hard Drive araştırması sürerken kaydedilmiş yeni kayıtla yenilenmesi gerekir.
 
@@ -302,3 +302,6 @@ Kullanıcı kuralları (sohbetten): Türkçe, kısa ve dürüst. Oyundan/wiki'de
 - Kullanıcı Türkçe Docs dosyasını verdi: `veri-ham/oyun/tr.json` (UTF-16LE, gitignore'da, commit edilmez). `mDisplayName` Türkçe isimleri içerir (Ham Petrol, Demir Cevheri, Kömür...).
 - DEVAM görevi 6 (Türkçe isimler): isimleri bu dosyadan çıkar, `tools/data/names-tr-fix.json` elle yazma. Etiket: `calculated` (oyun dosyasından).
 - Kullanıcı `.sav`/`en-US.json`'ı repoda tutmaya izin verdi ama GitHub'a GÖNDERME (repo public, git geçmişi kalıcı). Dosyalar sadece `veri-ham/oyun/` altında yerel kalır. Konteyner sıfırlanırsa kullanıcıdan yeniden iste.
+
+## Kullanıcı kararı (17 Aralık, akşam)
+Uzay Asansörü faz maliyetleri: wiki tablosu (`shared/data/space-elevator.js`) TEMEL ALINIR; oyunda ilerleyince kullanıcı doğrulama/düzeltme gönderir. Faz 5 ekranı beklenmez.
