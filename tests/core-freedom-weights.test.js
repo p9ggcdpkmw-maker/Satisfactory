@@ -17,3 +17,12 @@ test('alternatif tarifler standarda göre demiri çok azaltır (720 → 100 alt�
   const iron = c => c.plan.raw.find(r => r.item === 'Desc_OreIron_C').rate;
   assert.ok(iron(alt) < iron(std) / 5);
 });
+
+test('bölge: bakırın olmadığı dairede plan bakır kullanımını azaltır (ağırlık 1000)', () => {
+  const W = require('../shared/core/world.js'), cu = 'Desc_OreCopper_C', reg = { x: 0, y: 0, km: 0.5 };
+  assert.ok(W.scarcity(reg).find(o => o.res === cu).missing);
+  const mkC = r => F.compute(Object.assign(F.blank(), { targets: [{ item: id('Computer'), rate: 20 }], region: r }));
+  const rate = c => (c.plan.raw.find(r => r.item === cu) || { rate: 0 }).rate;
+  const free = mkC(null), loc = mkC(reg);
+  assert.ok(free.ok && loc.ok && rate(free) > 100 && rate(loc) < rate(free) / 5);
+});

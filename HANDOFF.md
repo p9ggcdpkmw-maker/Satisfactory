@@ -91,3 +91,6 @@ Ham dosyalar `veri-ham/satisfactorytools/` (gitignore). Karşılaştırma: `docs
 
 ## Kaynak kıtlığı ağırlıkları (adım 1, bitti)
 `World.scarcity()` / `resourceWeights()`; amaç `scarce` (varsayılan) = haritadan türetilmiş ağırlık, `state.weights` ile elle ezilir; "Kaynak ve durum" sekmesinde tablo + sıfırla. Eski planlar (objective `raw`) aynen çalışır. Sıradaki: adım 2 bölge modu, 3 zincir bölme, 4 çok bölge. Tasarım: `docs/faz2/HARITA-TASARIM-MOTORU.md` (fazla üretim → depo → Sink eklendi).
+
+## Bölge modu (adım 2, bitti)
+`state.region = {x,y (cm), km}`; Harita sekmesi "📍 Bölge seç" + yarıçap; `World.scarcity(region)` yalnız dairedeki düğümleri sayar, bölgede olmayan kaynak `missing` (ağırlık 1000, plan uyarı verir). Normalleme bölgedeki demir kapasitesi. Taşıma maliyeti ve arazi engeli YOK (yalnız yatay daire). Sıradaki: adım 3 zinciri modüllere bölme + yer önerisi, adım 4 çok bölge.

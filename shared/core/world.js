@@ -54,13 +54,20 @@
   // Kıtlık tablosu: kaynak başına düğüm sayısı ve toplam kapasite (/dk, Mk.3 %250; petrol 120, azot 60 taban hız); ağırlık = demir kapasitesi / kaynak kapasitesi.
   // Su bol sayılır: ağırlık 0,05 (planlayıcı varsayılanı). Bu, haritadaki üst sınırdır; oyuncunun kurduğu kapasite değildir.
   const WATER_W = 0.05, BASE_RATE = { Desc_LiquidOil_C: 120, Desc_NitrogenGas_C: 60 };
-  function scarcity() {
-    const t = {};
-    nodes.forEach(n => { if (n.type === 'geyser') return; const o = t[n.res] || (t[n.res] = { res: n.res, count: 0, pure: 0, normal: 0, impure: 0, cap: 0 }); o.count++; o[n.purity]++; o.cap += MULT[n.purity] * (BASE_RATE[n.res] || 240) * 2.5; });
-    const iron = t.Desc_OreIron_C.cap;
-    return Object.values(t).map(o => Object.assign(o, { weight: o.res === 'Desc_Water_C' ? WATER_W : iron / o.cap, mapWeight: iron / o.cap })).sort((a, b) => b.cap - a.cap);
+  // region: {x, y (cm), km}. Verilirse yalnız o daireye (yatay mesafe) düşen düğümler sayılır; bölgede olmayan kaynak 'missing' ve ağırlığı MISSING_W olur
+  // (planlayıcı yine kullanabilir ama çok pahalı sayar). Normalleme: bölgedeki demir kapasitesi, yoksa haritadaki.
+  const MISSING_W = 1000;
+  function scarcity(region) {
+    const mk = res => ({ res, count: 0, pure: 0, normal: 0, impure: 0, cap: 0 }), all = {}, t = {};
+    nodes.forEach(n => { if (n.type === 'geyser') return; all[n.res] || (all[n.res] = mk(n.res));
+      if (region && dist(n, region) > region.km * 1000) return;
+      const o = t[n.res] || (t[n.res] = mk(n.res)); o.count++; o[n.purity]++; o.cap += MULT[n.purity] * (BASE_RATE[n.res] || 240) * 2.5; });
+    const gIron = Object.values(nodes.filter(n => n.res === 'Desc_OreIron_C' && n.type !== 'geyser')).reduce((s, n) => s + MULT[n.purity] * 240 * 2.5, 0);
+    const iron = (t.Desc_OreIron_C && t.Desc_OreIron_C.cap) || gIron;
+    return Object.keys(all).map(r => { const o = t[r] || mk(r), miss = !o.cap, mw = miss ? MISSING_W : iron / o.cap;
+      return Object.assign(o, { missing: miss && !!region, weight: r === 'Desc_Water_C' ? WATER_W : mw, mapWeight: mw }); }).sort((a, b) => b.cap - a.cap);
   }
-  const resourceWeights = () => Object.fromEntries(scarcity().map(o => [o.res, o.weight]));
+  const resourceWeights = region => Object.fromEntries(scarcity(region).map(o => [o.res, o.weight]));
   const api = { scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;

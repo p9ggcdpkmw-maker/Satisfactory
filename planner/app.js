@@ -10,7 +10,7 @@
   const RES_COLOR = { Desc_OreIron_C: '#d9825b', Desc_OreCopper_C: '#e8a84c', Desc_Stone_C: '#bdb7a9', Desc_Coal_C: '#6b7280', Desc_OreGold_C: '#facc15', Desc_RawQuartz_C: '#f472b6', Desc_Sulfur_C: '#eab308', Desc_OreBauxite_C: '#ef4444', Desc_OreUranium_C: '#34d399', Desc_SAM_C: '#c084fc', Desc_LiquidOil_C: '#a855f7', Desc_Water_C: '#38bdf8', Desc_NitrogenGas_C: '#7dd3fc', Desc_GeothermalEnergy_C: '#fb7185' };
   const MAPS = 800; const COLLS = [['sloop', 'Somersloop', '#ff7043'], ['mercer', 'Mercer Sphere', '#cfd8dc'], ['slug_blue', 'Power Slug (mavi)', '#4aa3ff'], ['slug_yellow', 'Power Slug (sarı)', '#ffd60a'], ['slug_purple', 'Power Slug (mor)', '#b266ff'], ['harddrive', 'Hard Drive', '#7cffb2']];
   const collOn = new Set(COLLS.map(c => c[0])); let selColl = -1;
-  let mapQ = '', measuring = false, mpts = [];
+  let mapQ = '', measuring = false, mpts = [], picking = false;
   let mapImg = true, mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
   let state = F.blank(), cur = null, tab = 'plan', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
 
@@ -52,6 +52,7 @@
   function showWarnings() {
     if (!cur) return; const p = cur.plan, w = [];
     if (p.vsStandardPct > 0.05) w.push(`<div class="info">Seçilen tarifler yalnız standart tariflere göre ${esc(p.objectiveLabel)} bakımından %${f1(p.vsStandardPct)} daha verimli.</div>`);
+    if (state.region) { const miss = W.scarcity(state.region).filter(o => o.missing && p.raw.some(r => r.item === o.res)).map(o => nm(o.res)); if (miss.length) w.push(`<div class="err">Seçili bölgede (${f1(state.region.km)} km) olmayan kaynak kullanılıyor: ${esc(miss.join(', '))}. Bölgeyi büyüt, ya da bu kaynak için başka bölgeden taşıma gerekir.</div>`); }
     p.warnings.filter(x => x.type === 'verimsiz-secim').forEach(x => w.push(`<div class="err">${esc(x.text)}</div>`));
     const rest = p.warnings.filter(x => x.type !== 'verimsiz-secim');
     if (rest.length) w.push(`<details class="warnbox"><summary>${rest.length} altyapı / yan ürün uyarısı (engel değil, bilgi)</summary>${rest.map(x => `<div>${esc(x.text)}</div>`).join('')}</details>`);
@@ -157,6 +158,7 @@
     if (mapImg) g += `<image href="${MI.src}" x="${sx(-324600 - MI.leftPx * k)}" y="${sy(375000 - MI.southPx * k)}" width="${MI.size * k / (B.xMax - B.xMin) * S}" height="${MI.size * k / (B.yMax - B.yMin) * S}" opacity=".75" preserveAspectRatio="none"/>`;
     W.collectibles.forEach((c, ci) => { if (!collOn.has(c.type)) return; const col = (COLLS.find(x => x[0] === c.type) || [0, 0, '#fff'])[2], x = sx(c.x), y = sy(c.y), r = 5 * Math.max(0.5, Math.sqrt(mapView.w / MAPS)) * (ci === selColl ? 1.6 : 1);
       g += `<path data-c="${ci}" d="M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z" fill="${col}" opacity="${sr.active ? (sr.collSet.has(ci) ? 1 : 0.12) : 1}" stroke="${sr.active && sr.collSet.has(ci) ? '#fff' : '#000'}" stroke-width=".8" style="cursor:pointer"><title>${esc((COLLS.find(z => z[0] === c.type) || [0, c.type])[1])}</title></path>`; });
+    if (state.region) { const R = state.region, rr = R.km * 100000 / (B.xMax - B.xMin) * S; g += `<circle cx="${sx(R.x)}" cy="${sy(R.y)}" r="${rr}" fill="rgba(255,214,10,.08)" stroke="#ffd60a" stroke-width="${2 * mapView.w / MAPS}" stroke-dasharray="${8 * mapView.w / MAPS} ${5 * mapView.w / MAPS}" pointer-events="none"/><circle cx="${sx(R.x)}" cy="${sy(R.y)}" r="${3 * mapView.w / MAPS}" fill="#ffd60a" pointer-events="none"/>`; }
     if (mpts.length) {
       mpts.forEach(q => (g += `<circle cx="${sx(q.x)}" cy="${sy(q.y)}" r="${4 * Math.max(0.5, Math.sqrt(mapView.w / MAPS))}" fill="none" stroke="#fff" stroke-width="2"/><circle cx="${sx(q.x)}" cy="${sy(q.y)}" r="1.5" fill="#fff"/>`));
       if (mpts.length === 2) { const a = mpts[0], b = mpts[1]; g += `<line x1="${sx(a.x)}" y1="${sy(a.y)}" x2="${sx(b.x)}" y2="${sy(b.y)}" stroke="#fff" stroke-width="${1.5 * mapView.w / MAPS}" stroke-dasharray="${6 * mapView.w / MAPS} ${4 * mapView.w / MAPS}"/>`; }
@@ -176,7 +178,7 @@
     const legend = Object.keys(RES_COLOR).filter(k => k !== 'Desc_GeothermalEnergy_C').map(k => `<label><input type="checkbox" data-res="${k}" ${mapRes.has(k) ? 'checked' : ''}><span class="dot" style="background:${RES_COLOR[k]}"></span>${esc(nm(k))}</label>`).join('');
     return `<p class="note">${moveMod ? `<b>"${esc(moveMod)}" modülünü taşımak için bir hücreye tıklayın.</b>` : 'Modül kartında "Haritada taşı"ya basıp hücreye tıklayın.'} Nokta büyüklüğü saflık. Izgara 1,024 km; biyom adı yaklaşık.</p>
     <div class="legend"><label><input type="checkbox" data-mapimg ${mapImg ? 'checked' : ''}>Oyun haritası (biyomlar)</label>${legend}</div>
-    <div class="legend">${COLLS.map(([k, t, col]) => { const n = W.collectibles.filter(c => c.type === k).length; return `<label><input type="checkbox" data-coll="${k}" ${collOn.has(k) ? 'checked' : ''} ${n ? '' : 'disabled'}><span class="dot" style="background:${col};border-radius:2px;transform:rotate(45deg)"></span>${esc(t)} (${n ? n : 'veri yok'})</label>`; }).join('')}</div><div class="mapbar"><button type="button" data-zoom="in" aria-label="Yakınlaştır">＋</button><button type="button" data-zoom="out" aria-label="Uzaklaştır">－</button><button type="button" data-zoom="reset">Sıfırla</button> <button type="button" data-measure class="${measuring ? 'on' : ''}" aria-pressed="${measuring}">📏 Mesafe ölç${measuring ? ' (açık)' : ''}</button> <input id="mapQ" type="search" value="${esc(mapQ)}" placeholder="Ara: iron pure, X3Y1, dune desert, somersloop" aria-label="Haritada ara" style="width:22em">${sr.active ? ` <b>${sr.nodes.length + sr.coll.length}</b> sonuç <button type="button" data-mapfit>Sonuçlara git</button>` : ''}<span class="muted"> Tekerlek: yakınlaştır · sürükle: kaydır · tıkla: bilgi</span></div>${measureInfo()}
+    <div class="legend">${COLLS.map(([k, t, col]) => { const n = W.collectibles.filter(c => c.type === k).length; return `<label><input type="checkbox" data-coll="${k}" ${collOn.has(k) ? 'checked' : ''} ${n ? '' : 'disabled'}><span class="dot" style="background:${col};border-radius:2px;transform:rotate(45deg)"></span>${esc(t)} (${n ? n : 'veri yok'})</label>`; }).join('')}</div><div class="mapbar"><button type="button" data-zoom="in" aria-label="Yakınlaştır">＋</button><button type="button" data-zoom="out" aria-label="Uzaklaştır">－</button><button type="button" data-zoom="reset">Sıfırla</button> <button type="button" data-region class="${picking ? 'on' : ''}" aria-pressed="${picking}">📍 Bölge seç${picking ? ' (haritaya tıkla)' : ''}</button>${state.region ? ` <label>Yarıçap <input id="regKm" type="number" min="0.2" max="12" step="0.1" value="${+state.region.km.toFixed(1)}" style="width:4.5em"> km</label> <button type="button" data-region-clear>Bölgeyi kaldır</button>` : ''} <button type="button" data-measure class="${measuring ? 'on' : ''}" aria-pressed="${measuring}">📏 Mesafe ölç${measuring ? ' (açık)' : ''}</button> <input id="mapQ" type="search" value="${esc(mapQ)}" placeholder="Ara: iron pure, X3Y1, dune desert, somersloop" aria-label="Haritada ara" style="width:22em">${sr.active ? ` <b>${sr.nodes.length + sr.coll.length}</b> sonuç <button type="button" data-mapfit>Sonuçlara git</button>` : ''}<span class="muted"> Tekerlek: yakınlaştır · sürükle: kaydır · tıkla: bilgi</span></div>${measureInfo()}
     <svg class="map" viewBox="${mapView.x} ${mapView.y} ${mapView.w} ${mapView.h}" role="img" aria-label="Harita: kaynak düğümleri ve modül yerleri">${g}${cellsTop}</svg><p class="note">Arka plan: satisfactory.wiki.gg "Biome Map" (wiki içeriği CC BY-SA 4.0; oyun sanatı Coffee Stain Studios). Hizalama ızgara çizgilerinden ölçüldü, kaynak noktaları kıyı çizgisiyle gözle tutarlı; metre düzeyinde hassas değil.</p>${nodeInfo()}`;
   }
   function vLinks() {
@@ -250,9 +252,9 @@
       <h3>Hazır senaryolar (mevcut plana göre)</h3><table><thead><tr><th>Senaryo</th><th class="n">Yapı</th><th class="n">MW</th></tr></thead><tbody>${scRows}</tbody></table>`;
   }
   function vScarcity() {
-    const on = state.objective === 'scarce', tbl = W.scarcity().map(o => { const ov = state.weights[o.res], w = ov != null ? ov : o.weight;
-      return `<tr><td>${esc((D.items[o.res] || { n: o.res }).n)}</td><td class="n">${o.count}</td><td class="n">${o.pure}/${o.normal}/${o.impure}</td><td class="n">${o.cap.toFixed(0)}</td><td class="n">${f1(o.mapWeight)}</td><td class="n"><input type="number" step="0.01" min="0" data-w="${o.res}" value="${+(+w).toFixed(2)}" style="width:5em" aria-label="${esc((D.items[o.res] || { n: o.res }).n)} ağırlığı"></td></tr>`; }).join('');
-    return `<h3>Kaynak kıtlığı ve ağırlıkları</h3><p class="note">Ağırlık = demir kapasitesi ÷ kaynak kapasitesi (haritadaki tüm düğümler, Mk.3 %250). Büyük sayı = nadir. Su bol sayılır (0,05). ${on ? 'Amaç "en az kıt kaynak": plan bu ağırlıklarla seçilir.' : 'Şu an amaç eşit ağırlık; ağırlıklar yalnızca "en az kıt kaynak" amacında kullanılır.'} Bu, haritadaki üst sınırdır, kurduğun kapasite değil; sayılar oyunda ölçülmedi (<i>calculated</i>).</p>
+    const on = state.objective === 'scarce', reg = state.region, tbl = W.scarcity(reg).map(o => { const ov = state.weights[o.res], w = ov != null ? ov : o.weight;
+      return `<tr><td>${esc((D.items[o.res] || { n: o.res }).n)}</td><td class="n">${o.count}${o.missing ? ' (yok)' : ''}</td><td class="n">${o.pure}/${o.normal}/${o.impure}</td><td class="n">${o.cap.toFixed(0)}</td><td class="n">${f1(o.mapWeight)}</td><td class="n"><input type="number" step="0.01" min="0" data-w="${o.res}" value="${+(+w).toFixed(2)}" style="width:5em" aria-label="${esc((D.items[o.res] || { n: o.res }).n)} ağırlığı"></td></tr>`; }).join('');
+    return `<h3>Kaynak kıtlığı ve ağırlıkları</h3><p class="note">${reg ? `<b>Bölge modu açık:</b> yalnız merkezi x ${f1(reg.x / 100)}, y ${f1(reg.y / 100)} m olan ${f1(reg.km)} km yarıçaplı daire sayılır (Harita sekmesinden değiştir). Bölgede olmayan kaynağın ağırlığı 1000. ` : ''}Ağırlık = demir kapasitesi ÷ kaynak kapasitesi (${reg ? 'bölgedeki' : 'haritadaki tüm'} düğümler, Mk.3 %250). Büyük sayı = nadir. Su bol sayılır (0,05). ${on ? 'Amaç "en az kıt kaynak": plan bu ağırlıklarla seçilir.' : 'Şu an amaç eşit ağırlık; ağırlıklar yalnızca "en az kıt kaynak" amacında kullanılır.'} Bu, haritadaki üst sınırdır, kurduğun kapasite değil; sayılar oyunda ölçülmedi (<i>calculated</i>).</p>
       <table><thead><tr><th>Kaynak</th><th class="n">Düğüm</th><th class="n">Saf/Normal/Kirli</th><th class="n">Kapasite /dk</th><th class="n">Haritadan</th><th class="n">Kullanılan</th></tr></thead><tbody>${tbl}</tbody></table>
       <p><button type="button" id="wReset"${Object.keys(state.weights).length ? '' : ' disabled'}>Ağırlıkları haritaya döndür</button></p>`;
   }
@@ -297,16 +299,20 @@
     else if (t.id === 'bOrder') { state.budget.order = t.value.split(',').map(x => x.trim()).filter(Boolean); persist(); view(); }
     else if (t.dataset.coll) { t.checked ? collOn.add(t.dataset.coll) : collOn.delete(t.dataset.coll); view(); }
     else if (t.dataset.mapimg !== undefined) { mapImg = t.checked; view(); }
-    else if (t.dataset.w) { const o = W.scarcity().find(x => x.res === t.dataset.w), v = Math.max(0, num(t.value)); if (Math.abs(v - o.weight) < 1e-9) delete state.weights[t.dataset.w]; else state.weights[t.dataset.w] = v; recalc(); }
+    else if (t.id === 'regKm') { state.region.km = Math.min(12, Math.max(0.2, num(t.value) || 2)); recalc(); }
+    else if (t.dataset.w) { const o = W.scarcity(state.region).find(x => x.res === t.dataset.w), v = Math.max(0, num(t.value)); if (Math.abs(v - o.weight) < 1e-9) delete state.weights[t.dataset.w]; else state.weights[t.dataset.w] = v; recalc(); }
     else if (t.dataset.res) { t.checked ? mapRes.add(t.dataset.res) : mapRes.delete(t.dataset.res); view(); }
   });
   $('view').addEventListener('click', e => {
     if (dragged) { dragged = false; return; }
+    const rsvg = e.target.closest('svg.map'); if (picking && rsvg && !moveMod) { const q = pickPoint(rsvg, e); state.region = { x: q.x, y: q.y, km: state.region ? state.region.km : 2 }; picking = false; recalc(); return; }
+    if (e.target.closest('[data-region]')) { picking = !picking; if (picking) { measuring = false; mpts = []; } view(); return; }
+    if (e.target.closest('[data-region-clear]')) { state.region = null; recalc(); return; }
     const msvg = e.target.closest('svg.map'); if (measuring && msvg && !moveMod) { if (mpts.length >= 2) mpts = []; mpts.push(pickPoint(msvg, e)); view(); return; }
     const nd = e.target.closest('[data-n]'); if (nd) { selNode = +nd.dataset.n; selColl = -1; view(); return; }
     const cd = e.target.closest('[data-c]'); if (cd) { selColl = +cd.dataset.c; selNode = -1; view(); return; }
     if (e.target.id === 'wReset') { state.weights = {}; recalc(); return; }
-    const ms = e.target.closest('[data-measure]'); if (ms) { measuring = !measuring; if (!measuring) mpts = []; view(); return; }
+    const ms = e.target.closest('[data-measure]'); if (ms) { measuring = !measuring; if (measuring) picking = false; if (!measuring) mpts = []; view(); return; }
     if (e.target.closest('[data-measure-clear]')) { mpts = []; view(); return; }
     const fit = e.target.closest('[data-mapfit]'); if (fit) { fitResults(); return; }
     const z = e.target.closest('[data-zoom]'); if (z) { z.dataset.zoom === 'reset' ? (mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, view()) : zoomMap(z.dataset.zoom === 'in' ? 0.7 : 1.4); return; }

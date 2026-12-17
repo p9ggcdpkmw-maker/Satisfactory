@@ -43,3 +43,14 @@ test('kıtlık tablosu: demir 1, su 0,05; petrol ve uranyum demirden nadir; ağ�
   for (const o of Object.values(t)) assert.ok(Math.abs(o.mapWeight - t.Desc_OreIron_C.cap / o.cap) < 1e-9);
   assert.equal(Object.values(t).reduce((s, o) => s + o.count, 0), W.nodes.filter(n => n.type !== 'geyser').length);
 });
+
+test('bölge kıtlığı: yalnız daire içindeki düğümler sayılır; bölgede olmayan kaynak missing ve çok ağır; bölge büyüdükçe düğümler artar', () => {
+  const W = require('../shared/core/world.js'), c = W.centerOf(3, 3);
+  const at = km => Object.fromEntries(W.scarcity({ x: c.x, y: c.y, km }).map(o => [o.res, o]));
+  const a = at(1), b = at(3);
+  assert.ok(Object.values(a).reduce((s, o) => s + o.count, 0) < Object.values(b).reduce((s, o) => s + o.count, 0));
+  assert.ok(Object.values(a).some(o => o.missing && o.weight === 1000 && o.count === 0));
+  assert.equal(b.Desc_OreIron_C.weight, 1);
+  const none = W.scarcity({ x: c.x, y: c.y, km: 0.001 }); assert.ok(none.every(o => o.count === 0)); assert.ok(isFinite(none[0].weight));
+  assert.equal(W.scarcity().length, W.scarcity({ x: c.x, y: c.y, km: 99 }).length);
+});

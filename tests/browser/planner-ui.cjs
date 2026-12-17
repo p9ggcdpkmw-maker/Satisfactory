@@ -77,6 +77,14 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   const inp = pg.locator('input[data-w=Desc_LiquidOil_C]'); const w0 = await inp.inputValue(); await inp.fill('0.1'); await inp.dispatchEvent('change'); await pg.waitForTimeout(400);
   ok(await pg.locator('input[data-w=Desc_LiquidOil_C]').inputValue() === '0.1' && !(await pg.locator('#wReset').isDisabled()), 'kaynak: elle ağırlık saklanır');
   await pg.click('#wReset'); await pg.waitForTimeout(300); ok(await pg.locator('input[data-w=Desc_LiquidOil_C]').inputValue() === w0, 'kaynak: ağırlıklar haritaya döner');
+  // bölge modu: haritada merkez seç, daire çizilir, kıtlık tablosu bölgeye göre değişir, kaldırınca döner
+  await pg.click('[data-tab=harita]'); await pg.click('[data-region]'); await pg.locator('svg.map').click({ position: { x: 300, y: 300 } }); await pg.waitForTimeout(400);
+  ok((await pg.locator('svg.map circle[stroke="#ffd60a"]').count()) >= 1 && (await pg.locator('#regKm').count()) === 1, 'bölge: daire çizildi, yarıçap kutusu var');
+  await pg.locator('#regKm').fill('0.5'); await pg.locator('#regKm').dispatchEvent('change'); await pg.waitForTimeout(400);
+  await pg.click('[data-tab=kaynak]'); const rt = await pg.locator('#view').innerText();
+  ok(rt.includes('Bölge modu açık') && rt.includes('(yok)'), 'bölge: tablo bölgeye göre, olmayan kaynak (yok)');
+  await pg.click('[data-tab=harita]'); await pg.click('[data-region-clear]'); await pg.waitForTimeout(300); await pg.click('[data-tab=kaynak]');
+  ok(!(await pg.locator('#view').innerText()).includes('Bölge modu açık'), 'bölge: kaldırılınca global ağırlıklar');
   // 4 oyun sonu ürünü varsayılanı (eskiden iterlimit): çözülür
   await pg.evaluate(() => { const D = SFData, id = n => Object.entries(D.items).find(([, v]) => v.n === n)[0]; window.__p4 = SFCore.planner.plan({ targets: ['Ballistic Warp Drive', 'AI Expansion Server', 'Biochemical Sculptor', 'Nuclear Pasta'].map(n => ({ item: id(n), rate: 2 })), explain: false }).ok; }); ok(await pg.evaluate(() => window.__p4), 'tarayıcıda 4 oyun sonu ürünü çözülür');
   // mobil
