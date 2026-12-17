@@ -25,3 +25,8 @@ Lisans notu: türev sayılar (oranlar, güç) olgu verisidir; rockfactory MIT te
 
 ## Ek: toplanabilir konumları
 `shared/data/collectibles.js`: satisfactorytools.com harita verisi (`api.new.satisfactorytools.com/data/world/collectibles-*.json`, oyun 1.2.5.0). Sayılar beklenenle birebir (106/298/596/389/257/118). Aynı kaynağın `nodes-*.json` dosyası mevcut `nodes.js` ile 608/608 konum ve saflıkta eşleşti. Oyun içinde ölçülmedi; lisans koşulu incelenmedi.
+
+## Ek: Türkçe adlar ve kayıt ayrıştırıcı (17 Aralık)
+- `shared/data/names-tr.js`: oyunun Docs `en-US.json` + `tr.json` dosyalarındaki `mDisplayName` (1.2.5.3), `tools/data/build-names-tr-docs.cjs`. Durum `calculated`. Ham dosyalar repoya girmez (`veri-ham/`).
+- `assets/vendor/sf-save-parser.js`: `@etothepii/satisfactory-file-parser` 4.1.2 (MIT, `sf-save-parser.LICENSE.md`), tarayıcı için paketlendi (`tools/save/build-parser-bundle.sh`). Kayıt dosyası tarayıcıdan çıkmaz; kişisel alanlar okunmaz.
+- `shared/data/collectibles.js`: her kayda satisfactorytools nesne adı eklendi (kayıttaki toplananlarla eşleme için).

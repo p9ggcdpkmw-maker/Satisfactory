@@ -23,7 +23,7 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 - Her sayının yanında kaynak ve doğrulama durumu gösterilir. Kesin "%100 birebir" iddiası yazılmaz.
 
 ## Durum (16 Aralık 2026)
-Aşama 0-7 çekirdek tamam: veri (`shared/data`), LP planlayıcı (`shared/core`), harita/biyom, modüller, taşıma, yol haritası, özgürlük katmanı, yeni "Planlayıcı" sekmesi. Kalan/yapılmayan: Depot, Uzay Asansörü takibi, denetim, senaryolar, tarayıcıda .sav ayrıştırma, koleksiyon takibi, Somersloop/Power Shard. Ayrıntı: `HANDOFF.md`.
+Aşama 0-7 çekirdek tamam: veri (`shared/data`), LP planlayıcı (`shared/core`), harita/biyom, modüller, taşıma, yol haritası, özgürlük katmanı, yeni "Planlayıcı" sekmesi. 17 Aralık turu: tarayıcıda .sav okuma (Web Worker), açık alt tarif ve öneri, Depot modu, tam sayı makine + Sink, Uzay Asansörü hedefi, oyun Türkçe adları eklendi. Açık kalanlar: bağlantı grafiği denetimi, gerçek ikonlar, oyun ölçümleri. Ayrıntı: `HANDOFF.md` ("DEVAM turu sonucu").
 
 ## Bilinen hatalar (KB-01 ve KB-03 düzeltildi; ayrıntı docs/faz0/BILINEN-HATALAR.md)
 - Oto-Pilot Limestone dünya limiti 69.900, doğrusu 69.300 (wiki; formül: düğüm çarpanları toplamı × 600).
