@@ -31,7 +31,9 @@
     return Object.values(by).map(s => ({ ...s, x: s.x / s.count, y: s.y / s.count, biomes: biomesOf(s.cell.gx, s.cell.gy), capacityPerMin: s.mult * rate * (opts.clock || 1) })).sort((a, b) => b.capacityPerMin - a.capacityPerMin);
   }
   const worldMax = (res, clock) => nodes.filter(n => n.res === res && n.type === 'node').reduce((s, n) => s + MULT[n.purity], 0) * D.machines.Build_MinerMk3_C.ex.perMin * (clock || 2.5);
-  const api = { CELL_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  // Arka plan görseli (wiki.gg Biome Map, 5000 px): ızgara çizgilerinden ölçüldü. X0 sol kenarı px 95; Y0 güney kenarı py 4550; hücre 684,3 px = 1,024 km.
+  const MAPIMG = { src: '../assets/harita-biyom.jpg', size: 5000, leftPx: 95, southPx: 4550, cellPx: 684.3 };
+  const api = { MAPIMG, CELL_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

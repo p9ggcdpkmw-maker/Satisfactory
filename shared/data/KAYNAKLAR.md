@@ -19,3 +19,6 @@ Lisans notu: türev sayılar (oranlar, güç) olgu verisidir; rockfactory MIT te
 
 ## Ek: ikinci bağımsız kaynak (wiki)
 `node tools/gamedata/compare-wiki.cjs --list`: 291 makine tarifinin 279'u `tools/audit/wiki.json` (wiki.gg tarif tablosu önbelleği) ile dakikadaki girdi/çıktı oranı ve makine bakımından **aynı, 0 fark**; kalan 12 FICSMAS etkinlik tarifi wikide yok. Bu iki bağımsız karşılaştırma (Docs raporu + wiki) yan yana, tarif verisinin güvenilirliğini yüksek yapar ama oyun içi ölçüm değildir, bu yüzden durum `estimated` kalır.
+
+## Ek: harita arka plan görseli
+`assets/harita-biyom.jpg`: satisfactory.wiki.gg `Biome_Map.jpg` (5000 px) 2000 px'e küçültüldü. Wiki içeriği CC BY-SA 4.0; oyun sanatı Coffee Stain Studios'a ait (hayran içeriği). Hizalama: ızgara çizgileri ölçüldü (X0 sol kenar px 95, Y0 güney kenarı px 4550, hücre 684,3 px = 1,024 km), `world.js` `MAPIMG`. Düğümler kıyılarla gözle tutarlı; kuzey denizinde bazı düğümler denizde görünüyor (veri/görsel farkı, açıklanmadı). Durum: `estimated`.
