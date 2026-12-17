@@ -82,3 +82,6 @@ Not: klonlar yoksa `add_repo` ile caveman ve ponytail repolarını oturuma ekle,
 
 ## Tarif araştırması (faz2)
 `node tools/analysis/recipe-study.cjs` → `docs/faz2/TARIF-ARASTIRMASI.md`. Kıt-kaynak ağırlıklı (demir=1) maliyet; veri tahmini, oyunda ölçülmedi. Karar bekleyen: planlayıcı varsayılanı kıtlık ağırlıklı ham madde olsun mu (eşit ağırlık seçenek kalır).
+
+## satisfactorytools.com verisi
+Ham dosyalar `veri-ham/satisfactorytools/` (gitignore). Karşılaştırma: `docs/faz2/SITE-KARSILASTIRMA.md` (272/276 tarif birebir; 4 tarifte alt bayrağı farkı; 15 FICSMAS yalnız bizde). Kullanıcı oyun dosyası verince hızlı karşılaştır: 4 alt bayrağı, Space Elevator aşamaları, Depot.
