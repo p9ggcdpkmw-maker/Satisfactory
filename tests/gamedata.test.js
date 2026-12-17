@@ -77,3 +77,11 @@ test('wiki.gg tarif önbelleğiyle: 279 fabrika tarifi oran ve makine olarak ayn
   const r = JSON.parse(out);
   assert.equal(r.farkli, 0); assert.equal(r.wikiIleTamEsleme, 279); assert.equal(r.wikideBulunamayan, 12);
 });
+test('Somersloop yuvaları oyunda doğrulanan değerler (Smelter 1: Docs 0 diyor ama oyunda 1)', () => {
+  const s = id => D.machines[id].sloops;
+  const want = { Constructor: 1, Smelter: 1, Foundry: 2, Assembler: 2, Refinery: 2, Converter: 2, Manufacturer: 4, Blender: 4, 'Particle Accelerator': 4, 'Quantum Encoder': 4, Packager: 0 };
+  for (const [n, v] of Object.entries(want)) {
+    const m = Object.values(D.machines).find(x => x.n === n);
+    assert.equal(m.sloops, v, n);
+  }
+});

@@ -5,5 +5,5 @@ test('ad etiketi: en / tr / both, çeviri yoksa İngilizce kalır', () => {
   assert.equal(N.label('Iron Ingot', 'both'), 'Iron Ingot (Demir Külçesi)');
   assert.equal(N.label('Yok Böyle Eşya', 'both'), 'Yok Böyle Eşya');
   assert.equal(N.label('Constructor', 'both'), 'Constructor (Üretici)');
-  assert.equal(N.meta.status, 'manual');
+  assert.equal(N.meta.status, 'calculated');
 });
