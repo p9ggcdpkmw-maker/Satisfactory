@@ -157,3 +157,9 @@ Plan satırında: kilitli değilse "öneri" + topluluk tier rozeti (`shared/data
 ## Tasarım denetimi (impeccable/ui-ux-pro-max/taste/diagram-design kılavuzlarına göre)
 Eklentiler HOOK'larıyla KURULMADI (impeccable ve understand-anything oturum/araç sonrası komut + otomatik güncelleme hook'u çalıştırıyor); yalnız SKILL.md metinleri kılavuz olarak okundu. Ölçülen: yatay taşma yok, h1/main/lang var, etiketsiz girdi yok, odak halkası var (`planner.css`). Düzeltildi: `+ Hedef ekle` kontrastı (3.5:1 → koyu metin/turuncu), `summary` ve onay kutusu hedef boyutu >=24px, `prefers-reduced-motion`.
 Yapıldı: sütun başlıkları (Hammadde/Aşama n/Hedef), kutu seçince yalnız onun okları vurgulu (diğerleri sönük), etiket yalnız kalın oklarda veya üzerine gelince, uzun adlar kısaltılıp tooltip. Açık: 25+ düğümlü şemayı iki şemaya bölme (örn. hammadde→ara, ara→hedef).
+
+## Şema: serbest sürükleme + saat dağılımı
+- Kutular sürüklenip bırakılır (`flowPos`, `localStorage sf-flowpos`, "Düzeni sıfırla"); sürükleme seçimi tetiklemez. Boşluğu sürükle = kaydır, tekerlek = yakınlaştır.
+- Kutuda saat dağılımı yazar: `6×%100 + 1×%4,4` (tam makineler %100, son makine kesirli). Bu planlayıcının varsayılan davranışı; hepsi eşit saatte olsun diye "Dengeli saat hızı" seçeneği var.
+- Hedef kutusunda EN adı (örn. "Turbo Motor") EN+TR modunda da bulunur (önceki "Eşya bulunamadı" hatası düzeltildi).
+- Doğruluk: matematik dengesi testli (girdi = çıktı), ama tarif/güç verisi `estimated`; oyunda ölçülmedi.

@@ -2,13 +2,16 @@
 // Okun hızı, bir eşyayı üreten düğümlerin payı ile tüketen düğümlerin ihtiyacı çarpılarak bölüştürülür (hesap, ölçüm değil).
 (function (g) {
   const EPS = 1e-6;
+  // adet dağılımı: tam makineler ve son (kesirli) makinenin saati
+  const pc = v => Math.round(v * 1000) / 10 + '';
+  const clockTxt = r => { const st = r.stack, c = r.clock || 1; return st.frac > EPS ? (st.full ? st.full + '×%' + pc(c) + ' + ' : '') + '1×%' + pc(st.frac * c) : st.full + '×%' + pc(c); };
   function build(plan, targets) {
     const nodes = [], byId = {}, add = n => (byId[n.id] || (nodes.push(n), byId[n.id] = n), byId[n.id]);
     const prod = {}, cons = {}, P = (i, n, r) => r > EPS && (prod[i] = prod[i] || []).push({ n, rate: r }), C = (i, n, r) => r > EPS && (cons[i] = cons[i] || []).push({ n, rate: r });
     plan.raw.forEach(o => { const n = add({ id: 'raw:' + o.item, kind: 'raw', title: o.name, sub: o.extractorName + ' ×' + o.stack.machines, rate: o.rate }); P(o.item, n, o.rate); });
     (plan.fromStock || []).forEach(o => { const n = add({ id: 'stock:' + o.item, kind: 'stock', title: o.name, sub: 'eldeki stok', rate: o.rate }); P(o.item, n, o.rate); });
     plan.rows.forEach(r => {
-      const n = add({ id: 'r:' + r.id, kind: 'rec', title: r.outputs[0].name, sub: r.machineName + ' ×' + r.stack.machines + ' · %' + Math.round(r.clock * 100), recipe: r.name, alt: r.alt, powerMW: r.powerMW });
+      const n = add({ id: 'r:' + r.id, kind: 'rec', title: r.outputs[0].name, sub: r.machineName + ' ×' + r.stack.machines, clockTxt: clockTxt(r), recipe: r.name, alt: r.alt, powerMW: r.powerMW });
       r.outputs.forEach(o => P(o.item, n, o.rate)); r.inputs.forEach(o => C(o.item, n, o.rate));
     });
     (targets || []).forEach(t => C(t.item, add({ id: 'out:' + t.item, kind: 'out', title: (plan.rows.flatMap(r => r.outputs).find(o => o.item === t.item) || { name: t.item }).name, sub: 'hedef ' + t.rate + '/dk' }), t.rate));

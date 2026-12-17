@@ -110,6 +110,11 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   { const n0 = pg.locator('svg[aria-label="Üretim akış şeması"] g.fn').nth(5); await n0.dispatchEvent('click'); await pg.waitForTimeout(100);
     ok((await pg.locator('#fg.hasSel').count()) === 1 && (await pg.locator('#fg .fe.hl').count()) > 0, 'şema: kutu seçince oklar vurgulanır'); await n0.dispatchEvent('click'); ok((await pg.locator('#fg.hasSel').count()) === 0, 'şema: ikinci tık seçimi kaldırır');
     ok((await pg.locator('svg[aria-label="Üretim akış şeması"] text', { hasText: 'HAMMADDE' }).count()) === 1, 'şema: sütun başlıkları'); }
+  await pg.click('[data-flowfit]'); await pg.waitForTimeout(100);
+  { const nd = pg.locator('svg[aria-label="Üretim akış şeması"] g.fn').nth(3), bb = await nd.boundingBox(), x0 = await nd.locator('rect').getAttribute('x'); await pg.mouse.move(bb.x + 10, bb.y + 5); await pg.mouse.down(); await pg.mouse.move(bb.x + 60, bb.y + 50, { steps: 4 }); await pg.mouse.up(); await pg.waitForTimeout(150);
+    ok((await pg.locator('svg[aria-label="Üretim akış şeması"] g.fn').nth(3).locator('rect').getAttribute('x')) !== x0, 'şema: kutu sürüklenip bırakılır'); ok((await pg.locator('#fg.hasSel').count()) === 0, 'şema: sürükleme seçimi tetiklemez');
+    ok((await pg.locator('svg[aria-label="Üretim akış şeması"] text', { hasText: '×%100' }).count()) > 0, 'şema: saat dağılımı (tam makine × %100 + kesirli) yazılır'); }
+  await pg.fill('#qItem', 'Turbo Motor'); await pg.fill('#qRate', '17'); await pg.click('#btnAdd'); await pg.waitForTimeout(400); ok(!(await pg.locator('#warn').innerText()).includes('bulunamadı'), 'hedef: EN adı yazınca EN+TR modunda da bulunur');
   // FICSIT kabuğu: 15 sekme, plansız açılan sekmeler, toplandı işareti, dürüst kayıt kutusu
   await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button');
   ok((await pg.locator('#tabs button').count()) === 15, 'kabuk: 15 gezinme öğesi');
