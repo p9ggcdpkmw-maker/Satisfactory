@@ -108,6 +108,10 @@ Kullanıcı kararı: adım 4 veri gelince yapılacak. Eksik veri uydurulmaz.
 4. Makine ayak izi (modül alanı) ve arazi/yükseklik engeli.
 5. 4 tarifte "alternatif" bayrağı farkı: Alternate_Coal_1, Alternate_Coal_2, Alternate_EnrichedCoal, Alternate_PolyesterFabric (sitede alt değil, bizde alt).
 6. Açık şematikler / alt tarifler (`.sav`), toplanan eşyalar, mevcut fabrika bağlantıları.
+7. **Gerçek oyun ikonları** (harita, akış şeması, tarif listesi): oyundan çıkarılmış PNG'ler (FModel vb.) kullanıcı sağlar → `assets/ikon/`, sonra `shared/data/map-icons.js` `REAL` tablosuna anahtar→yol. Şu an kendi vektör şekillerimiz var. satisfactorytools ikon API'si "yalnız resmi uygulama" (403) → kullanılmaz; wiki.gg otomatik erişime kapalı.
+8. Gerçek `.sav` + `@etothepii/satisfactory-file-parser` (tarayıcı içi, Web Worker, salt okunur): Dünya/Save durum şeridi, Üretim Akışı, Fabrika Yerleşimi, toplananların otomatik dolması. Parser 1.2 save'ini okuyor mu henüz DENENMEDİ.
+9. Akış şeması: makine/eşya ikonları, modül (bölüm) kutuları, etiket çakışması iyileştirmesi.
+10. Açılış sayfası: kök `index.html` hâlâ Akıllı Oto-Pilot ile açılıyor; Yeni Planlayıcı 3. sekme. Varsayılanı değiştirmek kullanıcı onayı ister. Eski motorlar yalnız "yüzde yüz doğru" onayından sonra silinir.
 
 **Adım 4 (kod):** çok hücreli dağıtım (tek bölge yetmezse), modül birleştirme/ayırma kararı (hammadde yanında mı, son hatta mı), fazla üretim → depo → Sink akışı, gerçek taşıma bedeliyle yer seçimi.
 
