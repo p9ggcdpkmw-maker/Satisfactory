@@ -133,3 +133,7 @@ Plan satırında: kilitli değilse "öneri" + topluluk tier rozeti (`shared/data
 ## Üretim akış şeması (Planlayıcı sekmesi)
 - `shared/core/diagram.js` (`SFCore.diagram.build`): plandan düğüm (kaynak, makine grubu, hedef, fazla) + ok (eşya, /dk). Ok hızı = üreticinin payı × tüketici ihtiyacı (hesap). Döngü (yan ürün geri dönüşü) kenarları `back` = kesikli. Test: `tests/core-diagram.test.js`.
 - `planner/app.js` `flowSvg()`: planın üstünde `<details open>`; kutu = makine adı ×adet · saat, ok = eşya ve /dk. Ok bağlantı noktaları kutu kenarında dağıtılır; tekerlek=yakınlaştır, sürükle=kaydır, çift tık=sıfırla. Yoğun planda bazı etiketler hâlâ üst üste binebilir.
+
+## Harita simgeleri
+- `shared/data/map-icons.js` (`SFIcons.glyph`): her kaynak/toplanabilir için ayrı şekil (kendi çizdiğimiz vektörler; oyunun resmi ikonu DEĞİL). Gerçek oyun ikonu eklenirse `REAL` tablosuna anahtar→dosya yolu yazılır, o anahtar için resim kullanılır. satisfactorytools ikon API'si "yalnız resmi uygulama" dediği için oradan ikon ÇEKİLMEDİ.
+- Gerçek ikon için gereken: oyundan çıkarılmış PNG'ler (kullanıcı sağlar), `assets/ikon/` altına.
