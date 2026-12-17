@@ -153,3 +153,7 @@ Plan satırında: kilitli değilse "öneri" + topluluk tier rozeti (`shared/data
 - Kaynak: `shared/data/names-tr.js`, `node tools/data/build-names-tr.cjs` ile eski Oto-Pilot sözlüğünden (110 ad) üretilir. **Durum: manual, oyunla doğrulanmadı** (örn. "Wire = Bakır Tel" resmî olmayabilir). Çevirisi olmayan ad İngilizce kalır (~90 eşya, 18 makine).
 - Düzeltme/ekleme: `tools/data/names-tr-fix.json` ({"English ad": "Türkçe ad"}) yazıp üretici betiği çalıştır. Oyundaki resmî Türkçe adlar gelince bu dosyayla ezilir.
 - Eksik: tarif adları, modül adları, harita/tarif ansiklopedisi bazı metinler.
+
+## Tasarım denetimi (impeccable/ui-ux-pro-max/taste/diagram-design kılavuzlarına göre)
+Eklentiler HOOK'larıyla KURULMADI (impeccable ve understand-anything oturum/araç sonrası komut + otomatik güncelleme hook'u çalıştırıyor); yalnız SKILL.md metinleri kılavuz olarak okundu. Ölçülen: yatay taşma yok, h1/main/lang var, etiketsiz girdi yok, odak halkası var (`planner.css`). Düzeltildi: `+ Hedef ekle` kontrastı (3.5:1 → koyu metin/turuncu), `summary` ve onay kutusu hedef boyutu >=24px, `prefers-reduced-motion`.
+Açık (diagram-design ilkeleri): şema 9 düğümden çok (25+) → tek şemada "iki şema" eşiği aşılıyor; bağlantıların hepsi bilgi taşımıyor; turuncu vurgu 1-2 odak düğümle sınırlı olmalı (şimdi tüm oklar turuncu). Öneri: kaynak/ara/hedef gruplama, kutu seçince yalnız onun okları vurgulu, kalan oklar sönük.
