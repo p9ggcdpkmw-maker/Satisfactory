@@ -41,22 +41,52 @@
       ps.forEach(p => { const a = rowMod[p.id], b = rowMod[c.id]; if (a === b) return; const share = i.rate * p.outputs.find(o => o.item === i.item).rate / tot; const k = a + '>' + b + '>' + i.item; links[k] = links[k] || { from: a, to: b, item: i.item, name: i.name, rate: 0 }; links[k].rate += share; });
     }));
     const modules = Object.values(mods);
-    modules.forEach(m => {
-      m.site = m.raw.length ? W.sites(m.raw[0], { clock: 1 }).slice(0, 3) : [];
-      m.placement = m.site[0] ? { cell: m.site[0].label, biomes: m.site[0].biomes, x: m.site[0].x, y: m.site[0].y, why: `${FAM[m.raw[0]]}: en yüksek kapasiteli bölge (${m.site[0].count} düğüm, %100 Mk.3 ile ${Math.round(m.site[0].capacityPerMin)}/dk).` } : null;
-    });
-    // hub konumu: modüllerin ağırlıklı (akış) merkezi
-    const hub = mods.hub; const pts = modules.filter(m => m.placement && m !== hub);
-    if (hub) {
-      if (pts.length) { const w = pts.map(m => Math.max(1e-6, m.powerMW)); const sw = w.reduce((a, b) => a + b, 0); const x = pts.reduce((s, m, i) => s + m.placement.x * w[i], 0) / sw, y = pts.reduce((s, m, i) => s + m.placement.y * w[i], 0) / sw; const c = W.cellOf(x, y); hub.placement = { cell: c.label, biomes: W.biomesOf(c.gx, c.gy), x, y, why: 'Modüllerin güce göre ağırlıklı merkezi (taşıma mesafesini azaltır).' }; }
-      else hub.placement = { cell: 'X2Y0', biomes: ['Grass Fields'], ...W.centerOf(2, 0), why: 'Varsayılan başlangıç bölgesi.' };
-    }
+    optimize(modules, Object.values(links), opts.region);
     const lk = Object.values(links).map(l => {
       const a = mods[l.from], b = mods[l.to];
       const distanceM = a.placement && b.placement ? W.dist(a.placement, b.placement) : 0;
       return { ...l, distanceM, transport: L.recommend({ item: l.item, rate: l.rate, distanceM }) };
     });
-    return { modules, links: lk, modOf };
+    return { modules, links: lk, modOf, load: { kmPerMin: modules.loadKmPerMin, kmPerMinNaive: modules.loadKmPerMinNaive } };
+  }
+  // Yer seçimi: her hammadde modülü için aday bölgeler (kapasiteye göre ilk 8; bölge modu varsa yalnız dairedeki), montaj merkezi akış ağırlıklı merkez.
+  // Amaç: toplam taşıma yükü = Σ (akış /dk × yatay mesafe km) en az, kapasite yeten bölgeler tercih. Koordinat inişi: sırayla her modülün en iyi adayı.
+  // shortcut: arazi/yükseklik ve gerçek taşıma maliyeti (belt/boru/ray bedeli) yok, yalnız yatay mesafe; bu veri gelince maliyet işlevi değişir.
+  function optimize(modules, links, region) {
+    const by = Object.fromEntries(modules.map(m => [m.id, m])), hub = by.hub;
+    const need = m => (m.extractors || []).reduce((s, r) => s + r.rate, 0);
+    modules.forEach(m => {
+      m.cands = [];
+      if (!m.raw.length) return;
+      let cs = W.sites(m.raw[0], { clock: 2.5 }), outside = false;
+      if (region) { const inR = cs.filter(c => W.dist(c, region) <= region.km * 1000); if (inR.length) cs = inR; else outside = true; } // bölgede yoksa: bölge dışından, uyarıyla
+      m.cands = cs.slice(0, 8).map(c => ({ ...c, enough: c.capacityPerMin >= need(m), outside }));
+      m.site = m.cands.slice(0, 3);
+    });
+    const feas = m => { const f = m.cands.filter(c => c.enough); return f.length ? f : m.cands; };
+    const raws = modules.filter(m => m.cands.length), pos = {};
+    const wsum = (pts, ws) => { const sw = ws.reduce((a, b) => a + b, 0) || 1; return { x: pts.reduce((s, p, i) => s + p.x * ws[i], 0) / sw, y: pts.reduce((s, p, i) => s + p.y * ws[i], 0) / sw }; };
+    const hubPos = () => { const l = links.filter(k => (k.from === 'hub' || k.to === 'hub') && pos[k.from === 'hub' ? k.to : k.from]); if (!hub || !l.length) return null; let h = wsum(l.map(k => pos[k.from === 'hub' ? k.to : k.from]), l.map(k => k.rate)); // Weiszfeld: ağırlıklı geometrik medyan
+      for (let i = 0; i < 20; i++) { const ws = l.map(k => k.rate / Math.max(1, W.dist(h, pos[k.from === 'hub' ? k.to : k.from]))); h = wsum(l.map(k => pos[k.from === 'hub' ? k.to : k.from]), ws); } return h; };
+    const cost = () => { const h = hubPos(); if (h) pos.hub = h; return links.reduce((s, k) => (pos[k.from] && pos[k.to] ? s + k.rate * W.dist(pos[k.from], pos[k.to]) / 1000 : s), 0); };
+    // başlangıç = eski kural: kapasitesi en yüksek bölge
+    const naive = {}; raws.forEach(m => { naive[m.id] = feas(m)[0]; pos[m.id] = naive[m.id]; }); const costNaive = cost();
+    const pick = {}; raws.forEach(m => (pick[m.id] = naive[m.id]));
+    for (let round = 0; round < 8; round++) {
+      let changed = false;
+      raws.forEach(m => { let best = pick[m.id], bc = Infinity; feas(m).forEach(c => { pos[m.id] = c; const v = cost(); if (v < bc - 1e-9) { bc = v; best = c; } }); pos[m.id] = best; if (best !== pick[m.id]) { pick[m.id] = best; changed = true; } });
+      if (!changed) break;
+    }
+    const costBest = cost();
+    raws.forEach(m => { const c = pick[m.id], f = FAM[m.raw[0]], moved = c !== naive[m.id];
+      m.placement = { cell: c.label, biomes: c.biomes, x: c.x, y: c.y, why: `${f}: ${c.count} düğüm, %250 hızda ${Math.round(c.capacityPerMin)}/dk kapasite${c.enough ? ` (ihtiyaç ${Math.round(need(m))}/dk karşılanır)` : ` (UYARI: ihtiyaç ${Math.round(need(m))}/dk tek bölgeye sığmıyor; birden çok bölge gerekir)`}${moved ? '; kapasitesi en yüksek bölge yerine taşıma yükünü azaltan bölge seçildi.' : '; en yüksek kapasiteli bölge, taşıma için de uygun.'}${c.outside ? ' UYARI: seçili bölgede bu kaynak yok; bölge dışından, taşıma gerekir.' : region ? ' Seçili bölge içinde.' : ''}` };
+      m.shortfall = !c.enough; m.outsideRegion = !!c.outside; });
+    if (hub) { const h = pos.hub || (raws.length ? wsum(raws.map(m => pick[m.id]), raws.map(m => Math.max(1e-6, m.powerMW))) : null);
+      if (h) { const c = W.cellOf(h.x, h.y); hub.placement = { cell: c.label, biomes: W.biomesOf(c.gx, c.gy), x: h.x, y: h.y, why: 'Bağlı modüllere akışa göre ağırlıklı merkez (toplam taşıma yükünü en aza indirir).' }; }
+      else hub.placement = { cell: 'X2Y0', biomes: ['Grass Fields'], ...W.centerOf(2, 0), why: 'Varsayılan başlangıç bölgesi.' }; }
+    const total = Math.round(costBest * 10) / 10, naiveT = Math.round(costNaive * 10) / 10;
+    modules.forEach(m => { delete m.cands; });
+    modules.loadKmPerMin = total; modules.loadKmPerMinNaive = naiveT; // Σ akış(/dk) × mesafe(km)
   }
   // Kullanıcı yerleşimi değiştirince bağlantıları yeniden hesapla (özgürlük): placementOverride {modülId: hücre etiketi 'X2Y0'}
   function relocate(res, override) {
@@ -65,7 +95,7 @@
     res.links.forEach(l => { const a = mods[l.from], b = mods[l.to]; l.distanceM = a.placement && b.placement ? W.dist(a.placement, b.placement) : 0; l.transport = L.recommend({ item: l.item, rate: l.rate, distanceM: l.distanceM }); });
     return res;
   }
-  const api = { split, relocate, FAM };
+  const api = { split, relocate, optimize, FAM };
   g.SFCore = g.SFCore || {}; g.SFCore.modules = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

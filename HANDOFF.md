@@ -94,3 +94,6 @@ Ham dosyalar `veri-ham/satisfactorytools/` (gitignore). Karşılaştırma: `docs
 
 ## Bölge modu (adım 2, bitti)
 `state.region = {x,y (cm), km}`; Harita sekmesi "📍 Bölge seç" + yarıçap; `World.scarcity(region)` yalnız dairedeki düğümleri sayar, bölgede olmayan kaynak `missing` (ağırlık 1000, plan uyarı verir). Normalleme bölgedeki demir kapasitesi. Taşıma maliyeti ve arazi engeli YOK (yalnız yatay daire). Sıradaki: adım 3 zinciri modüllere bölme + yer önerisi, adım 4 çok bölge.
+
+## Yer seçimi (adım 3, bitti)
+`modules.optimize`: her hammadde modülü için kapasiteli aday bölgeler (ilk 8, bölge modunda daire içi), koordinat inişi + Weiszfeld ile montaj merkezi; amaç Σ akış(/dk)×yatay km en az. Örnek plan: 2430 → 536 (−%78) en yüksek kapasiteye koymaya göre. Modüller sekmesinde gösterilir. Eksik: arazi/yükseklik ve gerçek taşıma bedeli (belt/boru/ray, direk) yok; tek hücre ihtiyacı karşılamazsa yalnız uyarı (çok hücreli dağıtım yok = adım 4); modül birleştirme/ayırma kararı yok (yalnız kaynak ailesine göre modül + tek montaj merkezi).

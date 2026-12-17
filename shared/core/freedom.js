@@ -22,7 +22,7 @@
     for (let pass = 0; pass < 3; pass++) {
       plan = P.plan(Object.assign(base(), { have }));
       if (!plan.ok) return plan;
-      res = M.split(plan, { combined: st.combined });
+      res = M.split(plan, { combined: st.combined, region: st.region });
       const rej = res.modules.filter(m => st.rejected.includes(m.id));
       if (!rej.length) break;
       // reddedilen modül dışarıdan (zaten var) sağlanır: ihracatı "bende var" olur

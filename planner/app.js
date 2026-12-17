@@ -97,8 +97,8 @@
     }).join('')}</tbody></table><p class="note">Biyom adı wiki ızgara tablosundan, hücre düzeyinde yaklaşık; düğüm koordinatları ve sayıları oyun verisinden.</p>`;
   }
   function vMods() {
-    const rej = state.rejected;
-    return `<div class="cards">${cur.modules.modules.map(m => {
+    const rej = state.rejected, ld = cur.modules.load, gain = ld && ld.kmPerMinNaive > 0 ? (1 - ld.kmPerMin / ld.kmPerMinNaive) * 100 : 0;
+    return `${ld && ld.kmPerMinNaive > 0 ? `<p class="info">Yer önerisi toplam taşıma yükünü (akış /dk × yatay mesafe km) ${f1(ld.kmPerMinNaive)} → ${f1(ld.kmPerMin)} düşürüyor (%${f1(gain)}), her modülü en yüksek kapasiteli bölgeye koymaya göre. Yalnız yatay mesafe; arazi ve gerçek taşıma bedeli hesaba katılmadı. <span class="tag est">calculated</span></p>` : ''}<div class="cards">${cur.modules.modules.map(m => {
       const pl = m.placement, off = rej.includes(m.id);
       return `<div class="card" style="${off ? 'opacity:.55' : ''}"><h3>${esc(m.name)} ${off ? '<span class="tag">reddedildi / bende var</span>' : ''}</h3>
       <div>${m.machines} yapı · ${f1(m.powerMW)} MW</div>

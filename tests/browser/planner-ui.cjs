@@ -85,6 +85,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   ok(rt.includes('Bölge modu açık') && rt.includes('(yok)'), 'bölge: tablo bölgeye göre, olmayan kaynak (yok)');
   await pg.click('[data-tab=harita]'); await pg.click('[data-region-clear]'); await pg.waitForTimeout(300); await pg.click('[data-tab=kaynak]');
   ok(!(await pg.locator('#view').innerText()).includes('Bölge modu açık'), 'bölge: kaldırılınca global ağırlıklar');
+  await pg.click('[data-tab=moduller]'); ok((await pg.locator('#view').innerText()).includes('taşıma yükünü'), 'modüller: taşıma yükü kazancı gösterilir');
   // 4 oyun sonu ürünü varsayılanı (eskiden iterlimit): çözülür
   await pg.evaluate(() => { const D = SFData, id = n => Object.entries(D.items).find(([, v]) => v.n === n)[0]; window.__p4 = SFCore.planner.plan({ targets: ['Ballistic Warp Drive', 'AI Expansion Server', 'Biochemical Sculptor', 'Nuclear Pasta'].map(n => ({ item: id(n), rate: 2 })), explain: false }).ok; }); ok(await pg.evaluate(() => window.__p4), 'tarayıcıda 4 oyun sonu ürünü çözülür');
   // mobil
