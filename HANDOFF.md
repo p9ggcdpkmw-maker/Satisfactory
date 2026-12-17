@@ -186,3 +186,9 @@ Hedef: yeni save'de oyun sonu eşyalarını seç → haritada komple oyun planı
 - Şema altı özet şeridi: MW, yapı, tarif sayısı, "N alternatif tarif açılmalı" (hesaplanan; Hard Drive sayısı kesin değil, tahmin).
 - Hammadde/stok kutuları ilk tüketicinin bir sütun soluna yerleşir (`shared/core/diagram.js`).
 - PNG yalnızca indirme olayıyla test edildi; içerik görsel olarak elle kontrol edilmedi.
+
+## Oyun içi ekran görüntüsü doğrulamaları (kullanıcı, oyun 1.2.5.3 CL#588266) — status: manual
+- Oturum ayarları: Space Elevator Deliverable Cost x1, Recipe Parts Cost x1, Power Consumption x1 (hepsi Default), Node Randomization Default, Purity All Pure, Teknik Kademe 8. Sürüm satırı `++FactoryGame+rel-main-1.2.6-CL-588266`, menüde 1.2.5.3.
+- Space Elevator Aşama 4 (Montaj Projesi, "İtki Sistemleri", Tier 9 açar): Assembly Director System 500, Magnetic Field Generator 500, Thermal Propulsion Rocket 250, Nuclear Pasta 100. Hepsi 0 teslim. Aşama 5 ve sonrası henüz görülmedi (UNKNOWN).
+- Güç formülü oyunla UYUŞTU: Constructor 4 MW taban; %250 + Somersloop x2 çıktı = 53,7 MW (4·2,5^1,3219·4 = 53,71; Somersloop güç çarpanı = çıktı çarpanının karesi); %60 = 2 MW (hesap 2,04); döngü 4 s / 0,6 = 6,7 s (oyun 6,7 sn), 6 s / 2,5 = 2,4 s (oyun 2,4 sn). Girdi/çıktı dk hızı saat ile doğrusal; Somersloop çıktıyı x2 yapar, girdiyi değil.
+- Dimensional Depot: yükleme hızı ve stack artışı araştırma ağacında kademeli (Hard Drive kütüphanesi > Uzaylı Teknolojisi). "Yükleme güncellemesi: 120/dk" düğümü henüz alınmamış görünüyor (ödül metni "%12,5"), sonrası kilitli. Mevcut hız ve kaç stack kademesi açık = save'deki satın alınmış şematiklerden okunmalı; 240/dk sabit varsayılmamalı.
