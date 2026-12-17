@@ -17,3 +17,21 @@ test('hücre merkezi kendi hücresine düşer; uzaklık simetrik', () => {
   const c = W.centerOf(3, 4); assert.equal(W.cellOf(c.x, c.y).label, 'X3Y4');
   assert.equal(W.dist({ x: 0, y: 0 }, { x: 30000, y: 40000 }), 500);
 });
+
+test('arama: tüm sözcükler eşleşir; hücre ve biyom ile daraltır; boş sorgu aktif değil', () => {
+  const W = require('../shared/core/world.js');
+  assert.equal(W.search('').active, false);
+  const all = W.search('iron'), pure = W.search('iron pure');
+  assert.ok(all.nodes.length > 0 && pure.nodes.length > 0 && pure.nodes.length < all.nodes.length);
+  pure.nodes.forEach(i => { assert.equal(W.nodes[i].res, 'Desc_OreIron_C'); assert.equal(W.nodes[i].purity, 'pure'); });
+  const cell = W.nodes[pure.nodes[0]].cell.label, inCell = W.search('iron ' + cell);
+  assert.ok(inCell.nodes.length >= 1 && inCell.nodes.every(i => W.nodes[i].cell.label === cell));
+  assert.equal(W.search('yokboyleşey').nodes.length, 0);
+});
+test('mesafe: 3-4-5 üçgeni 500 m, yükseklik varsa doğrusal mesafe, 8 m = 1 temel', () => {
+  const W = require('../shared/core/world.js');
+  const m = W.measure({ x: 0, y: 0, z: 0 }, { x: 30000, y: 40000, z: 0 });
+  assert.equal(m.horizontalM, 500); assert.equal(m.dzM, 0); assert.equal(m.straightM, 500); assert.equal(m.foundations, 62.5);
+  assert.equal(W.measure({ x: 0, y: 0 }, { x: 800, y: 0 }).dzM, null);
+  assert.equal(Math.round(W.measure({ x: 0, y: 0, z: 0 }, { x: 30000, y: 0, z: 40000 }).straightM), 500);
+});

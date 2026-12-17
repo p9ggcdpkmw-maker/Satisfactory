@@ -35,7 +35,23 @@
   const worldMax = (res, clock) => nodes.filter(n => n.res === res && n.type === 'node').reduce((s, n) => s + MULT[n.purity], 0) * D.machines.Build_MinerMk3_C.ex.perMin * (clock || 2.5);
   // Arka plan görseli (wiki.gg Biome Map, 5000 px): ızgara çizgilerinden ölçüldü. X0 sol kenarı px 95; Y0 güney kenarı py 4550; hücre 684,3 px = 1,024 km.
   const MAPIMG = { src: '../assets/harita-biyom.jpg', size: 5000, leftPx: 95, southPx: 4550, cellPx: 684.3 };
-  const api = { collectibles: COLL, MAPIMG, CELL_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  // Arama: boşlukla ayrılmış her sözcük eşleşmeli (kaynak adı, saflık, tür, hücre X3Y1, biyom). Dönüş: düğüm ve toplanabilir dizinleri.
+  const CNAME = { sloop: 'somersloop', mercer: 'mercer sphere', slug_blue: 'power slug mavi blue', slug_yellow: 'power slug sarı yellow', slug_purple: 'power slug mor purple', harddrive: 'hard drive' };
+  const hay = (name, purity, type, cell) => [name, purity, type, cell.label, ...biomesOf(cell.gx, cell.gy)].join(' ').toLowerCase().split(/[\s()]+/); // sözcük başı eşleşir: "pure", "impure"i bulmaz
+  const nodeHay = nodes.map(n => hay((D.items[n.res] || { n: n.res }).n, n.purity, n.type, n.cell));
+  const collHay = COLL.map(c => hay(CNAME[c.type] || c.type, '', 'toplanabilir', c.cell));
+  function search(q) {
+    const toks = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (!toks.length) return { nodes: [], coll: [], active: false };
+    const ok = h => toks.every(t => h.some(w => w.startsWith(t)));
+    return { nodes: nodes.map((n, i) => i).filter(i => ok(nodeHay[i])), coll: COLL.map((c, i) => i).filter(i => ok(collHay[i])), active: true };
+  }
+  // Mesafe: yatay (metre), yükseklik farkı ve 8 m'lik temel sayısı (1,024 km = 128 temel). a,b: {x,y,z?} cm.
+  function measure(a, b) {
+    const h = dist(a, b), dz = a.z != null && b.z != null ? (b.z - a.z) / 100 : null;
+    return { horizontalM: h, dzM: dz, straightM: dz == null ? null : Math.hypot(h, dz), foundations: h / 8 };
+  }
+  const api = { search, measure, collectibles: COLL, MAPIMG, CELL_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

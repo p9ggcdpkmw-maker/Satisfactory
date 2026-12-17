@@ -28,6 +28,17 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   const a = await pg.getAttribute('svg.map', 'viewBox'); await pg.mouse.move(box.x + 200, box.y + 200); await pg.mouse.down(); await pg.mouse.move(box.x + 100, box.y + 120, { steps: 5 }); await pg.mouse.up();
   ok((await pg.getAttribute('svg.map', 'viewBox')) !== a, 'harita: sürükleyerek kaydırma');
   await pg.click('[data-zoom=reset]');
+  // arama
+  await pg.fill('#mapQ', 'iron pure'); await pg.locator('#mapQ').dispatchEvent('change'); const cnt = +(await pg.locator('.mapbar b').first().innerText()); ok(cnt > 0 && cnt < 459, 'harita arama: iron pure sonucu ' + cnt);
+  const cellL = await pg.evaluate(() => { const n = SFCore.world.nodes.find(x => x.res === 'Desc_OreIron_C' && x.purity === 'pure'); return n.cell.label; }); await pg.fill('#mapQ', 'iron pure ' + cellL); await pg.locator('#mapQ').dispatchEvent('change');
+  const vbA = await pg.getAttribute('svg.map', 'viewBox'); await pg.click('[data-mapfit]'); ok((await pg.getAttribute('svg.map', 'viewBox')) !== vbA, 'harita arama: sonuçlara git');
+  await pg.fill('#mapQ', 'yokboyleşey'); await pg.locator('#mapQ').dispatchEvent('change'); ok((await pg.locator('.mapbar b').first().innerText()) === '0', 'harita arama: sonuç yok 0');
+  await pg.fill('#mapQ', ''); await pg.locator('#mapQ').dispatchEvent('change'); await pg.click('[data-zoom=reset]');
+  // mesafe ölçme
+  await pg.click('[data-measure]'); const bx = await pg.locator('svg.map').boundingBox();
+  await pg.locator('svg.map').click({ position: { x: bx.width * 0.3, y: bx.height * 0.5 } }); await pg.locator('svg.map').click({ position: { x: bx.width * 0.7, y: bx.height * 0.5 } });
+  const mt = await pg.locator('#view').innerText(); ok(/yatay/.test(mt) && /temel/.test(mt), 'mesafe ölçme: iki tıkla sonuç'); const km = +/\(([\d.,]+) km/.exec(mt)[1].replace('.', '').replace(',', '.'); ok(km > 2 && km < 4, 'mesafe makul: ' + km + ' km (harita ≈ 7,5 km, %40 ≈ 3 km)');
+  await pg.click('[data-measure-clear]'); await pg.click('[data-measure]'); ok(!(await pg.locator('#view').innerText()).includes('(açık)'), 'mesafe ölçme kapanır');
   // yol haritası işaretleme + kalıcılık
   await pg.click('[data-tab=yol]'); await pg.locator('[data-done=power]').check(); await pg.reload(); await pg.waitForSelector('#view table'); await pg.click('[data-tab=yol]');
   ok(await pg.locator('[data-done=power]').isChecked(), 'tamamlanan adım yeniden yüklemede korundu');
