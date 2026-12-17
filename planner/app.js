@@ -10,7 +10,7 @@
   const RES_COLOR = { Desc_OreIron_C: '#d9825b', Desc_OreCopper_C: '#e8a84c', Desc_Stone_C: '#bdb7a9', Desc_Coal_C: '#6b7280', Desc_OreGold_C: '#facc15', Desc_RawQuartz_C: '#f472b6', Desc_Sulfur_C: '#eab308', Desc_OreBauxite_C: '#ef4444', Desc_OreUranium_C: '#34d399', Desc_SAM_C: '#c084fc', Desc_LiquidOil_C: '#a855f7', Desc_Water_C: '#38bdf8', Desc_NitrogenGas_C: '#7dd3fc', Desc_GeothermalEnergy_C: '#fb7185' };
   const MAPS = 800; const COLLS = [['sloop', 'Somersloop', '#ff7043'], ['mercer', 'Mercer Sphere', '#cfd8dc'], ['slug_blue', 'Power Slug (mavi)', '#4aa3ff'], ['slug_yellow', 'Power Slug (sarı)', '#ffd60a'], ['slug_purple', 'Power Slug (mor)', '#b266ff'], ['harddrive', 'Hard Drive', '#7cffb2']];
   const collOn = new Set(COLLS.map(c => c[0])); let selColl = -1;
-  let flowT = { x: 0, y: 0, k: 1 }, recOpen = {}, recCache = {}, mapQ = '', encQ = '', lastAnalysis = null, saveInfo = null, measuring = false, mpts = [], picking = false;
+  let flowT = { x: 0, y: 0, k: 1, auto: true }, recOpen = {}, recCache = {}, mapQ = '', encQ = '', lastAnalysis = null, saveInfo = null, measuring = false, mpts = [], picking = false;
   let mapImg = true, mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
   let state = F.blank(), cur = null, tab = 'ana', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
 
@@ -57,7 +57,8 @@
     const rest = p.warnings.filter(x => x.type !== 'verimsiz-secim');
     if (rest.length) w.push(`<details class="warnbox"><summary>${rest.length} altyapı / yan ürün uyarısı (engel değil, bilgi)</summary>${rest.map(x => `<div>${esc(x.text)}</div>`).join('')}</details>`);
     if (!cur.roadmap.unlockedKnown) w.push('<div class="info">Hangi tariflerin/binaların açık olduğu bilinmiyor (save okunmadı): yol haritasındaki kilit durumları "bilinmiyor" görünür.</div>');
-    $('warn').innerHTML = w.join('');
+    const errs = w.filter(x => x.startsWith('<div class="err">')), rest2 = w.filter(x => !x.startsWith('<div class="err">'));
+    $('warn').innerHTML = errs.join('') + (rest2.length ? `<details class="warnbox"><summary>ℹ ${rest2.length} not ve bilgi (engel değil)</summary>${rest2.join('')}</details>` : '');
   }
 
   // ---- sekmeler ----
@@ -81,8 +82,8 @@
   const collStat = k => { const all = COLLN().filter(c => c.type === k); return { total: all.length, got: all.filter(c => state.collected[collKey(c)]).length }; };
   function renderStatus() {
     const t = cur && cur.plan.totals, tg = state.targets.reduce((x, y) => x + y.rate, 0), rawSolid = cur ? cur.plan.raw.filter(r => r.item !== 'Desc_Water_C').reduce((x, r) => x + r.rate, 0) : 0;
-    const chip = (lab, val, kind) => `<div class="chip ${val == null ? 'unk' : ''}"><span>${lab}</span><b>${val == null ? 'bilinmiyor' : val}</b>${kind && val != null ? `<i>${kind}</i>` : ''}</div>`;
-    $('statusbar').innerHTML = chip('Dünya / save', saveInfo ? esc(saveInfo.name) : null) + chip('Son kayıt', null) + chip('Plan üretim hedefi', cur ? f1(tg) + ' /dk' : null, 'hesaplanan') + chip('Plan hammadde (katı)', cur ? f1(rawSolid) + ' /dk' : null, 'hesaplanan')
+    const chip = (lab, val, kind) => val == null ? '' : `<div class="chip"><span>${lab}</span><b>${val}</b>${kind ? `<i>${kind}</i>` : ''}</div>`;
+    $('statusbar').innerHTML = chip('Dünya / save', saveInfo ? esc(saveInfo.name) : null) + chip('Plan üretim hedefi', cur ? f1(tg) + ' /dk' : null, 'hesaplanan') + chip('Plan hammadde (katı)', cur ? f1(rawSolid) + ' /dk' : null, 'hesaplanan')
       + chip('Plan gücü', cur ? f1(t.powerMW) + ' MW' : null, 'hesaplanan') + chip('Planlı modül', cur ? cur.modules.modules.length : null, 'hesaplanan') + chip('Son analiz', lastAnalysis ? lastAnalysis.toLocaleTimeString('tr-TR') : null);
   }
   function renderBottom() {
@@ -164,6 +165,7 @@
   function flowSvg() {
     const g = SFCore.diagram.build(cur.plan, state.targets), NW = 210, NH = 62, CX = 300, RY = 96, COL = { raw: '#5b7a99', stock: '#8a7a3a', rec: '#3a4a56', out: '#2f7d4f', sur: '#6b4a4a' };
     const pos = n => ({ x: 20 + n.col * CX, y: 20 + n.row * RY }), W = 40 + g.cols * CX, H = 40 + Math.max(...g.nodes.map(n => n.row + 1)) * RY;
+    if (flowT.auto) { const fs = !!document.fullscreenElement, cw = Math.max(300, (fs ? innerWidth : $('view').clientWidth || 900) - 24), k = Math.min(1, cw / W, (fs ? innerHeight - 40 : 520) / H); flowT = { x: 0, y: 0, k, auto: true }; }
     const mx = Math.max(...g.edges.map(e => e.rate), 1), byId = {}; g.nodes.forEach(n => (byId[n.id] = n));
     // bağlantı noktalarını kutu kenarında dağıt (üst üste binmeyi azaltır)
     const slot = (key, other) => { const m = {}; g.edges.forEach(e => (m[e[key]] = m[e[key]] || []).push(e)); Object.keys(m).forEach(id => { m[id].sort((x, y) => byId[x[other]].row - byId[y[other]].row).forEach((e, i, arr) => (e[key + 'Y'] = pos(byId[id]).y + (arr.length === 1 ? NH / 2 : 10 + i * (NH - 20) / (arr.length - 1)))); }); };
@@ -171,7 +173,7 @@
     const ed = g.edges.map(e => { const a = pos(byId[e.from]), b = pos(byId[e.to]), x1 = a.x + NW, y1 = e.fromY, x2 = b.x, y2 = e.toY, dx = Math.max(60, Math.abs(x2 - x1) / 2), lw = 1 + 3 * Math.sqrt(e.rate / mx);
       return `<g class="fe"><path d="M${x1} ${y1}C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}" fill="none" stroke="#F28C28" stroke-width="${lw.toFixed(1)}" ${e.back ? 'stroke-dasharray="6 4"' : ''} marker-end="url(#ah)"><title>${esc(byId[e.from].title)} → ${esc(byId[e.to].title)}: ${esc(e.name)} ${f1(e.rate)}/dk</title></path><text x="${x2 - 8}" y="${y2 - 3}" text-anchor="end" font-size="10" fill="#ddd" paint-order="stroke" stroke="#171A1D" stroke-width="3">${esc(e.name)} ${f1(e.rate)}</text></g>`; }).join('');
     const nd = g.nodes.map(n => { const q = pos(n); return `<g><rect x="${q.x}" y="${q.y}" width="${NW}" height="${NH}" rx="4" fill="${COL[n.kind]}" stroke="#F28C28" stroke-opacity=".5"/><text x="${q.x + 8}" y="${q.y + 20}" font-size="13" font-weight="700" fill="#fff">${esc(n.title)}</text><text x="${q.x + 8}" y="${q.y + 38}" font-size="12" fill="#ffd9a8">${esc(n.sub)}</text>${n.recipe ? `<text x="${q.x + 8}" y="${q.y + 54}" font-size="10" fill="#cfd8dc">${esc(n.recipe.slice(0, 34))}${n.alt ? ' ★' : ''}</text>` : ''}</g>`; }).join('');
-    return `<details open><summary><b>Üretim akış şeması</b> <span class="muted">(ok = eşya ve /dk; kutu = makine adedi · saat; kesikli ok = geri dönen yan ürün; hesaplanan değerler)</span></summary><div style="overflow:auto;max-height:70vh;background:#111;border:1px solid #333"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Üretim akış şeması"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#F28C28"/></marker></defs><g id="fg" transform="translate(${flowT.x} ${flowT.y}) scale(${flowT.k})">${ed}${nd}</g></svg></div><div class="muted">Fare tekerleği: yakınlaştır · sürükle: kaydır · çift tık: sıfırla</div></details>`;
+    return `<details open><summary><b>Üretim akış şeması</b> <button type="button" data-flowfit>Sığdır</button> <button type="button" data-flowfs>Tam ekran</button> <span class="muted">(ok = eşya ve /dk; kutu = makine adedi · saat; kesikli ok = geri dönen yan ürün; hesaplanan değerler)</span></summary><div id="flowbox" style="overflow:hidden;background:#111;border:1px solid #333"><svg width="100%" height="${Math.round(document.fullscreenElement ? innerHeight - 20 : Math.min(560, Math.max(260, H * flowT.k + 20)))}" role="img" aria-label="Üretim akış şeması"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#F28C28"/></marker></defs><g id="fg" transform="translate(${flowT.x} ${flowT.y}) scale(${flowT.k})">${ed}${nd}</g></svg></div><div class="muted">Fare tekerleği: yakınlaştır · sürükle: kaydır · çift tık: sıfırla</div></details>`;
   }
   function vPlan() {
     const p = cur.plan, t = p.totals;
@@ -414,6 +416,8 @@
     const msvg = e.target.closest('svg.map'); if (measuring && msvg && !moveMod) { if (mpts.length >= 2) mpts = []; mpts.push(pickPoint(msvg, e)); view(); return; }
     const nd = e.target.closest('[data-n]'); if (nd) { selNode = +nd.dataset.n; selColl = -1; view(); return; }
     const cd = e.target.closest('[data-c]'); if (cd) { selColl = +cd.dataset.c; selNode = -1; view(); return; }
+    if (e.target.closest('[data-flowfs]')) { const fb = $('flowbox'); if (fb && fb.requestFullscreen) { flowT.auto = true; fb.requestFullscreen().catch(() => {}); } return; }
+    if (e.target.closest('[data-flowfit]')) { flowT.auto = true; view(); return; }
     const gt = e.target.closest('[data-goto]'); if (gt) { tab = gt.dataset.goto; view(); return; }
     const ac = e.target.closest('[data-act]'); if (ac) { $(ac.dataset.act === 'export' ? 'btnExport' : 'fileImport').click(); return; }
     if (e.target.id === 'wReset') { state.weights = {}; recalc(); return; }
@@ -450,12 +454,16 @@
   window.addEventListener('pointerup', () => { drag = null; });
   { // akış şeması: tekerlek yakınlaştırma, sürükleyerek kaydırma
     const V = $('view'); let drag = null; const setT = () => { const g = $('fg'); if (g) g.setAttribute('transform', `translate(${flowT.x} ${flowT.y}) scale(${flowT.k})`); };
-    V.addEventListener('wheel', e => { const sv = e.target.closest('svg[aria-label="Üretim akış şeması"]'); if (!sv) return; e.preventDefault(); const r = sv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, k0 = flowT.k, k1 = Math.min(3, Math.max(0.3, k0 * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); flowT.x = px - (px - flowT.x) * k1 / k0; flowT.y = py - (py - flowT.y) * k1 / k0; flowT.k = k1; setT(); }, { passive: false });
+    V.addEventListener('wheel', e => { const sv = e.target.closest('svg[aria-label="Üretim akış şeması"]'); if (!sv) return; e.preventDefault(); const r = sv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, k0 = flowT.k, k1 = Math.min(3, Math.max(0.3, k0 * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); flowT.auto = false; flowT.x = px - (px - flowT.x) * k1 / k0; flowT.y = py - (py - flowT.y) * k1 / k0; flowT.k = k1; setT(); }, { passive: false });
     V.addEventListener('mousedown', e => { if (e.target.closest('svg[aria-label="Üretim akış şeması"]')) drag = { x: e.clientX - flowT.x, y: e.clientY - flowT.y }; });
-    window.addEventListener('mousemove', e => { if (!drag) return; flowT.x = e.clientX - drag.x; flowT.y = e.clientY - drag.y; setT(); });
+    window.addEventListener('mousemove', e => { if (!drag) return; flowT.auto = false; flowT.x = e.clientX - drag.x; flowT.y = e.clientY - drag.y; setT(); });
     window.addEventListener('mouseup', () => { drag = null; });
-    V.addEventListener('dblclick', e => { if (e.target.closest('svg[aria-label="Üretim akış şeması"]')) { flowT = { x: 0, y: 0, k: 1 }; setT(); } });
+    V.addEventListener('dblclick', e => { if (e.target.closest('svg[aria-label="Üretim akış şeması"]')) { flowT.auto = true; view(); } });
   }
+  document.addEventListener('fullscreenchange', () => { // tam ekranda kutuyu yeniden çizme (çıkar); yerinde sığdır
+    flowT.auto = true; if (!cur) return; if (!document.fullscreenElement) { view(); return; }
+    const sv = document.querySelector('#flowbox svg'), gg = $('fg'); if (!sv || !gg) return; const bb = gg.getBBox(), k = Math.min(1, (innerWidth - 24) / (bb.width + 40), (innerHeight - 40) / (bb.height + 40));
+    flowT = { x: 0, y: 0, k, auto: true }; sv.setAttribute('height', innerHeight - 20); gg.setAttribute('transform', `scale(${k})`); });
   $('btnExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([F.exportState(state)], { type: 'application/json' })); a.download = 'Satisfactory_Planlayici_Plan.json'; a.click(); URL.revokeObjectURL(a.href); };
   $('fileImport').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { state = F.importState(await f.text()); writeForm(); recalc(); } catch (err) { $('warn').innerHTML = `<div class="err">Plan yüklenemedi: ${esc(err.message)}. Mevcut plan değişmedi.</div>`; } e.target.value = ''; };
   $('fileUnlock').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { state = F.applyUnlocks(state, JSON.parse(await f.text())); writeForm(); recalc(); } catch (err) { $('warn').innerHTML = `<div class="err">Açık şematik dosyası okunamadı: ${esc(err.message)}.</div>`; } e.target.value = ''; };

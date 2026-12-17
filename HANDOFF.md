@@ -141,3 +141,9 @@ Plan satırında: kilitli değilse "öneri" + topluluk tier rozeti (`shared/data
 ## Harita simgeleri
 - `shared/data/map-icons.js` (`SFIcons.glyph`): her kaynak/toplanabilir için ayrı şekil (kendi çizdiğimiz vektörler; oyunun resmi ikonu DEĞİL). Gerçek oyun ikonu eklenirse `REAL` tablosuna anahtar→dosya yolu yazılır, o anahtar için resim kullanılır. satisfactorytools ikon API'si "yalnız resmi uygulama" dediği için oradan ikon ÇEKİLMEDİ.
 - Gerçek ikon için gereken: oyundan çıkarılmış PNG'ler (kullanıcı sağlar), `assets/ikon/` altına.
+
+## UI cilası (akış şeması sığdırma, bildirimler, durum şeridi)
+- Akış şeması açılışta kutuya sığdırılır (`flowT.auto`); tekerlek/sürükleme otomatiği kapatır; "Sığdır" ve "Tam ekran" düğmeleri, çift tık = sığdır.
+- Üstteki not/bilgi kutuları tek "ℹ N not ve bilgi" kutusunda toplanır; hatalar (kırmızı) açık kalır.
+- Durum şeridi yalnız değeri olan kutuları gösterir ("bilinmiyor" kutuları kaldırıldı; boşsa şerit gizli).
+- Hâlâ açık: eşya/tarif adları İngilizce (Türkçe ad tablosu oyun dosyasından gerekir), dar ekranda plan tablosu kart biçimi, şemada sütun başlıkları ve kutu seçince ok vurgusu.
