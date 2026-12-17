@@ -3,7 +3,10 @@
   const D = SFData, C = SFCore, F = C.freedom, W = C.world;
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const nm = id => (D.items[id] ? D.items[id].n : id);
+  let lang = (typeof localStorage !== 'undefined' && localStorage.getItem('sf-lang')) || 'both';
+  const L = n => SFNames.label(n, lang), nm = id => L(D.items[id] ? D.items[id].n : id);
+  // plan satırlarındaki eşya/makine adlarını seçili dile çevir (anahtarlar .item/.id/.machine, ad yalnız görüntü)
+  function relabel(p) { const f = o => { o.name = L(o.name); }; p.rows.forEach(r => { r.machineName = L(r.machineName); r.inputs.forEach(f); r.outputs.forEach(f); }); p.raw.forEach(o => { f(o); o.extractorName = L(o.extractorName); }); (p.fromStock || []).forEach(f); (p.surplus || []).forEach(f); }
   const f1 = n => (Math.round(n * 100) / 100).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
   const f3 = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 3 });
   const PICKS = [['Desc_SpaceElevatorPart_1_C'], ['Desc_SpaceElevatorPart_2_C'], ['Desc_SpaceElevatorPart_3_C'], ['Desc_SpaceElevatorPart_4_C'], ['Desc_SpaceElevatorPart_5_C'], ['Desc_SpaceElevatorPart_6_C'], ['Desc_SpaceElevatorPart_7_C'], ['Desc_SpaceElevatorPart_8_C'], ['Desc_SpaceElevatorPart_9_C'], ['Desc_SpaceElevatorPart_10_C'], ['Desc_SpaceElevatorPart_11_C'], ['Desc_SpaceElevatorPart_12_C'], ['Desc_ComputerSuper_C'], ['Desc_MotorLightweight_C'], ['Desc_ModularFrameHeavy_C'], ['Desc_ModularFrameFused_C']];
@@ -42,7 +45,7 @@
     try {
       const c = F.compute(state);
       if (!c.ok) throw new Error(c.error || 'hesaplanamadı');
-      cur = c; lastAnalysis = new Date(); persist();
+      relabel(c.plan); cur = c; lastAnalysis = new Date(); persist();
     } catch (e) { warn.innerHTML = `<div class="err">Hesaplanamadı: ${esc(e.message)}. Önceki geçerli plan korunuyor.</div>`; }
     $('minerBasis').textContent = `Mk.3, ${state.node.purity} düğüm, %${Math.round(state.node.clock * 100)} saat = ${f1(minerRate())}/dk (etiketli taban; Docs: normal düğüm %100 = 240/dk)`;
     view();
@@ -119,10 +122,10 @@
   const vAkis = () => soonBox('Üretim Akışı', 'Save dosyasındaki makinelerden ve tariflerinden kurulu fabrikanın gerçek zincirini çıkaracak.', 'Gerçek .sav dosyası ve ayrıştırıcı. Planlanan zincirin akışını Taşıma ve Modüller sekmelerinde görebilirsin.');
   const vYerlesim = () => soonBox('Fabrika Yerleşimi', 'Save\'deki gerçek bina konumlarını fabrika kümeleri olarak gösterecek.', 'Gerçek .sav dosyası. Planlayıcının önerdiği modül yerleri Harita ve Modüller sekmelerinde.');
   function vEnc() {
-    const q = encQ.toLowerCase().trim(), rows = D.recipes.filter(r => D.machines[r.m].kind === 'production' && (!q || (r.n + ' ' + D.machines[r.m].n + ' ' + r.i.concat(r.o).map(x => nm(x[0])).join(' ')).toLowerCase().includes(q)));
+    const q = encQ.toLowerCase().trim(), rows = D.recipes.filter(r => D.machines[r.m].kind === 'production' && (!q || (r.n + ' ' + L(D.machines[r.m].n) + ' ' + r.i.concat(r.o).map(x => nm(x[0])).join(' ')).toLowerCase().includes(q)));
     const per = r => r.t ? 60 / r.t : 0, io = a => a.map(([i, n]) => `${esc(nm(i))} ${f1(n * per({ t: 0 }) || 0)}`).join('');
     return `<h3>Tarif Ansiklopedisi</h3><div class="row"><label for="encQ">Ara (tarif, makine, eşya)</label><input id="encQ" type="search" value="${esc(encQ)}" placeholder="örn. Computer, Refinery, Wire"></div><p class="note">${rows.length} / ${D.recipes.filter(r => D.machines[r.m].kind === 'production').length} tarif · değerler dakikada (%100 hız) · <span class="tag est">calculated</span></p>
-      <table><thead><tr><th>Tarif</th><th>Makine</th><th class="n">Süre (sn)</th><th>Girdi /dk</th><th>Çıktı /dk</th><th></th></tr></thead><tbody>${rows.slice(0, 300).map(r => { const k = 60 / r.t; return `<tr><td>${esc(r.n)}</td><td>${esc(D.machines[r.m].n)}</td><td class="n">${f1(r.t)}</td><td>${r.i.map(([i, n]) => esc(nm(i)) + ' ' + f1(n * k)).join('<br>') || '–'}</td><td>${r.o.map(([i, n]) => esc(nm(i)) + ' ' + f1(n * k)).join('<br>')}</td><td>${r.alt ? '<span class="tag alt">alternatif</span>' + tierTag(r.n) : ''}</td></tr>`; }).join('')}</tbody></table>`;
+      <table><thead><tr><th>Tarif</th><th>Makine</th><th class="n">Süre (sn)</th><th>Girdi /dk</th><th>Çıktı /dk</th><th></th></tr></thead><tbody>${rows.slice(0, 300).map(r => { const k = 60 / r.t; return `<tr><td>${esc(r.n)}</td><td>${esc(L(D.machines[r.m].n))}</td><td class="n">${f1(r.t)}</td><td>${r.i.map(([i, n]) => esc(nm(i)) + ' ' + f1(n * k)).join('<br>') || '–'}</td><td>${r.o.map(([i, n]) => esc(nm(i)) + ' ' + f1(n * k)).join('<br>')}</td><td>${r.alt ? '<span class="tag alt">alternatif</span>' + tierTag(r.n) : ''}</td></tr>`; }).join('')}</tbody></table>`;
   }
   function vAlt() {
     const std = {}; D.recipes.filter(r => !r.alt && D.machines[r.m].kind === 'production').forEach(r => (std[r.o[0][0]] = std[r.o[0][0]] || r));
@@ -130,7 +133,7 @@
     const unl = state.unlockedAlt, ratio = r => r.i.reduce((x, y) => x + y[1], 0) / (r.o.reduce((x, y) => x + y[1], 0) || 1);
     alts.sort((a, b) => tr(a) - tr(b) || a.n.localeCompare(b.n));
     return `<h3>Alternatif Tarifler</h3><p class="note">${alts.length} alternatif tarif. Açık/kapalı durumu: ${unl ? 'yüklenen save listesinden' : '<b>bilinmiyor</b> (save yüklenmedi)'}. "Girdi/çıktı" yalnız bu adımın adet oranıdır, zincirin tamamını göstermez; zincir karşılaştırması için Üretim Planlayıcı'da "tarif seçenekleri". Topluluk rozeti yalnız bilgi.</p>
-      <table><thead><tr><th>Tarif</th><th>Makine</th><th>Topluluk</th><th class="n">Girdi/çıktı</th><th class="n">Standart</th><th>Açık mı</th></tr></thead><tbody>${alts.map(r => { const sd = std[r.o[0][0]]; return `<tr><td>${esc(r.n.replace(/^Alternate: /, ''))}<div class="muted">${esc(nm(r.o[0][0]))}</div></td><td>${esc(D.machines[r.m].n)}</td><td>${tierTag(r.n) || '–'}</td><td class="n">${f3(ratio(r))}</td><td class="n">${sd ? f3(ratio(sd)) : '–'}</td><td>${unl ? (unl.includes(r.id) ? '<span class="tag ok">açık</span>' : '<span class="tag">kapalı</span>') : '<span class="tag">bilinmiyor</span>'}</td></tr>`; }).join('')}</tbody></table>`;
+      <table><thead><tr><th>Tarif</th><th>Makine</th><th>Topluluk</th><th class="n">Girdi/çıktı</th><th class="n">Standart</th><th>Açık mı</th></tr></thead><tbody>${alts.map(r => { const sd = std[r.o[0][0]]; return `<tr><td>${esc(r.n.replace(/^Alternate: /, ''))}<div class="muted">${esc(nm(r.o[0][0]))}</div></td><td>${esc(L(D.machines[r.m].n))}</td><td>${tierTag(r.n) || '–'}</td><td class="n">${f3(ratio(r))}</td><td class="n">${sd ? f3(ratio(sd)) : '–'}</td><td>${unl ? (unl.includes(r.id) ? '<span class="tag ok">açık</span>' : '<span class="tag">kapalı</span>') : '<span class="tag">bilinmiyor</span>'}</td></tr>`; }).join('')}</tbody></table>`;
   }
   function vHd() {
     const s = collStat('harddrive');
@@ -179,7 +182,7 @@
     const p = cur.plan, t = p.totals;
     const rows = p.rows.map(r => {
       const main = r.outputs[0].item, opts = alts(main), locked = state.locks[main];
-      const sel = opts.length > 1 ? `<select data-lock="${main}" aria-label="${esc(nm(main))} tarifi"><option value="">Otomatik (en iyi)</option>${opts.map(o => `<option value="${o.id}" ${locked === o.id ? 'selected' : ''}>${esc(o.n)} (${esc(D.machines[o.m].n)})</option>`).join('')}</select>` : '';
+      const sel = opts.length > 1 ? `<select data-lock="${main}" aria-label="${esc(nm(main))} tarifi"><option value="">Otomatik (en iyi)</option>${opts.map(o => `<option value="${o.id}" ${locked === o.id ? 'selected' : ''}>${esc(o.n)} (${esc(L(D.machines[o.m].n))})</option>`).join('')}</select>` : '';
       return `<tr><td>${esc(nm(main))}</td><td>${esc(r.name)}${r.alt ? '<span class="tag alt">alternatif</span>' : ''}${locked ? '<span class="tag">kilitli</span>' : ''}${opts.length > 1 ? recBadge(r, main, locked) : ''}${opts.length > 1 ? ` <button type="button" data-rec="${main}" data-rate="${r.outputs[0].rate}">${recOpen[main] ? 'seçenekleri gizle' : 'tarif seçenekleri'}</button>` : ''}${recOpen[main] ? recPanel(main, r.outputs[0].rate) : ''}<div class="muted">${esc(r.reason || (explaining ? 'gerekçe hesaplanıyor…' : ''))}</div><details class="trace"><summary>nasıl hesaplandı?</summary>${C.ops.trace(p, r).map(x => `<div><b>${esc(x.label)}:</b> ${esc(x.formula)} = <b>${f3(x.value)}</b> <span class="tag ${x.status === 'estimated' ? 'est' : 'ok'}">${esc(x.status)}</span></div>`).join('')}</details>${sel}</td>
       <td>${esc(r.machineName)}</td><td class="n">${f3(r.exact)}<div class="muted">${stackTxt(r.stack, r.clock)} = ${r.stack.machines} yapı</div></td><td class="n">${f1(r.powerMW)}${r.powerVariable ? '<span class="tag est">ort.</span>' : ''}</td>
       <td>${r.inputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td><td>${r.outputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td>
@@ -311,7 +314,7 @@
   const GENS = ['Build_GeneratorBiomass_Automated_C', 'Build_GeneratorCoal_C', 'Build_GeneratorFuel_C', 'Build_GeneratorNuclear_C', 'Build_GeneratorGeoThermal_C'];
   function vPowerBudget() {
     const B = C.budget, pb = B.powerBalance(cur.modules, state.generators, state.reserve), verd = ok => `<span class="tag ${ok ? 'ok' : 'err'}">${ok ? 'karşılanıyor' : 'AÇIK'}</span>`;
-    const pr = pb.rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${f1(r.demandMW)}</td><td><select data-gen="${esc(r.module)}" aria-label="${esc(r.name)} santrali">${GENS.map(g => `<option value="${g}" ${g === r.gen ? 'selected' : ''}>${esc(D.machines[g].n)}</option>`).join('')}</select></td><td class="n">${r.count}</td><td class="n">${f1(r.supplyMW)}</td><td class="n">${f1(r.surplusMW)} ${verd(r.surplusMW >= 0)}</td><td>${r.fuelName ? esc(r.fuelName) + ' ' + f1(r.fuelPerMin) + '/dk' : '-'}${r.waterPerMin ? ', su ' + f1(r.waterPerMin) + '/dk' : ''}</td></tr>`).join('');
+    const pr = pb.rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${f1(r.demandMW)}</td><td><select data-gen="${esc(r.module)}" aria-label="${esc(r.name)} santrali">${GENS.map(g => `<option value="${g}" ${g === r.gen ? 'selected' : ''}>${esc(L(D.machines[g].n))}</option>`).join('')}</select></td><td class="n">${r.count}</td><td class="n">${f1(r.supplyMW)}</td><td class="n">${f1(r.surplusMW)} ${verd(r.surplusMW >= 0)}</td><td>${r.fuelName ? esc(r.fuelName) + ' ' + f1(r.fuelPerMin) + '/dk' : '-'}${r.waterPerMin ? ', su ' + f1(r.waterPerMin) + '/dk' : ''}</td></tr>`).join('');
     const facts = [{ name: 'Mevcut plan', raw: Object.fromEntries(cur.plan.raw.map(r => [r.item, r.rate])) }].concat(C.ops.compareSaved(state.scenarios).filter(x => x.ok).map(x => ({ name: x.name, raw: x.raw })));
     const al = B.allocate(facts, state.node.clock, { mode: state.budget.mode, order: state.budget.order });
     const br = al.budget.map(b => `<tr><td>${esc(b.name)}</td><td class="n">${f1(b.used)}</td><td class="n">${b.cap == null ? 'bilinmiyor' : f1(b.cap)}</td><td class="n">${b.pct == null ? '-' : f1(b.pct) + '%'} ${b.over ? '<span class="tag err">AŞILDI</span>' : ''}</td></tr>`).join('');
@@ -331,7 +334,7 @@
   function vOps() {
     const O = C.ops, p = cur.plan, verd = { Certified: 'ok', Warning: 'est', Failed: 'err' };
     const machs = [...new Set(p.rows.map(r => r.machine))].filter(m => D.machines[m].sloops);
-    const sl = machs.map(m => `<label>${esc(D.machines[m].n)} (0..${D.machines[m].sloops}) <input type="number" min="0" max="${D.machines[m].sloops}" data-sloop="${m}" value="${state.sloops[m] || 0}" style="width:4em"></label>`).join(' ');
+    const sl = machs.map(m => `<label>${esc(L(D.machines[m].n))} (0..${D.machines[m].sloops}) <input type="number" min="0" max="${D.machines[m].sloops}" data-sloop="${m}" value="${state.sloops[m] || 0}" style="width:4em"></label>`).join(' ');
     const au = O.audit(p, state.built);
     const auRows = au.rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.need}</td><td class="n"><input type="number" min="0" data-built="${r.id}" value="${state.built[r.id] || 0}" style="width:4em"></td><td><span class="tag ${verd[r.verdict]}">${r.verdict}</span> ${esc(r.note)}</td></tr>`).join('');
     const items = [...new Set(p.rows.flatMap(r => r.outputs.map(o => o.item)))];
@@ -464,6 +467,8 @@
     flowT.auto = true; if (!cur) return; if (!document.fullscreenElement) { view(); return; }
     const sv = document.querySelector('#flowbox svg'), gg = $('fg'); if (!sv || !gg) return; const bb = gg.getBBox(), k = Math.min(1, (innerWidth - 24) / (bb.width + 40), (innerHeight - 40) / (bb.height + 40));
     flowT = { x: 0, y: 0, k, auto: true }; sv.setAttribute('height', innerHeight - 20); gg.setAttribute('transform', `scale(${k})`); });
+  $('langBar').onclick = e => { const b = e.target.closest('[data-lang]'); if (!b) return; lang = b.dataset.lang; localStorage.setItem('sf-lang', lang); recCache = {}; syncLang(); recalc(); };
+  const syncLang = () => document.querySelectorAll('#langBar [data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang)); syncLang();
   $('btnExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([F.exportState(state)], { type: 'application/json' })); a.download = 'Satisfactory_Planlayici_Plan.json'; a.click(); URL.revokeObjectURL(a.href); };
   $('fileImport').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { state = F.importState(await f.text()); writeForm(); recalc(); } catch (err) { $('warn').innerHTML = `<div class="err">Plan yüklenemedi: ${esc(err.message)}. Mevcut plan değişmedi.</div>`; } e.target.value = ''; };
   $('fileUnlock').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { state = F.applyUnlocks(state, JSON.parse(await f.text())); writeForm(); recalc(); } catch (err) { $('warn').innerHTML = `<div class="err">Açık şematik dosyası okunamadı: ${esc(err.message)}.</div>`; } e.target.value = ''; };

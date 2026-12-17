@@ -35,3 +35,6 @@ svg.map{background:#14171a;border-color:var(--line)}
 .fe path{stroke-opacity:.55}.fe:hover path{stroke-opacity:1}.fe:hover text{fill:#fff;font-weight:700}
 svg[aria-label="Üretim akış şeması"]{cursor:grab}
 .statusbar:empty{display:none}
+.langbar{display:inline-flex;border:1px solid var(--line,#444);border-radius:6px;overflow:hidden;margin-right:6px}
+.langbar button{border:0;border-radius:0;padding:5px 10px;background:transparent;color:inherit;cursor:pointer}
+.langbar button.on{background:var(--fic,#F28C28);color:#171A1D;font-weight:700}

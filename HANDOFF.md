@@ -147,3 +147,9 @@ Plan satırında: kilitli değilse "öneri" + topluluk tier rozeti (`shared/data
 - Üstteki not/bilgi kutuları tek "ℹ N not ve bilgi" kutusunda toplanır; hatalar (kırmızı) açık kalır.
 - Durum şeridi yalnız değeri olan kutuları gösterir ("bilinmiyor" kutuları kaldırıldı; boşsa şerit gizli).
 - Hâlâ açık: eşya/tarif adları İngilizce (Türkçe ad tablosu oyun dosyasından gerekir), dar ekranda plan tablosu kart biçimi, şemada sütun başlıkları ve kutu seçince ok vurgusu.
+
+## EN / EN+TR / TR ad seçici (Yeni Planlayıcı)
+- Üst çubukta `EN | EN+TR | TR` (varsayılan EN+TR, `localStorage sf-lang`). Eşya ve makine adları plan tablosunda, şemada, hedef listesinde değişir. Tarif adları ("Alternate: ...") İngilizce kalır.
+- Kaynak: `shared/data/names-tr.js`, `node tools/data/build-names-tr.cjs` ile eski Oto-Pilot sözlüğünden (110 ad) üretilir. **Durum: manual, oyunla doğrulanmadı** (örn. "Wire = Bakır Tel" resmî olmayabilir). Çevirisi olmayan ad İngilizce kalır (~90 eşya, 18 makine).
+- Düzeltme/ekleme: `tools/data/names-tr-fix.json` ({"English ad": "Türkçe ad"}) yazıp üretici betiği çalıştır. Oyundaki resmî Türkçe adlar gelince bu dosyayla ezilir.
+- Eksik: tarif adları, modül adları, harita/tarif ansiklopedisi bazı metinler.
