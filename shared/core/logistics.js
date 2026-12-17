@@ -14,15 +14,25 @@
   const belts = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'belt').map(([id, m]) => ({ id, name: m.n, perMin: m.perMin })).sort((a, b) => a.perMin - b.perMin);
   const pipes = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'pipe' && /Pipeline/.test(m.n)).map(([id, m]) => ({ id, name: m.n, perMin: m.perMin })).sort((a, b) => a.perMin - b.perMin);
 
+  // Bant/boru yol malzemesi. Parça uzunluğu 2 m (Docs mMeshLength 200 cm; bant Mk1 tarifi 1 Iron Plate = 1 parça). Yeterli en küçük kademe seçilir, hız aşılırsa paralel hat.
+  // Dönüş: {tier, lines, pieces, items:{eşya: adet}, perKm: km başına toplam malzeme adedi}. Yükselticiler (asansör), direk ve destekler dahil DEĞİL. Durum: calculated.
+  const PIECE_M = 2;
+  function pathCost(item, rate, distanceM) {
+    const it = D.items[item], fluid = it && (it.f === 'Liquid' || it.f === 'Gas'), tiers = fluid ? pipes() : belts();
+    if (!tiers.length) return null;
+    const t = tiers.find(x => x.perMin >= rate) || tiers[tiers.length - 1], lines = Math.max(1, Math.ceil(rate / t.perMin - 1e-9)), pieces = Math.ceil((distanceM || 0) / PIECE_M) * lines, items = {};
+    D.machines[t.id].cost.forEach(([i, n]) => (items[i] = n * pieces));
+    return { tier: t.name, lines, pieces, items, perKm: D.machines[t.id].cost.reduce((a, [, n]) => a + n, 0) * lines * 1000 / PIECE_M, status: 'calculated' };
+  }
   // Bir bağlantı için tüm seçenekler ve öneri. link: {item, rate (/dk), distanceM}
   function options(link) {
     const it = D.items[link.item], fluid = it && (it.f === 'Liquid' || it.f === 'Gas'), d = link.distanceM, out = [];
     if (fluid) {
       const p = pipes().find(x => x.perMin >= link.rate);
-      out.push({ mode: 'boru', feasible: !!p, detail: p ? `${p.name} (${p.perMin} m³/dk)` : `tek boru yetmez, en çok ${pipes().slice(-1)[0].perMin} m³/dk; paralel boru gerekir`, count: p ? 1 : Math.ceil(link.rate / pipes().slice(-1)[0].perMin), status: 'calculated' });
+      out.push({ mode: 'boru', feasible: !!p, detail: p ? `${p.name} (${p.perMin} m³/dk)` : `tek boru yetmez, en çok ${pipes().slice(-1)[0].perMin} m³/dk; paralel boru gerekir`, count: p ? 1 : Math.ceil(link.rate / pipes().slice(-1)[0].perMin), cost: pathCost(link.item, link.rate, d), status: 'calculated' });
     } else {
       const b = belts().find(x => x.perMin >= link.rate);
-      out.push({ mode: 'bant', feasible: !!b, detail: b ? `${b.name} (${b.perMin}/dk)` : `tek bant yetmez, en çok ${belts().slice(-1)[0].perMin}/dk`, count: b ? 1 : Math.ceil(link.rate / belts().slice(-1)[0].perMin), status: 'calculated' });
+      out.push({ mode: 'bant', feasible: !!b, detail: b ? `${b.name} (${b.perMin}/dk)` : `tek bant yetmez, en çok ${belts().slice(-1)[0].perMin}/dk`, count: b ? 1 : Math.ceil(link.rate / belts().slice(-1)[0].perMin), cost: pathCost(link.item, link.rate, d), status: 'calculated' });
     }
     for (const k of fluid ? ['truck', 'train'] : ['truck', 'train', 'drone']) {
       const v = VEH[k]; const payload = fluid ? v.fluidM3 : v.slots * stackOf(link.item);
@@ -47,7 +57,7 @@
     else { pick = 'truck'; why = `Orta hız/mesafe: ${by.truck.count} kamyon, yalnızca yol gerekir.`; }
     return { pick, why, options: opts, status: pick === 'bant' || pick === 'boru' ? 'calculated' : 'estimated' };
   }
-  const api = { VEH, options, recommend, stackOf, belts, pipes };
+  const api = { VEH, options, recommend, stackOf, belts, pipes, pathCost };
   g.SFCore = g.SFCore || {}; g.SFCore.logistics = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

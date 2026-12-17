@@ -399,7 +399,7 @@ ${nodeInfo()}</aside></div>`;
     const name = id => (cur.modules.modules.find(m => m.id === id) || {}).name;
     return `<table><thead><tr><th>Bağlantı</th><th>Eşya</th><th class="n">/dk</th><th class="n">Mesafe</th><th>Öneri ve neden</th><th>Seçenekler</th></tr></thead><tbody>${cur.modules.links.map(l => `<tr><td>${esc(name(l.from))} → ${esc(name(l.to))}</td><td>${esc(l.name)}</td><td class="n">${f1(l.rate)}</td><td class="n">${Math.round(l.distanceM)} m</td>
       <td><b>${esc(l.transport.pick)}</b> <span class="tag ${l.transport.status === 'estimated' ? 'est' : 'ok'}">${l.transport.status === 'estimated' ? 'tahmin' : 'hesap'}</span><div class="muted">${esc(l.transport.why)}</div></td>
-      <td>${l.transport.options.map(o => `${esc(o.mode)}: ${o.feasible ? esc(o.detail) : 'yetmez'}${o.mode === 'bant' || o.mode === 'boru' ? '' : ` ×${o.count}`}`).join('<br>')}</td></tr>`).join('')}</tbody></table>
+      <td>${l.transport.options.map(o => `${esc(o.mode)}: ${o.feasible ? esc(o.detail) : 'yetmez'}${o.mode === 'bant' || o.mode === 'boru' ? (o.cost && o.cost.lines ? ` · ${o.cost.lines} hat, ${o.cost.pieces} parça: ${Object.entries(o.cost.items).map(([i, n]) => nm(i) + ' ' + n).join(', ')}` : '') : ` ×${o.count}`}`).join('<br>')}</td></tr>`).join('')}</tbody></table>
       <p class="note">Araç sonuçları tahmindir (yükleme süresi, yol/ray uzunluğu bilinmez; değerler wiki.gg). Bant ve boru hızları oyun verisinden.</p>`;
   }
   function vRoad() {

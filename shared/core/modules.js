@@ -41,6 +41,8 @@
       ps.forEach(p => { const a = rowMod[p.id], b = rowMod[c.id]; if (a === b) return; const share = i.rate * p.outputs.find(o => o.item === i.item).rate / tot; const k = a + '>' + b + '>' + i.item; links[k] = links[k] || { from: a, to: b, item: i.item, name: i.name, rate: 0 }; links[k].rate += share; });
     }));
     const modules = Object.values(mods);
+    // Yer seçimi ağırlığı: bant/boru yolunun km başına malzemesi (gerçek taşıma bedeli); hız yerine bunu en aza indirir.
+    Object.values(links).forEach(l => { const c = L.pathCost(l.item, l.rate, 1000); l.w = c ? c.perKm : l.rate; });
     optimize(modules, Object.values(links), opts.region);
     const lk = Object.values(links).map(l => {
       const a = mods[l.from], b = mods[l.to];
@@ -66,9 +68,9 @@
     const feas = m => { const f = m.cands.filter(c => c.enough); return f.length ? f : m.cands; };
     const raws = modules.filter(m => m.cands.length), pos = {};
     const wsum = (pts, ws) => { const sw = ws.reduce((a, b) => a + b, 0) || 1; return { x: pts.reduce((s, p, i) => s + p.x * ws[i], 0) / sw, y: pts.reduce((s, p, i) => s + p.y * ws[i], 0) / sw }; };
-    const hubPos = () => { const l = links.filter(k => (k.from === 'hub' || k.to === 'hub') && pos[k.from === 'hub' ? k.to : k.from]); if (!hub || !l.length) return null; let h = wsum(l.map(k => pos[k.from === 'hub' ? k.to : k.from]), l.map(k => k.rate)); // Weiszfeld: ağırlıklı geometrik medyan
-      for (let i = 0; i < 20; i++) { const ws = l.map(k => k.rate / Math.max(1, W.dist(h, pos[k.from === 'hub' ? k.to : k.from]))); h = wsum(l.map(k => pos[k.from === 'hub' ? k.to : k.from]), ws); } return h; };
-    const cost = () => { const h = hubPos(); if (h) pos.hub = h; return links.reduce((s, k) => (pos[k.from] && pos[k.to] ? s + k.rate * W.dist(pos[k.from], pos[k.to]) / 1000 : s), 0); };
+    const hubPos = () => { const l = links.filter(k => (k.from === 'hub' || k.to === 'hub') && pos[k.from === 'hub' ? k.to : k.from]); if (!hub || !l.length) return null; let h = wsum(l.map(k => pos[k.from === 'hub' ? k.to : k.from]), l.map(k => k.w == null ? k.rate : k.w)); // Weiszfeld: ağırlıklı geometrik medyan
+      for (let i = 0; i < 20; i++) { const ws = l.map(k => (k.w == null ? k.rate : k.w) / Math.max(1, W.dist(h, pos[k.from === 'hub' ? k.to : k.from]))); h = wsum(l.map(k => pos[k.from === 'hub' ? k.to : k.from]), ws); } return h; };
+    const cost = () => { const h = hubPos(); if (h) pos.hub = h; return links.reduce((s, k) => (pos[k.from] && pos[k.to] ? s + (k.w == null ? k.rate : k.w) * W.dist(pos[k.from], pos[k.to]) / 1000 : s), 0); };
     // başlangıç = eski kural: kapasitesi en yüksek bölge
     const naive = {}; raws.forEach(m => { naive[m.id] = feas(m)[0]; pos[m.id] = naive[m.id]; }); const costNaive = cost();
     const pick = {}; raws.forEach(m => (pick[m.id] = naive[m.id]));
@@ -80,7 +82,11 @@
     const costBest = cost();
     raws.forEach(m => { const c = pick[m.id], f = FAM[m.raw[0]], moved = c !== naive[m.id];
       m.placement = { cell: c.label, biomes: c.biomes, x: c.x, y: c.y, why: `${f}: ${c.count} düğüm, %250 hızda ${Math.round(c.capacityPerMin)}/dk kapasite${c.enough ? ` (ihtiyaç ${Math.round(need(m))}/dk karşılanır)` : ` (UYARI: ihtiyaç ${Math.round(need(m))}/dk tek bölgeye sığmıyor; birden çok bölge gerekir)`}${moved ? '; kapasitesi en yüksek bölge yerine taşıma yükünü azaltan bölge seçildi.' : '; en yüksek kapasiteli bölge, taşıma için de uygun.'}${c.outside ? ' UYARI: seçili bölgede bu kaynak yok; bölge dışından, taşıma gerekir.' : region ? ' Seçili bölge içinde.' : ''}` };
-      m.shortfall = !c.enough; m.outsideRegion = !!c.outside; });
+      m.shortfall = !c.enough; m.outsideRegion = !!c.outside;
+      // Çok hücreli dağıtım: tek hücre yetmezse kalan ihtiyaç, kapasitesi en yüksek diğer adaylardan sırayla karşılanır (hücreler arası taşıma bedeli hesaplanmaz).
+      m.extraCells = [];
+      if (m.shortfall) { let acc = c.capacityPerMin; for (const x of m.cands.filter(y => y !== c).sort((u, v) => v.capacityPerMin - u.capacityPerMin)) { if (acc >= need(m)) break; m.extraCells.push({ cell: x.label, capacityPerMin: Math.round(x.capacityPerMin) }); acc += x.capacityPerMin; }
+        m.multiEnough = acc >= need(m); m.placement.why += m.extraCells.length ? ` Ek bölgeler: ${m.extraCells.map(e => e.cell + ' (' + e.capacityPerMin + '/dk)').join(', ')}; ${m.multiEnough ? 'toplam ihtiyacı karşılar.' : 'aday bölgeler toplamı da yetmiyor.'}` : ''; } });
     if (hub) { const h = pos.hub || (raws.length ? wsum(raws.map(m => pick[m.id]), raws.map(m => Math.max(1e-6, m.powerMW))) : null);
       if (h) { const c = W.cellOf(h.x, h.y); hub.placement = { cell: c.label, biomes: W.biomesOf(c.gx, c.gy), x: h.x, y: h.y, why: 'Bağlı modüllere akışa göre ağırlıklı merkez (toplam taşıma yükünü en aza indirir).' }; }
       else hub.placement = { cell: 'X2Y0', biomes: ['Grass Fields'], ...W.centerOf(2, 0), why: 'Varsayılan başlangıç bölgesi.' }; }

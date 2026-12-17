@@ -26,3 +26,16 @@ test('yer seçimi: bölgede kaynağı olmayan modül yine yerleşir ama bölge d
   const out = r.modules.filter(m => m.outsideRegion); assert.ok(out.length > 0);
   out.forEach(m => assert.match(m.placement.why, /bölgede bu kaynak yok/));
 });
+test('pathCost: bant kademesi hıza göre, 2 m parça, paralel hat', () => {
+  const L = require('../shared/core/logistics.js');
+  const c = L.pathCost('Desc_IronPlate_C', 100, 1000); // 100/dk -> Mk2 (120/dk), 1 km = 500 parça x 1 Reinforced Iron Plate
+  assert.equal(c.lines, 1); assert.equal(c.pieces, 500); assert.equal(c.items.Desc_IronPlateReinforced_C, 500);
+  const p = L.pathCost('Desc_IronPlate_C', 2500, 1000); assert.equal(p.lines, 3); // Mk6 1200/dk -> 3 hat
+});
+test('tek hücre yetmeyen modül için ek hücreler önerilir', () => {
+  const P = require('../shared/core/planner.js'), M = require('../shared/core/modules.js');
+  const p = P.plan({ targets: [{ item: id('Heavy Modular Frame'), rate: 600 }], explain: false }), r = M.split(p, {});
+  const sh = r.modules.filter(m => m.shortfall);
+  sh.forEach(m => { assert.ok(Array.isArray(m.extraCells)); assert.ok(m.extraCells.length > 0 || m.cands.length <= 1); });
+  r.modules.filter(m => !m.shortfall && m.cands && m.cands.length).forEach(m => assert.deepEqual(m.extraCells, []));
+});
