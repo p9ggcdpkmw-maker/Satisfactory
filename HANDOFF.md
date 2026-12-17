@@ -240,3 +240,8 @@ Eksik: Fracking (Resource Well Pressurizer + extractor) hız/güç/saflık; Sink
 - Değişken güç (Particle Accelerator, Plutonium Pellet, oyun ekranı 250-750 MW): Docs tarif alanları `mVariablePowerConsumptionConstant`=250 ve `Factor`=500 => aralık 250..750, ortalama 500. Bina düzeyi tahmini aralıklar Docs'ta: Particle Accelerator 250-1500, Converter 100-400, Quantum Encoder 0-2000 (tarife göre değişir; tarif alanı kullanılmalı). Sloop/overclock ile çarpım doğrulanmadı.
 - Particle Accelerator 4/4 sloop yuvası (ekran).
 Eksik: Converter ve Quantum Encoder sloop yuva sayısı; değişken güçlü makinelerde saat/sloop çarpımı (aralık nasıl ölçekleniyor).
+
+## Converter ve Quantum Encoder (wiki, status manual)
+- Converter: 100-400 MW, ortalama 250 MW (üçgen dalga, döngü başı %62,5, %100 ve %25 uçları); Docs bina aralığı 100-400 ile aynı.
+- Quantum Encoder: ortalama 1000 MW, en çok 2000 MW; döngünün her %10'unda basamaklı: 1000, 200, 800, 1600, 1200, 1000, 1800, 400, 2000, 0,1 MW (ortalama 1000,01; Docs 0-2000 ile uyumlu). Planlayıcı ortalamayı kullanmalı; şebeke dalgalanması ayrı not.
+- Sloop yuva sayıları (Converter 2, Quantum Encoder 4) bu görüntülerde YOK; yalnız Docs'ta var ve Docs Smelter'da yanlış çıktığı için doğrulanmış sayılmaz. Overclock/sloop ile değişken güç aralığının ölçeklenmesi de doğrulanmadı (varsayım: tüm eğri aynı çarpanla).
