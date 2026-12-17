@@ -81,13 +81,3 @@
 ## Özet
 - S tier (20 tarif ölçüldü): bizde ham madde miktarı ortalama %44.9, kıtlık ağırlıklı %24.6 tasarruf; ham miktarda %0,5'ten fazla tasarruf eden 20.
 - Skip tier (7 tarif): bizde ham madde miktarı ortalama %-31.0; hâlâ tasarruf gösteren: Pure Caterium Ingot (%33), Petroleum Diamonds (%40).
-
-## Yorum (tarif ürününde zorlanarak ölçüldü)
-- Bir önceki sürümdeki "bizde 0" satırları **ölçüm hatasıydı**: kıtlık ağırlığı yüksekken planlayıcı alt tarifi seçmiyor, ben de "tasarruf yok" sanıyordum. Tarifi kilitleyince (bu dosya) 66 satırın 44'ü makaleyle ±10 puan içinde uyuşuyor; 20 S-tier tarifin 20'si ham miktarda tasarruf gösteriyor.
-- **Makale doğru, ama yalnız "ham madde miktarı" ölçüsünde.** Kıtlık ağırlıklı ölçüde S-tier'in bir kısmı **zarara** dönüyor, çünkü kıt kaynağa (petrol, Caterium, sülfür) yükleniyorlar: Adhered Iron Plate %50 → −8,6; Quickwire Cable %56 → −2,4; Insulated Crystal Oscillator %34 → −0,9; Insulated Cable %32 → −25; Leached Iron Ingot %40 → −35,8; Caterium Wire %25 → −84,5; Steel Rotor %20 → −51; Quickwire Stator %19 → −53.
-- **Makale yanlış:** Pure Caterium Ingot (elle doğrulandı: 24 cevher + 24 su → 12 külçe; standart 45 → 15). Cevher/külçe 2'ye karşı 3: %33 ucuz, makale "+%33 pahalı" diyor.
-- **Sayı farkı olan gerçek sapmalar** (sebep tahmin, doğrulanmadı): Heavy Oil Residue (makale %75, biz %50; makale muhtemelen yan ürün Polymer Resin'i de sayıyor), Sloppy Alumina (%33 / %17), Coke Steel (%25 / %43,8; ham petrol kömürü sayımı), Super-State Computer (%20 / %36), Instant Scrap (%32 / %0), Petroleum Diamonds (makale −%20, biz +%40: kömür yerine petrol kullanıyor, ham miktar az ama petrol kıt), Infused Uranium Cell (%26 / −4).
-- **Çözülemeyen** (zorlanınca da): Fertile Uranium, Dark Matter Crystallization, Pink Diamonds, Turbo Blend/Heavy Fuel, Dark-Ion Fuel, Compacted Steel, Polyester Fabric, Fine Black Powder. Çoğu Converter ister; Converter kapalı.
-- **Diğer kaynak (ofzenandcomputing, Kas 2025, başlığı 2026):** Skorlama yöntemi açıklanmamış, kendi içinde tutarsız (aynı tarif iki tier'da). Pure Copper Ingot'u F, Coated Iron Plate'i C, Fine Concrete'i B diyor; xgaming S diyor. Tek gerekçeli sayısal sütun olan tablo %−0,06…−10,88 gibi çok küçük değerler veriyor, yani bütün fabrika başına ölçülmüş gibi; bizim ürün başına ölçümümüzle kıyaslanamaz. Bu liste karar kaynağı olmaz.
-- **satisfactory.wiki.gg rehberi:** "Herkesin en iyisi farklı" diyor; çıktı/girdi oranı, güç, bina sayısı, ek girdinin bolluğu ve tarif etkileşimine bakmayı öneriyor. Resmi bir sıralama yok.
-- destructoid, primagames, commonsensegamer: bot koruması yüzünden okunamadı.
