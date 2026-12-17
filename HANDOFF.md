@@ -224,3 +224,11 @@ Kalan eksikler: Sink işleme hızı; Oil/Water/Fracking hız ve saflık; yakıt 
 - Smelter (Iron Ingot, 4 MW): oyunda 1 Somersloop yuvası var (x2 önizleme 30 -> 60/dk). Docs `mProductionShardSlotSize` Smelter için 0 diyor => Docs yuva değeri tek başına güvenilir DEĞİL; oyunda doğrulanmamış makineler: Foundry, Converter, Quantum Encoder (kullanıcının saydıkları: Constructor 1, Assembler 2, Manufacturer 4, Refinery 2, Particle Accelerator 4, Blender 4).
 - Packager (10 MW): yuva yok (Docs 0 ile uyuşuyor).
 - AWESOME Shredder (Sink): kullanıcının tabanında standart puan 1.372.234 p/dk; DNA 0 p/dk. Sink'in kendi eşya/dk üst sınırı ekranda yok (eksik).
+
+## Dördüncü oyun ekranı turu (Foundry, Water/Oil Extractor, kısmi sloop gücü) — status manual
+- Foundry (Alt: Copper Alloy Ingot): 2 Somersloop yuvası (2/2 = x2, 16 MW taban, 6 sn); Docs 2 yuva ile uyuşuyor.
+- Manufacturer 2/4 sloop ÇALIŞIRKEN (Yüksek Hızlı Bağlayıcı): 123,8 MW = 55 · 1,5² => kısmi dolumda da güç = çıktı çarpanı² (doğrulandı; çıktı 5,625/dk = 3,75·1,5).
+- Water Extractor: %100 = 2 m³/sn döngü = 120 m³/dk, 20 MW; %250 = 300 m³/dk, 67,2 MW (20·2,5^1,3219 = 67,1), çevrim 0,4 sn. Saflık yok (sabit normal).
+- Oil Extractor (saf düğüm): %100 = 240 m³/dk, 40 MW, 0,5 sn; %200 = 480 m³/dk, 100 MW (40·2^1,3219=100); %250 = 600 m³/dk, 134,3 MW. Taban 120 m³/dk · saflık(0,5/1/2) · saat. 600 m³/dk = Mk.2 boru üst sınırı ("Maksimum Akış Hızı").
+- Aşama 5 maliyeti: oyunda henüz doğrulanamaz, wiki tablosu kullanılıyor (kullanıcı kararı).
+Eksik: Fracking (Resource Well Pressurizer + extractor) hız/güç/saflık; Sink eşya/dk; Converter ve Quantum Encoder yuva sayısı (oyunda).
