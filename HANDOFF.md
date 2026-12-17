@@ -180,3 +180,9 @@ Hedef: yeni save'de oyun sonu eşyalarını seç → haritada komple oyun planı
 4. Tüm planlar "açık varsayım" olarak başlar, kullanıcı değiştirebilir; save okununca gerçek durumla değişir.
 5. Engel: `@etothepii/satisfactory-file-parser` gerçek bir 1.2 `.sav` ile DENENMEDİ. Gerçek save gelmeden envanter/konum/tarif alanlarının adları bilinmiyor; uydurulmaz (ekranda "bilinmiyor").
 6. Sıra önerisi: (a) tarif sayısı satırı + araç çubuğu + güç/yapı özeti, (b) save ayrıştırma (gerçek .sav ile), (c) depo modu, (d) tam sayı makine + Sink, (e) oyun sonu preset'i + komple harita planı.
+
+## Araç çubuğu paketi (üretim akış şeması)
+- Sol çubuk: geri al / ileri al (düğüm sürükleme geçmişi, localStorage), sığdır, tam ekran, etiket aç/kapa, yerleşimi sıfırla, PNG indir (`uretim-semasi.png`).
+- Şema altı özet şeridi: MW, yapı, tarif sayısı, "N alternatif tarif açılmalı" (hesaplanan; Hard Drive sayısı kesin değil, tahmin).
+- Hammadde/stok kutuları ilk tüketicinin bir sütun soluna yerleşir (`shared/core/diagram.js`).
+- PNG yalnızca indirme olayıyla test edildi; içerik görsel olarak elle kontrol edilmedi.

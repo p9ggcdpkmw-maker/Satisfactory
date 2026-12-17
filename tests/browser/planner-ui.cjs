@@ -114,6 +114,10 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   { const nd = pg.locator('svg[aria-label="Üretim akış şeması"] g.fn').nth(3), bb = await nd.boundingBox(), x0 = await nd.locator('rect').getAttribute('x'); await pg.mouse.move(bb.x + 10, bb.y + 5); await pg.mouse.down(); await pg.mouse.move(bb.x + 60, bb.y + 50, { steps: 4 }); await pg.mouse.up(); await pg.waitForTimeout(150);
     ok((await pg.locator('svg[aria-label="Üretim akış şeması"] g.fn').nth(3).locator('rect').getAttribute('x')) !== x0, 'şema: kutu sürüklenip bırakılır'); ok((await pg.locator('#fg.hasSel').count()) === 0, 'şema: sürükleme seçimi tetiklemez');
     ok((await pg.locator('svg[aria-label="Üretim akış şeması"] text', { hasText: '×%100' }).count()) > 0, 'şema: saat dağılımı (tam makine × %100 + kesirli) yazılır'); }
+  { await pg.click('[data-flowundo]'); await pg.waitForTimeout(150); ok((await pg.locator('[data-flowredo]:not([disabled])').count()) === 1, 'şema: geri al sonrası yinele açılır');
+    await pg.click('[data-flowredo]'); await pg.click('[data-flowlab]'); ok((await pg.locator('#flowbox.nolab').count()) === 1, 'şema: etiketler gizlenir'); await pg.click('[data-flowlab]');
+    const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 8000 }), pg.click('[data-flowpng]')]); ok(/\.png$/.test(dl.suggestedFilename()), 'şema: PNG indirilir');
+    ok(/alternatif tarif açılmalı/.test(await pg.locator('.flowstat').innerText()), 'şema: özet şeridi (güç, yapı, alternatif sayısı)'); }
   await pg.fill('#qItem', 'Turbo Motor'); await pg.fill('#qRate', '17'); await pg.click('#btnAdd'); await pg.waitForTimeout(400); ok(!(await pg.locator('#warn').innerText()).includes('bulunamadı'), 'hedef: EN adı yazınca EN+TR modunda da bulunur');
   // FICSIT kabuğu: 15 sekme, plansız açılan sekmeler, toplandı işareti, dürüst kayıt kutusu
   await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button');

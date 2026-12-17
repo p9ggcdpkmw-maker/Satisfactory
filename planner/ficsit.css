@@ -53,3 +53,10 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C
 .mapside{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
 .mapside .legend{display:flex;flex-direction:column;gap:4px;margin:6px 0}
 @media (max-width:1100px){.mapgrid{grid-template-columns:1fr}.mapside{position:static;max-height:none}}
+/* şema araç çubuğu (sol kenar) ve özet şeridi */
+.flowtools{flex:0 0 44px;padding:8px 6px;display:flex;flex-direction:column;gap:4px;background:#171A1D;border-right:1px solid #333}.flowcanvas{flex:1;min-width:0}
+.flowtools button{width:32px;height:32px;padding:0;font-size:15px;background:var(--panel2);border:1px solid #4a535a;border-radius:6px;cursor:pointer}
+.flowtools button.on{background:#F28C28;color:#171A1D}.flowtools button:disabled{opacity:.35;cursor:default}
+.nolab .fe text{display:none!important}
+.flowstat{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:8px 10px;background:#171A1D;border:1px solid #333;border-top:0}
+.flowstat .warnalt{color:#ffd9a8}

@@ -26,6 +26,8 @@
     nodes.forEach(n => { if (!st[n.id]) dfs(n.id); });
     nodes.forEach(n => (n.col = 0));
     for (let k = 0; k <= nodes.length; k++) { let ch = false; edges.forEach(e => { if (e.back) return; const a = byId[e.from], b = byId[e.to]; if (b.col < a.col + 1) { b.col = a.col + 1; ch = true; } }); if (!ch) break; }
+    // hammadde/stok kutusu ilk tüketicisinin hemen soluna taşınır (ihtiyaç duyulan yerin yanında)
+    nodes.filter(n => n.kind === 'raw' || n.kind === 'stock').forEach(n => { const c = edges.filter(e => e.from === n.id && !e.back).map(e => byId[e.to].col); if (c.length && Math.min(...c) - 1 > n.col) n.col = Math.min(...c) - 1; });
     // satır sırası: komşu ortalaması (birkaç geçiş)
     const cols = []; nodes.forEach(n => (cols[n.col] = cols[n.col] || []).push(n)); cols.forEach(c => c.forEach((n, i) => (n.row = i)));
     for (let pass = 0; pass < 4; pass++) cols.forEach(c => { c.forEach(n => { const nb = edges.filter(e => e.to === n.id || e.from === n.id).map(e => byId[e.to === n.id ? e.from : e.to].row); n.bary = nb.length ? nb.reduce((a, b) => a + b, 0) / nb.length : n.row; }); c.sort((a, b) => a.bary - b.bary).forEach((n, i) => (n.row = i)); });
