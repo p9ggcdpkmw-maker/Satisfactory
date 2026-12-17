@@ -97,3 +97,22 @@ Ham dosyalar `veri-ham/satisfactorytools/` (gitignore). Karşılaştırma: `docs
 
 ## Yer seçimi (adım 3, bitti)
 `modules.optimize`: her hammadde modülü için kapasiteli aday bölgeler (ilk 8, bölge modunda daire içi), koordinat inişi + Weiszfeld ile montaj merkezi; amaç Σ akış(/dk)×yatay km en az. Örnek plan: 2430 → 536 (−%78) en yüksek kapasiteye koymaya göre. Modüller sekmesinde gösterilir. Eksik: arazi/yükseklik ve gerçek taşıma bedeli (belt/boru/ray, direk) yok; tek hücre ihtiyacı karşılamazsa yalnız uyarı (çok hücreli dağıtım yok = adım 4); modül birleştirme/ayırma kararı yok (yalnız kaynak ailesine göre modül + tek montaj merkezi).
+
+## KALANLAR (oyun dosyası gelince) — tek liste
+Kullanıcı kararı: adım 4 veri gelince yapılacak. Eksik veri uydurulmaz.
+
+**Oyun dosyasından (Docs.json / save) alınacak:**
+1. Space Elevator aşama maliyetleri (şu an kullanıcı girer).
+2. Dimensional Depot hız ve kapasitesi; AWESOME Sink puan/bilet tablosu.
+3. Taşıma: belt/boru/ray hızı ve segment uzunluğu, direk ve boru maliyeti.
+4. Makine ayak izi (modül alanı) ve arazi/yükseklik engeli.
+5. 4 tarifte "alternatif" bayrağı farkı: Alternate_Coal_1, Alternate_Coal_2, Alternate_EnrichedCoal, Alternate_PolyesterFabric (sitede alt değil, bizde alt).
+6. Açık şematikler / alt tarifler (`.sav`), toplanan eşyalar, mevcut fabrika bağlantıları.
+
+**Adım 4 (kod):** çok hücreli dağıtım (tek bölge yetmezse), modül birleştirme/ayırma kararı (hammadde yanında mı, son hatta mı), fazla üretim → depo → Sink akışı, gerçek taşıma bedeliyle yer seçimi.
+
+**Açık sapmalar (incelenmedi):** tier karşılaştırmasında Heavy Oil Residue, Sloppy Alumina, Coke Steel, Super-State Computer, Instant Scrap, Petroleum Diamonds, Infused Uranium Cell sayı farkı; 8 tarif Converter kapalıyken çözülemiyor.
+
+**Oyunda ölçülecek örnekler:** önceki "KULLANICIDAN BEKLENEN" listesi (Smelter, Pure Iron Ingot, Particle Accelerator/Converter MW, Miner Mk.3, Somersloop, %150 saat hızı).
+
+**Kullanıcı kararı bekleyenler:** toplanabilir ve harita görseli lisansı (herkese açık repo); petrol ağırlığı varsayılanı; eski sekmelerin (Oto-Pilot, Kokpit) çekirdeğe geçişi ve eski motorların kaldırılması (onay şart); `autopilot/index.html:374` "(1.1)" etiketi.
