@@ -85,3 +85,6 @@ Not: klonlar yoksa `add_repo` ile caveman ve ponytail repolarını oturuma ekle,
 
 ## satisfactorytools.com verisi
 Ham dosyalar `veri-ham/satisfactorytools/` (gitignore). Karşılaştırma: `docs/faz2/SITE-KARSILASTIRMA.md` (272/276 tarif birebir; 4 tarifte alt bayrağı farkı; 15 FICSMAS yalnız bizde). Kullanıcı oyun dosyası verince hızlı karşılaştır: 4 alt bayrağı, Space Elevator aşamaları, Depot.
+
+## Tier karşılaştırması
+`node tools/analysis/tier-compare.cjs` → `docs/faz2/TIER-KARSILASTIRMA.md` (xgamingserver tier listesi ↔ bizim hesap). Ham miktarda 20 S-tier'in 14'ü uyuşuyor; kıtlık ağırlıklı sıralama farklı; ~12 tarif bizde 0 (girdi/yan ürün sayımı farkı, incelenmedi). Pure Caterium Ingot makalede "Skip" ama verimizde %33 ucuz.
