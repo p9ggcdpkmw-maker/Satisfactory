@@ -273,3 +273,9 @@ Kullanıcı kuralları (sohbetten): Türkçe, kısa ve dürüst. Oyundan/wiki'de
 6. Türkçe isimler: oyun şu an Türkçe, ekran görüntülerinde Türkçe adlar var (örn. Kauçuk=Rubber, Demir Külçesi, Yüksek Hızlı Bağlayıcı, Modüler Motor, Madenci, Plütonyum Paketi, Boş Kutu, Sıkıştırılmış Kömür, Kömür/Yakıt Jeneratörü, Petrol/Su Çıkarıcı, Uzay Asansörü, Montaj Projesi, Teknik Kademe). Oyun klasöründe `CommunityResources/Docs/` altında Türkçe dil dosyası varsa (adı sürüme göre değişir) kullanıcıdan iste; yoksa ekran görüntülerinden `tools/data/names-tr-fix.json` doldur. Etiket manual.
 7. Açık eski maddeler (üstteki KALANLAR bölümü): satisfactorytools standart-tarif sayı karşılaştırması (bizde Turbo Motor 16/dk standart tarifle 968 yapı/13,0 GW; kullanıcı kendi araçta aynı ayarla bakacak), gerçek oyun ikonları (`assets/ikon/` + `SFIcons.REAL`; kullanıcı görsel verirse), landing varsayılanı (kullanıcı onayı), eski motor emekliliği (yalnız kullanıcı "yüzde yüz emin" derse).
 8. Faz 5 sonrası: Aşama 4 teslim edilince Aşama 5 ekranını doğrulat (wiki değerleri `manual`).
+
+## Güncelleme: Türkçe Docs dosyası alındı
+
+- Kullanıcı Türkçe Docs dosyasını verdi: `veri-ham/oyun/tr.json` (UTF-16LE, gitignore'da, commit edilmez). `mDisplayName` Türkçe isimleri içerir (Ham Petrol, Demir Cevheri, Kömür...).
+- DEVAM görevi 6 (Türkçe isimler): isimleri bu dosyadan çıkar, `tools/data/names-tr-fix.json` elle yazma. Etiket: `calculated` (oyun dosyasından).
+- Kullanıcı `.sav`/`en-US.json`'ı repoda tutmaya izin verdi ama GitHub'a GÖNDERME (repo public, git geçmişi kalıcı). Dosyalar sadece `veri-ham/oyun/` altında yerel kalır. Konteyner sıfırlanırsa kullanıcıdan yeniden iste.
