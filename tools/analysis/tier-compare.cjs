@@ -28,7 +28,7 @@ for (const [nm, [tier, claim]] of Object.entries(ART)) {
   const r = D.recipes.find(x => x.n === 'Alternate: ' + nm.trim()); if (!r) { rows.push({ nm, tier, claim, miss: true }); continue; }
   const item = r.o[0][0];
   const run = o => P.plan(Object.assign({ targets: [{ item, rate: 60 }], objective: 'raw', weights, explain: false, forbid }, o));
-  const a = run({ standardOnly: true }), b = run({ unlockedAlt: [r.id] });
+  const a = run({ standardOnly: true }), b = run({ unlockedAlt: [r.id], locks: { [item]: r.id } }); // tarif ZORLANIR: ağırlıklar seçimi bozmasın
   if (!a.ok || !b.ok) { rows.push({ nm, tier, claim, skip: true }); continue; }
   const usedReal = b.rows.some(x => x.alt);
   const wa = wcost(a), wb = wcost(b);
@@ -36,7 +36,7 @@ for (const [nm, [tier, claim]] of Object.entries(ART)) {
 }
 const ok = rows.filter(r => r.save != null);
 const cmp = r => (r.claim == null ? '' : Math.abs(r.rawSave - r.claim) <= 10 ? 'uyuşuyor' : (r.rawSave * r.claim < 0 || (r.claim > 0 && r.rawSave <= 0.5)) ? '**ters**' : 'farklı');
-let md = `# Tier listesi karşılaştırması (xgamingserver.com, 13 Haz 2026) ↔ bizim hesap\n\nÜreten: \`node tools/analysis/tier-compare.cjs\`. Bizim sütun: tarif TEK BAŞINA açıkken ürününün 60/dk zincirinin kıt-kaynak ağırlıklı maliyeti, standart tarife göre % (pozitif = ucuz; Converter kapalı; ağırlıklar \`TARIF-ARASTIRMASI.md\` ile aynı). Makalenin sütunu: makalenin kendi söylediği ham madde tasarrufu (yalnız yazıda sayı verilenler). "Durum" sütunu makalenin ölçüsüne (katı ham madde miktarı, su hariç) bakar; kıtlık ağırlıklı sütun ek bilgidir. İki sayı da oyun içinde ölçülmedi.\n\n| Tarif | Makale tier | Ürün | Makale % | Bizim % (katı ham madde miktarı) | Bizim % (kıtlık ağırlıklı) | Durum |\n|---|---|---|---|---|---|---|\n`;
+let md = `# Tier listesi karşılaştırması (xgamingserver.com, 13 Haz 2026) ↔ bizim hesap\n\nÜreten: \`node tools/analysis/tier-compare.cjs\`. Bizim sütun: tarif TEK BAŞINA açık VE ürününde zorlanmış (kilitli) iken ürününün 60/dk zincirinin kıt-kaynak ağırlıklı maliyeti, standart tarife göre % (pozitif = ucuz; Converter kapalı; ağırlıklar \`TARIF-ARASTIRMASI.md\` ile aynı). Makalenin sütunu: makalenin kendi söylediği ham madde tasarrufu (yalnız yazıda sayı verilenler). "Durum" sütunu makalenin ölçüsüne (katı ham madde miktarı, su hariç) bakar; kıtlık ağırlıklı sütun ek bilgidir. İki sayı da oyun içinde ölçülmedi.\n\n| Tarif | Makale tier | Ürün | Makale % | Bizim % (katı ham madde miktarı) | Bizim % (kıtlık ağırlıklı) | Durum |\n|---|---|---|---|---|---|---|\n`;
 const order = { S: 0, A: 1, B: 2, '-': 3, Skip: 4 };
 rows.sort((x, y) => order[x.tier] - order[y.tier] || (y.save || -999) - (x.save || -999)).forEach(r => (md += r.miss ? `| ${r.nm} | ${r.tier} | – | ${f(r.claim)} | – | tarif bizde yok | |\n` : r.skip ? `| ${r.nm} | ${r.tier} | – | ${f(r.claim)} | – | çözülemedi | |\n` : `| ${r.nm} | ${r.tier} | ${r.item} | ${r.claim == null ? '–' : (r.claim > 0 ? '' : '') + f(r.claim)} | ${f(r.rawSave, 1)} | ${f(r.save, 1)} | ${cmp(r)} |\n`));
 const sOK = ok.filter(r => r.tier === 'S'), skip = ok.filter(r => r.tier === 'Skip');
