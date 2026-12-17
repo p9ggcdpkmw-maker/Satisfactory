@@ -21,7 +21,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   ok(await pg.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth === 2000); i.onerror = () => r(false); i.src = document.querySelector('svg.map image').getAttribute('href'); })), 'harita: oyun görseli yüklendi');
   await pg.uncheck('[data-mapimg]'); ok((await pg.locator('svg.map image').count()) === 0, 'harita: görsel kapatılır'); await pg.check('[data-mapimg]');
   const tx = await pg.locator('#view').innerText();
-  ok(tx.includes('Somersloop (106)') && tx.includes('Mercer Sphere (298)'), 'harita: toplanabilir sayıları filtrede');
+  ok(tx.includes('Somersloop (0/106)') && tx.includes('Mercer Sphere (0/298)'), 'harita: toplanabilir sayıları filtrede');
   ok((await pg.locator('path[data-c]').count()) > 0, 'harita: toplanabilir işaretleri çizilir');
   await pg.uncheck('[data-coll=sloop]'); const nOff = await pg.locator('path[data-c]').count(); await pg.check('[data-coll=sloop]');
   ok(nOff < (await pg.locator('path[data-c]').count()), 'harita: Somersloop filtresi kapanınca işaretler azalır');
@@ -44,7 +44,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   const mt = await pg.locator('#view').innerText(); ok(/yatay/.test(mt) && /temel/.test(mt), 'mesafe ölçme: iki tıkla sonuç'); const km = +/\(([\d.,]+) km/.exec(mt)[1].replace('.', '').replace(',', '.'); ok(km > 2 && km < 4, 'mesafe makul: ' + km + ' km (harita ≈ 7,5 km, %40 ≈ 3 km)');
   await pg.click('[data-measure-clear]'); await pg.click('[data-measure]'); ok(!(await pg.locator('#view').innerText()).includes('(açık)'), 'mesafe ölçme kapanır');
   // yol haritası işaretleme + kalıcılık
-  await pg.click('[data-tab=yol]'); await pg.locator('[data-done=power]').check(); await pg.reload(); await pg.waitForSelector('#view table'); await pg.click('[data-tab=yol]');
+  await pg.click('[data-tab=yol]'); await pg.locator('[data-done=power]').check(); await pg.reload(); await pg.waitForSelector('#tabs button'); await pg.click('[data-tab=plan]'); await pg.waitForSelector('#view table'); await pg.click('[data-tab=yol]');
   ok(await pg.locator('[data-done=power]').isChecked(), 'tamamlanan adım yeniden yüklemede korundu');
   // seçenek değişimi: yalnız standart
   await pg.check('#oStd'); await pg.waitForFunction(() => document.querySelector('#view').textContent.length > 100); ok(true, 'seçenek değişimi yeniden hesapladı');
@@ -66,7 +66,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.selectOption('#bMode', 'priority'); ok((await pg.inputValue('#bMode')) === 'priority', 'bütçe: öncelik kuralı seçildi');
   ok((await pg.locator('#view').innerText()).includes('indexedDB'), 'kayıt deposu: IndexedDB kullanılıyor');
   await pg.fill('#idbName', 'idb1'); await pg.click('#idbSave'); await pg.waitForFunction(() => document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kayıt eklendi');
-  await pg.reload(); await pg.waitForSelector('#view table'); await pg.click('[data-tab=isletme]'); await pg.waitForFunction(() => document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kaydı yeniden yüklemede duruyor');
+  await pg.reload(); await pg.waitForSelector('#tabs button'); await pg.click('[data-tab=plan]'); await pg.waitForSelector('#view table'); await pg.click('[data-tab=isletme]'); await pg.waitForFunction(() => document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kaydı yeniden yüklemede duruyor');
   await pg.click('[data-idbdel=idb1]'); await pg.waitForFunction(() => !document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kaydı silindi');
   // dengeli saat hızı: güç değişir, hata yok
   await pg.click('[data-tab=plan]'); const mw0 = (await pg.locator('#view p').first().innerText()); await pg.check('#oEven'); await pg.waitForTimeout(400); ok((await pg.locator('#view').innerText()).includes('MW'), 'dengeli saat hızı: plan yeniden hesaplandı'); await pg.uncheck('#oEven'); await pg.waitForTimeout(300);
@@ -100,6 +100,15 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   // kabuk: üçüncü sekme
   await pg.goto('http://localhost:8099/index.html'); await pg.click('#tab-planner'); await pg.waitForTimeout(800);
   ok(await pg.frameLocator('#app').locator('h1').innerText().then(t => t.includes('Planlayıcı')), 'kabukta yeni sekme açılır');
+  // FICSIT kabuğu: 15 sekme, plansız açılan sekmeler, toplandı işareti, dürüst kayıt kutusu
+  await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button');
+  ok((await pg.locator('#tabs button').count()) === 15, 'kabuk: 15 gezinme öğesi');
+  await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button');
+  for (const t of ['ana', 'harita', 'akis', 'yerlesim', 'ansiklopedi', 'alt', 'harddrive', 'kayit', 'kaynak']) { await pg.click(`[data-tab=${t}]`); ok((await pg.locator('#view').innerText()).length > 30, 'plansız sekme ' + t); }
+  await pg.click('[data-tab=kayit]'); ok((await pg.locator('#view').innerText()).toLowerCase().includes('save'), 'kayıt: save kutusu görünür');
+  await pg.click('[data-tab=harita]'); await pg.locator('path[data-c]').first().dispatchEvent('click'); await pg.check('[data-got]');
+  ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı sayacı 1 artar');
+  await pg.reload(); await pg.waitForSelector('#tabs button'); await pg.click('[data-tab=harita]'); ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı kalıcı');
   const bad = errs.filter(e => !/cdn\.tailwindcss|fonts\.g|ERR_|Failed to load resource/.test(e)); ok(!bad.length, 'JS hatası yok ' + bad.join(' | '));
   await b.close(); srv.close();
 })();

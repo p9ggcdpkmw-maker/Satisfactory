@@ -122,3 +122,10 @@ Plan satırında: kilitli değilse "öneri" + topluluk tier rozeti (`shared/data
 
 ## Öneri bağlamı (güncelleme)
 `ops.recommend`: hedef varsa öneri TÜM PLANA göre (her seçenek ürüne zorlanıp seçili hedefler yeniden planlanır; `planCost`, `vsBestPct`), "tek başına" sütunları ayrıca (`cost`, `vsAlonePct`, `bestAlone`). Hedef yoksa `context:'alone'`.
+
+## FICSIT kontrol merkezi arayüz kabuğu (additive)
+- `planner/ficsit.css` + `index.html` yeniden düzen: sol gezinme (15 öğe), orta içerik/harita, sağ girdi paneli, üstte durum şeridi, altta alt paneller. Motor (`shared/core`) değişmedi; eski sekme id'leri (`plan, moduller, tasima, hammadde, yol, isletme, kaynak, harita`) aynı.
+- Yeni: Ana Panel (açılış), Tarif Ansiklopedisi, Alt Tarifler, Hard Drive, Kayıtlar; hedefsiz açılır. "Üretim Akışı" ve "Fabrika Yerleşimi" = "henüz yok" (save gerekir).
+- Toplananlar: `state.collected` (anahtar `tip:x,y`), haritada toplanan gri/soluk, bilgi panelinde "Toplandı" kutusu, filtrede `toplanan/toplam`; JSON dışa/içe aktarmada taşınır.
+- Save kutusu (Kayıtlar): sadece dosya adı/boyut gösterir, ayrıştırıcı BAĞLI DEĞİL, dürüst mesaj verir. Sonraki adım: gerçek `.sav` + `@etothepii/satisfactory-file-parser` (Web Worker, tarayıcı içi, salt okunur).
+- Hedef eklenince varsayılan sekme Ana Panel'den Planlayıcı'ya geçer.
