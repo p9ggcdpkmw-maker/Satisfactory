@@ -5,7 +5,7 @@
   const P = C.planner || require('./planner.js'), M = C.modules || require('./modules.js'), R = C.roadmap || require('./roadmap.js');
   const SCHEMA = 1, KEY = 'sf_planner_state_v1'; // eski uygulamaların anahtarlarından ayrı
   const blank = () => ({ schemaVersion: SCHEMA, targets: [], objective: 'raw', standardOnly: false, locks: {}, forbid: [], have: {}, unlockedAlt: null,
-    unlockedSchematics: null, node: { purity: 'pure', clock: 1 }, clock: 1, powerMult: 1, scenarios: {}, sloops: {}, built: {}, depot: {}, elevator: { phases: [], delivered: {} }, combined: false, placement: {}, rejected: [], done: [], notes: '' });
+    unlockedSchematics: null, node: { purity: 'pure', clock: 1 }, clock: 1, powerMult: 1, generators: {}, reserve: 0, budget: { mode: 'proportional', order: [] }, scenarios: {}, sloops: {}, built: {}, depot: {}, elevator: { phases: [], delivered: {} }, combined: false, placement: {}, rejected: [], done: [], notes: '' });
   const migrate = s => { // n -> n+1 saf fonksiyonlar; bilinmeyen/yeni sürüm reddedilir, veri değişmez
     if (!s || typeof s !== 'object') throw new Error('geçersiz plan dosyası');
     if (s.schemaVersion > SCHEMA) throw new Error('bu plan daha yeni bir sürümden (' + s.schemaVersion + ')');

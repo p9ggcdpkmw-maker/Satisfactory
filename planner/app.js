@@ -67,6 +67,7 @@
     if (!cur) { v.innerHTML = '<p class="muted">Bir hedef eşya ve hız ekleyin. Plan otomatik hesaplanır.</p>'; return; }
     v.innerHTML = ({ plan: vPlan, hammadde: vRaw, moduller: vMods, harita: vMap, tasima: vLinks, yol: vRoad, isletme: vOps, kaynak: vSrc })[tab]();
     if (tab === 'harita') bindMap();
+    if (tab === 'isletme') refreshIdb();
   }
   const stackTxt = (s, c) => { c = c || 1; return s.frac ? `${s.full} × %${f1(c * 100)} + 1 × %${f1(s.frac * c * 100)}` : `${s.full} × %${f1(c * 100)}`; };
 
@@ -173,6 +174,26 @@
     const list = C.ops.compareSaved(state.scenarios); if (!list.length) return '<p class="muted">Kayıtlı senaryo yok. Hedefleri ve seçenekleri ayarlayıp kaydedin, sonra değiştirip karşılaştırın.</p>';
     return `<table><thead><tr><th>Ad</th><th class="n">Yapı</th><th class="n">MW</th><th></th></tr></thead><tbody>${list.map(s => s.ok ? `<tr><td>${esc(s.name)}</td><td class="n">${s.machines} (${s.machines - p.totals.machines >= 0 ? '+' : ''}${s.machines - p.totals.machines})</td><td class="n">${f1(s.powerMW)} (${s.powerMW - p.totals.powerMW >= 0 ? '+' : ''}${f1(s.powerMW - p.totals.powerMW)})</td><td><button type="button" data-scload="${esc(s.name)}">Yükle</button> <button type="button" data-scdel="${esc(s.name)}">Sil</button></td></tr>` : `<tr><td>${esc(s.name)}</td><td colspan="2">hesaplanamadı: ${esc(s.error)}</td><td><button type="button" data-scdel="${esc(s.name)}">Sil</button></td></tr>`).join('')}</tbody></table><p class="note">Parantez: şu anki plana göre fark.</p>`;
   }
+  const GENS = ['Build_GeneratorBiomass_Automated_C', 'Build_GeneratorCoal_C', 'Build_GeneratorFuel_C', 'Build_GeneratorNuclear_C', 'Build_GeneratorGeoThermal_C'];
+  function vPowerBudget() {
+    const B = C.budget, pb = B.powerBalance(cur.modules, state.generators, state.reserve), verd = ok => `<span class="tag ${ok ? 'ok' : 'err'}">${ok ? 'karşılanıyor' : 'AÇIK'}</span>`;
+    const pr = pb.rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${f1(r.demandMW)}</td><td><select data-gen="${esc(r.module)}" aria-label="${esc(r.name)} santrali">${GENS.map(g => `<option value="${g}" ${g === r.gen ? 'selected' : ''}>${esc(D.machines[g].n)}</option>`).join('')}</select></td><td class="n">${r.count}</td><td class="n">${f1(r.supplyMW)}</td><td class="n">${f1(r.surplusMW)} ${verd(r.surplusMW >= 0)}</td><td>${r.fuelName ? esc(r.fuelName) + ' ' + f1(r.fuelPerMin) + '/dk' : '-'}${r.waterPerMin ? ', su ' + f1(r.waterPerMin) + '/dk' : ''}</td></tr>`).join('');
+    const facts = [{ name: 'Mevcut plan', raw: Object.fromEntries(cur.plan.raw.map(r => [r.item, r.rate])) }].concat(C.ops.compareSaved(state.scenarios).filter(x => x.ok).map(x => ({ name: x.name, raw: x.raw })));
+    const al = B.allocate(facts, state.node.clock, { mode: state.budget.mode, order: state.budget.order });
+    const br = al.budget.map(b => `<tr><td>${esc(b.name)}</td><td class="n">${f1(b.used)}</td><td class="n">${b.cap == null ? 'bilinmiyor' : f1(b.cap)}</td><td class="n">${b.pct == null ? '-' : f1(b.pct) + '%'} ${b.over ? '<span class="tag err">AŞILDI</span>' : ''}</td></tr>`).join('');
+    return `<h3>Güç dengesi (modül başına)</h3><p><label>Yedek kapasite % <input type="number" min="0" max="500" id="pwReserve" value="${Math.round(state.reserve * 100)}" style="width:4.5em"></label> · toplam talep ${f1(pb.totalDemandMW)} MW, kurulacak üretim ${f1(pb.totalSupplyMW)} MW</p>
+      <table><thead><tr><th>Modül</th><th class="n">Talep MW</th><th>Santral</th><th class="n">Adet</th><th class="n">Üretim MW</th><th class="n">Fazla MW</th><th>Yakıt</th></tr></thead><tbody>${pr}</tbody></table><p class="note">${esc(pb.note)}</p>
+      <h3>Küresel kaynak bütçesi (${facts.length} fabrika: mevcut plan + kayıtlı senaryolar)</h3>
+      <p><label>Taşma kuralı <select id="bMode"><option value="proportional" ${state.budget.mode === 'proportional' ? 'selected' : ''}>Orantılı</option><option value="priority" ${state.budget.mode === 'priority' ? 'selected' : ''}>Öncelik sırası</option></select></label> <label>Sıra (virgülle) <input id="bOrder" value="${esc(state.budget.order.join(', '))}" placeholder="Mevcut plan, senaryo adı" style="width:18em"></label></p>
+      <table><thead><tr><th>Kaynak</th><th class="n">Toplam istek /dk</th><th class="n">Dünya kapasitesi /dk</th><th class="n">Kullanım</th></tr></thead><tbody>${br}</tbody></table>
+      ${al.why.length ? `<details open><summary>${al.why.length} dağıtım kararı (gerekçeli)</summary>${al.why.map(w => `<div>${esc(w)}</div>`).join('')}</details>` : '<p class="muted">Hiçbir kaynak dünya kapasitesini aşmıyor.</p>'}
+      <p class="note">Kapasite: düğüm çarpanları toplamı × Mk.3 hızı × seçili çıkarıcı saati (estimated). Su ve petrol/gaz kuyusu için kapasite hesaplanmadı.</p>
+      <h3>Tarayıcı kayıtları (${esc(C.store.backend())})</h3><p><input id="idbName" placeholder="kayıt adı" aria-label="kayıt adı"> <button type="button" id="idbSave">Planı tarayıcıya kaydet</button></p><div id="idbList" class="muted">yükleniyor…</div>`;
+  }
+  async function refreshIdb() {
+    const el = $('idbList'); if (!el) return; const l = await C.store.list();
+    el.innerHTML = l.length ? `<table><tbody>${l.map(r => `<tr><td>${esc(r.name)}</td><td>${new Date(r.savedAt).toLocaleString('tr-TR')}</td><td><button type="button" data-idbload="${esc(r.name)}">Yükle</button> <button type="button" data-idbdel="${esc(r.name)}">Sil</button></td></tr>`).join('')}</tbody></table>` : 'Kayıt yok.';
+  }
   function vOps() {
     const O = C.ops, p = cur.plan, verd = { Certified: 'ok', Warning: 'est', Failed: 'err' };
     const machs = [...new Set(p.rows.map(r => r.machine))].filter(m => D.machines[m].sloops);
@@ -194,6 +215,7 @@
       <h3>Uzay Asansörü</h3>${elHtml}<p class="note">Aşama gereksinimleri Docs'ta yok. JSON girin: <code>{"phases":[{"name":"1","parts":{"Desc_SpaceElevatorPart_1_C":50}}],"delivered":{}}</code></p>
       <textarea id="elJson" rows="3" style="width:100%" aria-label="Uzay Asansörü JSON">${esc(JSON.stringify(state.elevator))}</textarea>
       <h3>Kayıtlı senaryolar</h3><p><input id="scName" placeholder="senaryo adı" aria-label="senaryo adı"> <button type="button" id="scSave">Mevcut durumu kaydet</button></p>${savedHtml(p)}
+      ${vPowerBudget()}
       <h3>Hazır senaryolar (mevcut plana göre)</h3><table><thead><tr><th>Senaryo</th><th class="n">Yapı</th><th class="n">MW</th></tr></thead><tbody>${scRows}</tbody></table>`;
   }
   function vSrc() {
@@ -230,6 +252,10 @@
     else if (t.dataset.built) { state.built[t.dataset.built] = Math.floor(num(t.value)); persist(); view(); }
     else if (t.dataset.dstock || t.dataset.ddraw) { const i = t.dataset.dstock || t.dataset.ddraw; state.depot[i] = Object.assign({}, state.depot[i], { [t.dataset.dstock ? 'stock' : 'draw']: num(t.value) }); persist(); view(); }
     else if (t.id === 'elJson') { try { const j = JSON.parse(t.value); if (!Array.isArray(j.phases)) throw new Error('phases dizi olmalı'); state.elevator = { phases: j.phases, delivered: j.delivered || {} }; persist(); view(); } catch (err) { $('warn').innerHTML = `<div class="err">Asansör JSON'u geçersiz: ${esc(err.message)}</div>`; } }
+    else if (t.dataset.gen) { state.generators[t.dataset.gen] = { gen: t.value }; persist(); view(); }
+    else if (t.id === 'pwReserve') { state.reserve = Math.min(5, num(t.value) / 100); persist(); view(); }
+    else if (t.id === 'bMode') { state.budget.mode = t.value; persist(); view(); }
+    else if (t.id === 'bOrder') { state.budget.order = t.value.split(',').map(x => x.trim()).filter(Boolean); persist(); view(); }
     else if (t.dataset.coll) { t.checked ? collOn.add(t.dataset.coll) : collOn.delete(t.dataset.coll); view(); }
     else if (t.dataset.mapimg !== undefined) { mapImg = t.checked; view(); }
     else if (t.dataset.res) { t.checked ? mapRes.add(t.dataset.res) : mapRes.delete(t.dataset.res); view(); }
@@ -244,6 +270,9 @@
     else if (b && b.id === 'scSave') { const n = $('scName').value.trim(); if (!n) { $('warn').innerHTML = '<div class="err">Senaryo adı girin.</div>'; return; } const snap = JSON.parse(JSON.stringify(state)); snap.scenarios = {}; state.scenarios[n] = snap; persist(); view(); }
     else if (b && b.dataset.scload) { const snap = state.scenarios[b.dataset.scload]; if (snap) { const keep = state.scenarios; state = F.migrate(Object.assign({}, snap, { scenarios: keep })); writeForm(); recalc(); tab = 'isletme'; view(); } }
     else if (b && b.dataset.scdel) { delete state.scenarios[b.dataset.scdel]; persist(); view(); }
+    else if (b && b.id === 'idbSave') { const n = $('idbName').value.trim(); if (!n) { $('warn').innerHTML = '<div class="err">Kayıt adı girin.</div>'; return; } C.store.put(n, state).then(refreshIdb, err => ($('warn').innerHTML = `<div class="err">Kaydedilemedi: ${esc(err && err.message)}</div>`)); }
+    else if (b && b.dataset.idbload) { C.store.get(b.dataset.idbload).then(d => { if (!d) return; state = F.migrate(d); writeForm(); recalc(); tab = 'isletme'; view(); }, err => ($('warn').innerHTML = `<div class="err">Yüklenemedi: ${esc(err && err.message)}</div>`)); }
+    else if (b && b.dataset.idbdel) { C.store.del(b.dataset.idbdel).then(refreshIdb); }
     else if (b && b.id === 'clrForbid') { state.forbid = []; recalc(); }
     else if (b && b.id === 'clrLocks') { state.locks = {}; recalc(); }
     else if (b && b.dataset.reject) { const id = b.dataset.reject; state.rejected = state.rejected.includes(id) ? state.rejected.filter(x => x !== id) : state.rejected.concat(id); recalc(); }

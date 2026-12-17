@@ -43,6 +43,16 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.uncheck('#oStd'); await pg.waitForTimeout(300); await pg.click('[data-tab=isletme]'); await pg.fill('#scName', 'deneme'); await pg.click('#scSave'); ok((await pg.locator('#view').innerText()).includes('deneme'), 'senaryo kaydedildi');
   await pg.check('#oStd'); await pg.waitForTimeout(300); await pg.click('[data-tab=isletme]'); await pg.click('[data-scload=deneme]'); await pg.waitForTimeout(300); ok(!(await pg.isChecked('#oStd')), 'senaryo yüklendi (kayıttaki seçenek geri geldi)');
   await pg.click('[data-tab=isletme]'); await pg.click('[data-scdel=deneme]'); ok(!(await pg.locator('#view').innerText()).includes('deneme'), 'senaryo silindi');
+  // güç dengesi, bütçe, IndexedDB
+  await pg.click('[data-tab=isletme]'); const t1 = await pg.locator('#view').innerText();
+  ok(t1.includes('Güç dengesi') && t1.includes('Küresel kaynak bütçesi'), 'işletme: güç dengesi ve bütçe bölümleri');
+  await pg.locator('[data-gen]').first().selectOption('Build_GeneratorFuel_C'); ok((await pg.locator('[data-gen]').first().inputValue()) === 'Build_GeneratorFuel_C', 'güç dengesi: santral seçimi kalıcı');
+  const sup = async () => +(/kurulacak üretim ([\d.,]+)/.exec(await pg.locator('#view').innerText())[1].replace(/\./g, '').replace(',', '.')); const s0 = await sup(); await pg.fill('#pwReserve', '50'); await pg.locator('#pwReserve').dispatchEvent('change'); ok((await sup()) > s0, 'yedek kapasite üretimi artırır');
+  await pg.selectOption('#bMode', 'priority'); ok((await pg.inputValue('#bMode')) === 'priority', 'bütçe: öncelik kuralı seçildi');
+  ok((await pg.locator('#view').innerText()).includes('indexedDB'), 'kayıt deposu: IndexedDB kullanılıyor');
+  await pg.fill('#idbName', 'idb1'); await pg.click('#idbSave'); await pg.waitForFunction(() => document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kayıt eklendi');
+  await pg.reload(); await pg.waitForSelector('#view table'); await pg.click('[data-tab=isletme]'); await pg.waitForFunction(() => document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kaydı yeniden yüklemede duruyor');
+  await pg.click('[data-idbdel=idb1]'); await pg.waitForFunction(() => !document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kaydı silindi');
   // mobil
   await pg.setViewportSize({ width: 390, height: 800 }); ok(await pg.evaluate(() => document.documentElement.scrollWidth <= 400), 'mobil: yatay taşma yok');
   // kabuk: üçüncü sekme
