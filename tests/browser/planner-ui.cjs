@@ -128,6 +128,18 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.click('[data-tab=harita]'); await pg.locator('g[data-c]').first().dispatchEvent('click'); await pg.check('[data-got]');
   ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı sayacı 1 artar');
   await pg.reload(); await pg.waitForSelector('#tabs button'); await pg.click('[data-tab=harita]'); ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı kalıcı');
+  // gerçek .sav (yalnız yerel veri-ham/oyun/guncel.sav varsa; gitignore'lu, CI'da atlanır)
+  const sav = path.join(R, 'veri-ham/oyun/guncel.sav');
+  if (fs.existsSync(sav)) {
+    await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button'); await pg.click('[data-tab=kayit]');
+    await pg.setInputFiles('#saveFile', sav); await pg.waitForFunction(() => document.querySelector('#view').textContent.includes('Oyun sürümü'), null, { timeout: 120000 });
+    const kt = await pg.locator('#view').innerText();
+    ok(/588266/.test(kt) && /Açık alternatif tarif\s+\d+ \/ \d+/.test(kt), 'save: build ve açık alt tarif sayısı okundu');
+    ok(/Depot kademesi\s+60\/dk/.test(kt), 'save: Depot kademesi 60/dk');
+    await pg.click('[data-tab=akis]'); ok((await pg.locator('#view tbody tr').count()) > 20, 'save: üretim akışı tablosu');
+    await pg.click('[data-tab=yerlesim]'); ok((await pg.locator('#view circle').count()) > 300, 'save: yerleşim noktaları');
+    await pg.click('[data-tab=harita]'); ok((await pg.locator('#view').innerText()).match(/Somersloop \((\d+)\/106\)/)[1] > 0, 'save: toplananlar haritaya işlendi');
+  }
   const bad = errs.filter(e => !/cdn\.tailwindcss|fonts\.g|ERR_|Failed to load resource/.test(e)); ok(!bad.length, 'JS hatası yok ' + bad.join(' | '));
   await b.close(); srv.close();
 })();

@@ -118,14 +118,78 @@
       <p class="note">Sayıların durumu: <span class="real">gerçek</span> (save'den okunan; şu an yok), <span class="calc">hesaplanan</span> (oyun verisinden hesap), <span class="unk">bilinmiyor</span>. Hiçbir sayı oyunda ölçülmedi.</p>`;
   }
   const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  let saveData = null, saveWorker = null;
+  const ITEM = id => nm(id);
   function saveBox() {
+    const sd = saveData, busy = saveInfo && saveInfo.busy;
     return `<div class="drop" id="saveDrop"><p><b>.sav dosyasını buraya bırak</b> ya da <label class="filebtn" style="display:inline-block">Dosya seç<input id="saveFile" type="file" accept=".sav"></label></p>
-      <p class="note">Dosya tarayıcı dışına gönderilmez ve değiştirilmez.</p>
-      ${saveInfo ? `<p>Dosya: <b>${esc(saveInfo.name)}</b> · ${fmtSize(saveInfo.size)} · ${saveInfo.ok ? '<span class="tag ok">uzantı doğru</span>' : '<span class="tag err">.sav değil</span>'}</p><p class="tag est" style="display:block">Ayrıştırıcı henüz bağlı değil: dosya İŞLENMEDİ; toplanan eşyalar, açık tarifler ve bina verisi okunmadı.</p>` : '<p class="muted">Henüz dosya seçilmedi.</p>'}</div>`;
+      <p class="note">Dosya tarayıcı dışına gönderilmez ve değiştirilmez; yalnız okunur (Web Worker). Oturum/kayıt adı ve kimlik bilgisi kaydedilmez.</p>
+      ${saveInfo ? `<p>Dosya: <b>${esc(saveInfo.name)}</b> · ${fmtSize(saveInfo.size)} · ${saveInfo.ok ? '<span class="tag ok">uzantı doğru</span>' : '<span class="tag err">.sav değil</span>'}</p>` : '<p class="muted">Henüz dosya seçilmedi.</p>'}
+      ${busy ? '<p class="tag est" style="display:block">Okunuyor… (büyük kayıtta birkaç saniye ve yüzlerce MB bellek kullanabilir)</p>' : ''}
+      ${saveInfo && saveInfo.error ? `<p class="err">Okunamadı: ${esc(saveInfo.error)}</p>` : ''}
+      ${sd ? saveSummary(sd) : ''}</div>`;
   }
-  function onSaveFile(f) { if (!f) return; saveInfo = { name: f.name, size: f.size, ok: /\.sav$/i.test(f.name) && f.size > 0 }; view(); }
-  const vAkis = () => soonBox('Üretim Akışı', 'Save dosyasındaki makinelerden ve tariflerinden kurulu fabrikanın gerçek zincirini çıkaracak.', 'Gerçek .sav dosyası ve ayrıştırıcı. Planlanan zincirin akışını Taşıma ve Modüller sekmelerinde görebilirsin.');
-  const vYerlesim = () => soonBox('Fabrika Yerleşimi', 'Save\'deki gerçek bina konumlarını fabrika kümeleri olarak gösterecek.', 'Gerçek .sav dosyası. Planlayıcının önerdiği modül yerleri Harita ve Modüller sekmelerinde.');
+  function saveSummary({ ex, sum, ms }) {
+    const row = (k, v, st) => `<tr><td>${k}</td><td class="n">${v}</td><td><span class="tag ${st === 'real' ? 'ok' : 'est'}">${st === 'real' ? 'save\'den (gerçek)' : 'hesaplanan'}</span></td></tr>`;
+    const top = Object.entries(ex.player ? ex.player.inventory : {}).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([i, n]) => esc(ITEM(i)) + ' ' + n).join(', ');
+    const near = ex.player ? C.save.nearestUncollected(SFCollect.items, state.collected, 'sloop', ex.player, 3) : [];
+    const need = cur ? cur.plan.rows.reduce((a, r) => a + (r.sloops || 0) * r.stack.machines, 0) : 0, have = sum.sloops.inventory + sum.sloops.depot;
+    return `<table><tbody>
+      ${row('Oyun sürümü (build)', ex.build == null ? 'bilinmiyor' : ex.build, 'real')}${row('Okuma süresi / nesne', Math.round(ms) + ' ms · ' + ex.objectCount, 'real')}
+      ${row('Faz', ex.phase ? `şimdi ${ex.phase.current}, hedef ${ex.phase.target}` : 'bilinmiyor', 'real')}
+      ${row('Açık alternatif tarif', `${sum.altOpen.length} / ${sum.altOpen.length + sum.altClosed.length}`, 'real')}
+      ${row('Depot kademesi', `${sum.depot.uploadPerMin}/dk · ${sum.depot.stacks} stack`, 'calc')}
+      ${row('Somersloop (envanter + Depot)', `${sum.sloops.inventory} + ${sum.sloops.depot}`, 'real')}
+      ${row('Hard Drive', `${ex.unclaimedHardDrives == null ? '?' : ex.unclaimedHardDrives} seçilmemiş · ${ex.lootedDropPods == null ? '?' : ex.lootedDropPods} kapsül açıldı · haritaya eşlenen ${sum.collectedByType.harddrive || 0}`, 'real')}
+      ${row('Toplananlar (haritaya işlendi)', Object.entries(sum.collectedByType).map(([k, n]) => esc(k) + ' ' + n).join(', ') || 'yok', 'real')}
+      ${row('Kurulu üretim makinesi', Object.entries(ex.machineCounts).map(([m, n]) => esc(L(D.machines[m] ? D.machines[m].n : m)) + ' ' + n).join(', ') || 'yok', 'real')}
+      ${row('Uzay Asansörü teslimat', ex.elevatorDelivered ? (Object.keys(ex.elevatorDelivered).length ? Object.entries(ex.elevatorDelivered).map(([i, n]) => esc(ITEM(i)) + ' ' + n).join(', ') : 'henüz teslim yok') : 'bilinmiyor', 'real')}
+      ${row('Envanter (ilk 8)', top || 'boş', 'real')}
+      ${row('Depot stoğu', Object.keys(ex.depotStock).length + ' kalem', 'real')}
+    </tbody></table>
+    ${cur ? `<p>Plan ${need} Somersloop ister, sende ${have} var${need > have ? ` → <b>${need - have} eksik</b>` : ' → yeter'}.</p>` : ''}
+    ${near.length ? `<p class="note">Oyuncu konumuna en yakın toplanmamış Somersloop (yatay, kuş uçuşu): ${near.map(n => f1(n.dKm) + ' km').join(', ')}. Hard Drive kapsülleri save'de GUID ile saklanır; ${ex.lootedDropPods - (sum.collectedByType.harddrive || 0)} açılmış kapsül konuma eşlenemedi.</p>` : ''}
+    <p class="note">Açık alternatif tarifler plana otomatik uygulandı (Planlayıcı > Açık/kapalı). Kilidi açık olmayan tarifler planda önerilmez; Alt Tarifler sekmesinde kapalılar görünür.</p>`;
+  }
+  function onSaveFile(f) {
+    if (!f) return;
+    saveInfo = { name: f.name, size: f.size, ok: /\.sav$/i.test(f.name) && f.size > 0, busy: false }; saveData = null;
+    if (!saveInfo.ok) return view();
+    if (typeof Worker === 'undefined') { saveInfo.error = 'Bu tarayıcıda Web Worker yok'; return view(); }
+    saveInfo.busy = true; view();
+    f.arrayBuffer().then(buf => {
+      if (saveWorker) saveWorker.terminate();
+      saveWorker = new Worker('save-worker.js');
+      saveWorker.onmessage = e => {
+        saveInfo.busy = false; saveWorker.terminate(); saveWorker = null;
+        if (!e.data.ok) { saveInfo.error = e.data.error || 'bilinmeyen hata'; return view(); }
+        const ex = e.data.ex, sum = C.save.summarize(ex, D, SFCollect, SFDepot);
+        saveData = { ex, sum, ms: e.data.ms };
+        try { state = F.applyUnlocks(state, { format: 'SatisfactoryUnlocks', schematics: ex.schematics, recipes: ex.recipes }); } catch (err) { saveInfo.error = String(err.message || err); }
+        Object.assign(state.collected, sum.collected);
+        writeForm(); recalc();
+      };
+      saveWorker.onerror = e => { saveInfo.busy = false; saveInfo.error = (e && e.message) || 'işçi hatası'; saveWorker = null; view(); };
+      saveWorker.postMessage({ buf }, [buf]);
+    }, err => { saveInfo.busy = false; saveInfo.error = String(err.message || err); view(); });
+  }
+  function vAkis() {
+    if (!saveData) return soonBox('Üretim Akışı', 'Save dosyasındaki makinelerden ve tariflerinden kurulu fabrikanın gerçek zincirini çıkaracak.', '.sav dosyası: Ana Panel > Save dosyası.');
+    const by = {};
+    saveData.ex.buildings.forEach(b => { const k = b.recipe; const o = by[k] || (by[k] = { recipe: k, machine: b.machine, n: 0, sc: 0, boost: 0, sl: 0 }); o.n++; o.sc += b.clock; if (b.boost > 1) o.sl++; });
+    const R = Object.fromEntries(D.recipes.map(r => [r.id, r]));
+    const rows = Object.values(by).sort((a, b) => b.n - a.n).map(o => { const r = R[o.recipe], k = r ? 60 / r.t : 0, eff = o.sc; return `<tr><td>${esc(L(r ? r.n : o.recipe))}</td><td>${esc(L(D.machines[o.machine] ? D.machines[o.machine].n : o.machine))}</td><td class="n">${o.n}</td><td class="n">${f1(o.sc / o.n * 100)}%</td><td class="n">${o.sl || 0}</td><td>${r ? r.o.map(([i, n]) => esc(nm(i)) + ' ' + f1(n * k * eff)).join('<br>') : '?'}</td></tr>`; }).join('');
+    return `<h3>Üretim Akışı (save'den) <span class="tag ok">gerçek yapı, hesaplanan hız</span></h3><p class="note">Dakikadaki çıktı = tarif hızı × saat hızı toplamı; makinenin gerçekten çalışıp çalışmadığı (girdi bekleme) kayıtta ölçülmez. Canlı akış yok.</p>
+      <table><thead><tr><th>Tarif</th><th>Makine</th><th class="n">Adet</th><th class="n">Ort. saat</th><th class="n">Sloop'lu</th><th>Üretim /dk (üst sınır)</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+  function vYerlesim() {
+    if (!saveData) return soonBox('Fabrika Yerleşimi', 'Save\'deki gerçek bina konumlarını fabrika kümeleri olarak gösterecek.', '.sav dosyası: Ana Panel > Save dosyası.');
+    const b = saveData.ex.buildings.filter(x => x.x != null), bd = W.bounds, S = 600, sx = x => (x - bd.xMin) / (bd.xMax - bd.xMin) * S, sy = y => (y - bd.yMin) / (bd.yMax - bd.yMin) * S;
+    const dots = b.map(x => `<circle cx="${sx(x.x).toFixed(1)}" cy="${sy(x.y).toFixed(1)}" r="1.6" fill="#F28C28" opacity=".7"/>`).join('');
+    const pl = saveData.ex.player && saveData.ex.player.x != null ? `<circle cx="${sx(saveData.ex.player.x).toFixed(1)}" cy="${sy(saveData.ex.player.y).toFixed(1)}" r="5" fill="#4ad" stroke="#fff"/>` : '';
+    return `<h3>Fabrika Yerleşimi (save'den) <span class="tag ok">gerçek konum</span></h3><p class="note">${b.length} üretim makinesi, yatay konum. Mavi nokta: oyuncu. Fabrika kümeleme yok; yalnız dağılım.</p>
+      <svg viewBox="0 0 ${S} ${S}" style="width:100%;max-width:640px;background:#171A1D;border:1px solid #333" role="img" aria-label="Üretim makinelerinin harita üzerindeki konumları">${dots}${pl}</svg>`;
+  }
   function vEnc() {
     const q = encQ.toLowerCase().trim(), rows = D.recipes.filter(r => D.machines[r.m].kind === 'production' && (!q || (r.n + ' ' + L(D.machines[r.m].n) + ' ' + r.i.concat(r.o).map(x => nm(x[0])).join(' ')).toLowerCase().includes(q)));
     const per = r => r.t ? 60 / r.t : 0, io = a => a.map(([i, n]) => `${esc(nm(i))} ${f1(n * per({ t: 0 }) || 0)}`).join('');
