@@ -115,4 +115,4 @@ Kullanıcı kararı: adım 4 veri gelince yapılacak. Eksik veri uydurulmaz.
 
 **Oyunda ölçülecek örnekler:** önceki "KULLANICIDAN BEKLENEN" listesi (Smelter, Pure Iron Ingot, Particle Accelerator/Converter MW, Miner Mk.3, Somersloop, %150 saat hızı).
 
-**Kullanıcı kararı bekleyenler:** toplanabilir ve harita görseli lisansı (herkese açık repo); petrol ağırlığı varsayılanı; eski sekmelerin (Oto-Pilot, Kokpit) çekirdeğe geçişi ve eski motorların kaldırılması (onay şart); `autopilot/index.html:374` "(1.1)" etiketi.
+**Kullanıcı kararları:** toplanabilirler ve harita görseli herkese açık kalır, kaynak notu dosyada durur (karar verildi, kapandı); `autopilot/index.html:374` "(1.1)" etiketi önemsiz, dokunulmaz (kapandı). Bekleyen: petrol ağırlığı varsayılanı; eski sekmelerin (Oto-Pilot, Kokpit) çekirdeğe geçişi ve eski motorların kaldırılması (onay şart).
