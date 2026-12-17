@@ -70,6 +70,13 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.click('[data-idbdel=idb1]'); await pg.waitForFunction(() => !document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kaydı silindi');
   // dengeli saat hızı: güç değişir, hata yok
   await pg.click('[data-tab=plan]'); const mw0 = (await pg.locator('#view p').first().innerText()); await pg.check('#oEven'); await pg.waitForTimeout(400); ok((await pg.locator('#view').innerText()).includes('MW'), 'dengeli saat hızı: plan yeniden hesaplandı'); await pg.uncheck('#oEven'); await pg.waitForTimeout(300);
+  // kaynak kıtlığı tablosu: görünür, elle ağırlık plan değiştirir, sıfırlama çalışır
+  await pg.click('[data-tab=kaynak]'); const wt = await pg.locator('#view').innerText();
+  ok(wt.includes('Kaynak kıtlığı ve ağırlıkları') && wt.includes('Crude Oil') && wt.includes('Uranium'), 'kaynak: kıtlık tablosu görünür');
+  ok(await pg.evaluate(() => document.getElementById('oObj').value) === 'scarce', 'amaç varsayılan: en az kıt kaynak');
+  const inp = pg.locator('input[data-w=Desc_LiquidOil_C]'); const w0 = await inp.inputValue(); await inp.fill('0.1'); await inp.dispatchEvent('change'); await pg.waitForTimeout(400);
+  ok(await pg.locator('input[data-w=Desc_LiquidOil_C]').inputValue() === '0.1' && !(await pg.locator('#wReset').isDisabled()), 'kaynak: elle ağırlık saklanır');
+  await pg.click('#wReset'); await pg.waitForTimeout(300); ok(await pg.locator('input[data-w=Desc_LiquidOil_C]').inputValue() === w0, 'kaynak: ağırlıklar haritaya döner');
   // 4 oyun sonu ürünü varsayılanı (eskiden iterlimit): çözülür
   await pg.evaluate(() => { const D = SFData, id = n => Object.entries(D.items).find(([, v]) => v.n === n)[0]; window.__p4 = SFCore.planner.plan({ targets: ['Ballistic Warp Drive', 'AI Expansion Server', 'Biochemical Sculptor', 'Nuclear Pasta'].map(n => ({ item: id(n), rate: 2 })), explain: false }).ok; }); ok(await pg.evaluate(() => window.__p4), 'tarayıcıda 4 oyun sonu ürünü çözülür');
   // mobil

@@ -27,3 +27,6 @@ Bu "tesis yeri seçimi + akış" problemidir. Küçük için LP/MIP, büyük iç
 2. Bölge modu (tek daire).
 3. Üretim ağacı bölme (hangi ara ürün nerede üretilir).
 4. Çok bölgeli yer seçimi + taşıma.
+
+## Ek fikir: fazla üretim, depo ve AWESOME Sink (kullanıcı isteği)
+Hedeften "şu kadar fazla üret" denir; fazlası ana depoya (Dimensional Depot) gider ve oradan kullanılır; depo dolunca kalan AWESOME Sink'e verilir, böylece hat tıkanmaz, makine durmaz ve sürekli bilet basılır. Planlayıcıya "fazla üretim hedefi" ve "sink'e giden akış" olarak eklenecek. Depo hız/kapasite verisi ve Sink puan/bilet tablosu elde yok (oyun dosyası gerekir); sayı uydurulmaz.

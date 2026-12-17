@@ -249,11 +249,18 @@
       ${vPowerBudget()}
       <h3>Hazır senaryolar (mevcut plana göre)</h3><table><thead><tr><th>Senaryo</th><th class="n">Yapı</th><th class="n">MW</th></tr></thead><tbody>${scRows}</tbody></table>`;
   }
+  function vScarcity() {
+    const on = state.objective === 'scarce', tbl = W.scarcity().map(o => { const ov = state.weights[o.res], w = ov != null ? ov : o.weight;
+      return `<tr><td>${esc((D.items[o.res] || { n: o.res }).n)}</td><td class="n">${o.count}</td><td class="n">${o.pure}/${o.normal}/${o.impure}</td><td class="n">${o.cap.toFixed(0)}</td><td class="n">${f1(o.mapWeight)}</td><td class="n"><input type="number" step="0.01" min="0" data-w="${o.res}" value="${+(+w).toFixed(2)}" style="width:5em" aria-label="${esc((D.items[o.res] || { n: o.res }).n)} ağırlığı"></td></tr>`; }).join('');
+    return `<h3>Kaynak kıtlığı ve ağırlıkları</h3><p class="note">Ağırlık = demir kapasitesi ÷ kaynak kapasitesi (haritadaki tüm düğümler, Mk.3 %250). Büyük sayı = nadir. Su bol sayılır (0,05). ${on ? 'Amaç "en az kıt kaynak": plan bu ağırlıklarla seçilir.' : 'Şu an amaç eşit ağırlık; ağırlıklar yalnızca "en az kıt kaynak" amacında kullanılır.'} Bu, haritadaki üst sınırdır, kurduğun kapasite değil; sayılar oyunda ölçülmedi (<i>calculated</i>).</p>
+      <table><thead><tr><th>Kaynak</th><th class="n">Düğüm</th><th class="n">Saf/Normal/Kirli</th><th class="n">Kapasite /dk</th><th class="n">Haritadan</th><th class="n">Kullanılan</th></tr></thead><tbody>${tbl}</tbody></table>
+      <p><button type="button" id="wReset"${Object.keys(state.weights).length ? '' : ' disabled'}>Ağırlıkları haritaya döndür</button></p>`;
+  }
   function vSrc() {
     const m = cur.plan.meta;
     return `<p>Oyun sürümü etiketi: <b>${esc(m.gameVersion)}</b> · veri durumu: <b>${esc(m.dataStatus)}</b></p><p class="note">${esc(D.meta.source)}</p><p class="note">${esc(D.meta.crossCheck)}</p>
       <p class="note">Hiçbir sayı "doğrulandı" değildir: durumlar <i>calculated</i> (oyun verisinden hesap) ve <i>estimated</i> (tahmin: araç süreleri, kaynak kuyusu gücü, değişken güç ortalaması). Doğrulama için oyun içi ölçüm gerekir.</p>
-      <p class="note">Amaç ağırlıkları: ${esc(JSON.stringify(m.weights))} (katı maden 1; su ucuz).</p><p class="note">Düğüm verisi: ${esc(SFNodes.meta.source)}</p>`;
+      <p class="note">Düğüm verisi: ${esc(SFNodes.meta.source)}</p>${vScarcity()}`;
   }
 
   function renderTargets() {
@@ -290,6 +297,7 @@
     else if (t.id === 'bOrder') { state.budget.order = t.value.split(',').map(x => x.trim()).filter(Boolean); persist(); view(); }
     else if (t.dataset.coll) { t.checked ? collOn.add(t.dataset.coll) : collOn.delete(t.dataset.coll); view(); }
     else if (t.dataset.mapimg !== undefined) { mapImg = t.checked; view(); }
+    else if (t.dataset.w) { const o = W.scarcity().find(x => x.res === t.dataset.w), v = Math.max(0, num(t.value)); if (Math.abs(v - o.weight) < 1e-9) delete state.weights[t.dataset.w]; else state.weights[t.dataset.w] = v; recalc(); }
     else if (t.dataset.res) { t.checked ? mapRes.add(t.dataset.res) : mapRes.delete(t.dataset.res); view(); }
   });
   $('view').addEventListener('click', e => {
@@ -297,6 +305,7 @@
     const msvg = e.target.closest('svg.map'); if (measuring && msvg && !moveMod) { if (mpts.length >= 2) mpts = []; mpts.push(pickPoint(msvg, e)); view(); return; }
     const nd = e.target.closest('[data-n]'); if (nd) { selNode = +nd.dataset.n; selColl = -1; view(); return; }
     const cd = e.target.closest('[data-c]'); if (cd) { selColl = +cd.dataset.c; selNode = -1; view(); return; }
+    if (e.target.id === 'wReset') { state.weights = {}; recalc(); return; }
     const ms = e.target.closest('[data-measure]'); if (ms) { measuring = !measuring; if (!measuring) mpts = []; view(); return; }
     if (e.target.closest('[data-measure-clear]')) { mpts = []; view(); return; }
     const fit = e.target.closest('[data-mapfit]'); if (fit) { fitResults(); return; }
