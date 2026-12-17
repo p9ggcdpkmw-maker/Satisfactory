@@ -132,4 +132,4 @@ Plan satırında: kilitli değilse "öneri" + topluluk tier rozeti (`shared/data
 
 ## Üretim akış şeması (Planlayıcı sekmesi)
 - `shared/core/diagram.js` (`SFCore.diagram.build`): plandan düğüm (kaynak, makine grubu, hedef, fazla) + ok (eşya, /dk). Ok hızı = üreticinin payı × tüketici ihtiyacı (hesap). Döngü (yan ürün geri dönüşü) kenarları `back` = kesikli. Test: `tests/core-diagram.test.js`.
-- `planner/app.js` `flowSvg()`: planın üstünde `<details open>`; kutu = makine adı ×adet · saat, ok = eşya ve /dk. Bilinen eksik: etiketler yoğun planlarda üst üste biner, sürükleme/yakınlaştırma yok.
+- `planner/app.js` `flowSvg()`: planın üstünde `<details open>`; kutu = makine adı ×adet · saat, ok = eşya ve /dk. Ok bağlantı noktaları kutu kenarında dağıtılır; tekerlek=yakınlaştır, sürükle=kaydır, çift tık=sıfırla. Yoğun planda bazı etiketler hâlâ üst üste binebilir.

@@ -103,6 +103,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button'); await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd'); await pg.waitForSelector('svg[aria-label="Üretim akış şeması"]');
   ok((await pg.locator('svg[aria-label="Üretim akış şeması"] rect').count()) >= 6 && (await pg.locator('svg[aria-label="Üretim akış şeması"] path[marker-end]').count()) >= 6, 'plan: akış şeması kutu ve oklar');
   await pg.locator('svg[aria-label="Üretim akış şeması"]').screenshot({ path: '/tmp/claude-0/s/903510566499/scratchpad/flow.png' });
+  { const sv = pg.locator('svg[aria-label="Üretim akış şeması"]'), t0 = await pg.getAttribute('#fg', 'transform'); await sv.hover(); await pg.mouse.wheel(0, -300); await pg.waitForTimeout(100); ok((await pg.getAttribute('#fg', 'transform')) !== t0, 'akış şeması: tekerlekle yakınlaştırma'); }
   // FICSIT kabuğu: 15 sekme, plansız açılan sekmeler, toplandı işareti, dürüst kayıt kutusu
   await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button');
   ok((await pg.locator('#tabs button').count()) === 15, 'kabuk: 15 gezinme öğesi');

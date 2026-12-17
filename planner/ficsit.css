@@ -32,3 +32,5 @@ svg.map{background:#14171a;border-color:var(--line)}
 .real{color:var(--green)}.calc{color:var(--orange)}.unk{color:var(--muted)}
 @media(max-width:1180px){.layout{grid-template-columns:200px minmax(0,1fr)}.layout>aside{grid-column:1/-1}}
 @media(max-width:860px){.layout{grid-template-columns:1fr}.sidenav{flex-direction:row;overflow-x:auto;position:static}.sidenav button{white-space:nowrap}}
+.fe path{stroke-opacity:.55}.fe:hover path{stroke-opacity:1}.fe:hover text{fill:#fff;font-weight:700}
+svg[aria-label="Üretim akış şeması"]{cursor:grab}
