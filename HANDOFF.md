@@ -129,3 +129,7 @@ Plan satırında: kilitli değilse "öneri" + topluluk tier rozeti (`shared/data
 - Toplananlar: `state.collected` (anahtar `tip:x,y`), haritada toplanan gri/soluk, bilgi panelinde "Toplandı" kutusu, filtrede `toplanan/toplam`; JSON dışa/içe aktarmada taşınır.
 - Save kutusu (Kayıtlar): sadece dosya adı/boyut gösterir, ayrıştırıcı BAĞLI DEĞİL, dürüst mesaj verir. Sonraki adım: gerçek `.sav` + `@etothepii/satisfactory-file-parser` (Web Worker, tarayıcı içi, salt okunur).
 - Hedef eklenince varsayılan sekme Ana Panel'den Planlayıcı'ya geçer.
+
+## Üretim akış şeması (Planlayıcı sekmesi)
+- `shared/core/diagram.js` (`SFCore.diagram.build`): plandan düğüm (kaynak, makine grubu, hedef, fazla) + ok (eşya, /dk). Ok hızı = üreticinin payı × tüketici ihtiyacı (hesap). Döngü (yan ürün geri dönüşü) kenarları `back` = kesikli. Test: `tests/core-diagram.test.js`.
+- `planner/app.js` `flowSvg()`: planın üstünde `<details open>`; kutu = makine adı ×adet · saat, ok = eşya ve /dk. Bilinen eksik: etiketler yoğun planlarda üst üste biner, sürükleme/yakınlaştırma yok.

@@ -100,6 +100,9 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   // kabuk: üçüncü sekme
   await pg.goto('http://localhost:8099/index.html'); await pg.click('#tab-planner'); await pg.waitForTimeout(800);
   ok(await pg.frameLocator('#app').locator('h1').innerText().then(t => t.includes('Planlayıcı')), 'kabukta yeni sekme açılır');
+  await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button'); await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd'); await pg.waitForSelector('svg[aria-label="Üretim akış şeması"]');
+  ok((await pg.locator('svg[aria-label="Üretim akış şeması"] rect').count()) >= 6 && (await pg.locator('svg[aria-label="Üretim akış şeması"] path[marker-end]').count()) >= 6, 'plan: akış şeması kutu ve oklar');
+  await pg.locator('svg[aria-label="Üretim akış şeması"]').screenshot({ path: '/tmp/claude-0/s/903510566499/scratchpad/flow.png' });
   // FICSIT kabuğu: 15 sekme, plansız açılan sekmeler, toplandı işareti, dürüst kayıt kutusu
   await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button');
   ok((await pg.locator('#tabs button').count()) === 15, 'kabuk: 15 gezinme öğesi');
