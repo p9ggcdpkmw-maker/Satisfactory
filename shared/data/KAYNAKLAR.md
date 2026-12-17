@@ -22,3 +22,6 @@ Lisans notu: türev sayılar (oranlar, güç) olgu verisidir; rockfactory MIT te
 
 ## Ek: harita arka plan görseli
 `assets/harita-biyom.jpg`: satisfactory.wiki.gg `Biome_Map.jpg` (5000 px) 2000 px'e küçültüldü. Wiki içeriği CC BY-SA 4.0; oyun sanatı Coffee Stain Studios'a ait (hayran içeriği). Hizalama: ızgara çizgileri ölçüldü (X0 sol kenar px 95, Y0 güney kenarı px 4550, hücre 684,3 px = 1,024 km), `world.js` `MAPIMG`. Düğümler kıyılarla gözle tutarlı; kuzey denizinde bazı düğümler denizde görünüyor (veri/görsel farkı, açıklanmadı). Durum: `estimated`.
+
+## Ek: toplanabilir konumları
+`shared/data/collectibles.js`: satisfactorytools.com harita verisi (`api.new.satisfactorytools.com/data/world/collectibles-*.json`, oyun 1.2.5.0). Sayılar beklenenle birebir (106/298/596/389/257/118). Aynı kaynağın `nodes-*.json` dosyası mevcut `nodes.js` ile 608/608 konum ve saflıkta eşleşti. Oyun içinde ölçülmedi; lisans koşulu incelenmedi.
