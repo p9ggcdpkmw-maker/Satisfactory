@@ -195,3 +195,6 @@ Hedef: yeni save'de oyun sonu eşyalarını seç → haritada komple oyun planı
 
 ## Space Elevator fazları (`shared/data/space-elevator.js`, status manual)
 Wiki tablosu (kullanıcı ekran görüntüsü), faz 1-5, x1 çarpan; faz 4 oyun ekranıyla uyuştu, diğerleri oyunda doğrulanmadı. Henüz UI'ya bağlı DEĞİL (planlayıcı hedefi olarak "kalan faz maliyeti" sıradaki iş). Wiki notu: sonraki fazlar önceki faz parçalarını da ara ürün olarak ister (örn. Modular Engine toplam 1.625), yani gerçek ham madde ihtiyacı faz tablosundan büyük; plan bunu üretim zinciriyle hesaplar.
+
+## Depot yükseltmeleri (`shared/data/depot.js`, status manual)
+Wiki: varsayılan 15/dk ve 1 stack; yükleme 30/60/120/240 dk, stack 2/3/4/5; her kademe maliyeti ağaçlarda aynı (3/47, 7/103, 13/151, 23/199 Mercer/SAM). 120/dk ve %500 maliyetleri oyun ekranıyla uyuştu. Kayıt (guncel.sav) okundu: UploadBoost_01-02 + StackExpansion_01-03 alınmış => şu an 60/dk, 4 stack; ekran görüntüsüyle tutarlı (120/dk ve %500 alınmamış). `SFDepot.fromSchematics(mPurchasedSchematics adları)` bunu hesaplar. Kullanıcı hedefi 240/dk + 5 stack = tam yükseltme. UI'ya bağlı değil.
