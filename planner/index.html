@@ -32,6 +32,12 @@
       <input id="qItem" list="itemList" placeholder="örn. Computer" autocomplete="off"><datalist id="itemList"></datalist></div>
     <div class="row"><label for="qRate">Hız (/dk)</label><input id="qRate" type="number" min="0.01" step="any" value="2"></div>
     <button id="btnAdd" type="button" class="primary">+ Hedef ekle</button>
+    <details class="row" id="elevBox"><summary>Uzay Asansörü kalan fazlar (hedef olarak ekle)</summary>
+      <div class="row"><label for="qElevFrom">Çalışılan faz</label><select id="qElevFrom"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      <div class="row"><label for="qElevMin">Süre (dk)</label><input id="qElevMin" type="number" min="1" step="any" value="180"></div>
+      <div class="row"><label for="qElevMult">Maliyet çarpanı</label><input id="qElevMult" type="number" min="0.1" step="any" value="1"></div>
+      <button id="btnElev" type="button">Kalan fazları hedef yap</button>
+      <p class="note">Faz maliyetleri wiki tablosundan (manual; yalnız faz 4 oyunda doğrulandı). Save yüklüyse faz ve teslimat oradan alınır.</p></details>
     <ul id="targets" class="chips" aria-label="Hedefler"></ul>
 
     <h2>Seçenekler</h2>
@@ -76,6 +82,9 @@
 <script src="../shared/core/budget.js"></script>
 <script src="../shared/core/store.js"></script>
 <script src="../shared/core/save.js"></script>
+<script src="../shared/core/integer.js"></script>
+<script src="../shared/core/depotmode.js"></script>
+<script src="../shared/core/endgame.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

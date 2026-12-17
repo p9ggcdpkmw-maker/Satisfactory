@@ -128,6 +128,11 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.click('[data-tab=harita]'); await pg.locator('g[data-c]').first().dispatchEvent('click'); await pg.check('[data-got]');
   ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı sayacı 1 artar');
   await pg.reload(); await pg.waitForSelector('#tabs button'); await pg.click('[data-tab=harita]'); ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı kalıcı');
+  // Uzay Asansörü kalan fazlar + tam sayı yerleşim + Depot modu
+  await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button');
+  await pg.click('#elevBox summary'); await pg.selectOption('#qElevFrom', '5'); await pg.fill('#qElevMin', '600'); await pg.click('#btnElev');
+  await pg.waitForSelector('#view table'); ok((await pg.locator('#targets li').count()) >= 3, 'asansör: faz 5 hedefleri eklendi');
+  await pg.click('[data-intlayout="1"]'); { const tx2 = await pg.locator('#view').innerText(); ok(tx2.includes('Tam sayı makine yerleşimi') && tx2.includes('Depot modu') && /Sink/.test(tx2), 'tam sayı yerleşim + Sink + Depot paneli'); }
   // gerçek .sav (yalnız yerel veri-ham/oyun/guncel.sav varsa; gitignore'lu, CI'da atlanır)
   const sav = path.join(R, 'veri-ham/oyun/guncel.sav');
   if (fs.existsSync(sav)) {
@@ -136,6 +141,8 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
     const kt = await pg.locator('#view').innerText();
     ok(/588266/.test(kt) && /Açık alternatif tarif\s+\d+ \/ \d+/.test(kt), 'save: build ve açık alt tarif sayısı okundu');
     ok(/Depot kademesi\s+60\/dk/.test(kt), 'save: Depot kademesi 60/dk');
+    await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd'); await pg.waitForSelector('#view table'); await pg.click('[data-tab=alt]');
+    ok((await pg.locator('#view').innerText()).includes('Açılması önerilenler'), 'save: kapalı alternatif tarif önerisi');
     await pg.click('[data-tab=akis]'); ok((await pg.locator('#view tbody tr').count()) > 20, 'save: üretim akışı tablosu');
     await pg.click('[data-tab=yerlesim]'); ok((await pg.locator('#view circle').count()) > 300, 'save: yerleşim noktaları');
     await pg.click('[data-tab=harita]'); ok((await pg.locator('#view').innerText()).match(/Somersloop \((\d+)\/106\)/)[1] > 0, 'save: toplananlar haritaya işlendi');

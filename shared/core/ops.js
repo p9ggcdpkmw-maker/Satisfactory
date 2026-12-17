@@ -107,7 +107,36 @@
     return { item, rate, context: useCtx ? 'plan' : 'alone', bestId: best ? best.id : null, options: opts, status: 'calculated' };
   }
 
-  const api = { recommend, trace, compareSaved, depot, elevator, audit, scenarios };
+  // "Şu alternatif tarifi aç" önerisi: save'den açık alternatifler biliniyorsa (state.unlockedAlt dizi), hepsi açık olsaydı planın kullanacağı KAPALI
+  // alternatifleri bulur; her birinin tek başına açılması halinde amaç ağırlıklı hammadde maliyeti ne kadar düşer hesaplar. Kullanıcı reddederse
+  // (state.forbid'e eklenir) öneri kalkar ve plan tarifsiz yeniden hesaplanır. Durum: calculated (hesap; oyunda ölçülmedi).
+  function suggestUnlocks(state, opts) {
+    opts = opts || {};
+    const D = g.SFData || require('../data/gamedata.js'), WD = C.world || require('./world.js');
+    if (!Array.isArray(state.unlockedAlt)) return { ok: false, error: 'açık tarif listesi yok (save okunmadı)', status: 'unknown', items: [] };
+    const wts = state.objective === 'scarce' ? Object.assign(WD.resourceWeights(state.region), state.weights || {}) : Object.assign({ Desc_Water_C: 0.05 }, state.weights || {});
+    const wcost = raw => raw.reduce((x, o) => x + (wts[o.item] == null ? 1 : wts[o.item]) * o.rate, 0);
+    const base = F.compute(state);
+    if (!base.ok) return { ok: false, error: base.error, status: 'calculated', items: [] };
+    const open = new Set(state.unlockedAlt), c0 = wcost(base.plan.raw);
+    const all = F.compute(Object.assign({}, state, { unlockedAlt: null }));
+    if (!all.ok) return { ok: true, base: { cost: c0 }, items: [], status: 'calculated' };
+    const cand = all.plan.rows.filter(r => r.alt && !open.has(r.id) && !(state.forbid || []).includes(r.id)).map(r => r.id);
+    const R = Object.fromEntries(D.recipes.map(r => [r.id, r]));
+    const items = [];
+    cand.forEach(id => {
+      const c = F.compute(Object.assign({}, state, { unlockedAlt: [...open, id] }));
+      if (!c.ok) return;
+      const c1 = wcost(c.plan.raw), pct = c0 > 0 ? (1 - c1 / c0) * 100 : 0;
+      if (pct < (opts.minPct == null ? 0.5 : opts.minPct)) return;
+      const sch = D.schematics.find(x => x.t === 'Alternate' && x.rec.includes(id));
+      items.push({ id, name: R[id].n, schematic: sch ? sch.id : null, savingPct: pct, machinesDelta: c.plan.totals.machines - base.plan.totals.machines, powerDeltaMW: c.plan.totals.powerMW - base.plan.totals.powerMW, status: 'calculated' });
+    });
+    items.sort((a, b) => b.savingPct - a.savingPct);
+    return { ok: true, base: { cost: c0, machines: base.plan.totals.machines, powerMW: base.plan.totals.powerMW }, items, status: 'calculated' };
+  }
+
+  const api = { recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks };
   g.SFCore = g.SFCore || {}; g.SFCore.ops = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

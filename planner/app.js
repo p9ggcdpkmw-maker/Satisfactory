@@ -151,6 +151,21 @@
     ${near.length ? `<p class="note">Oyuncu konumuna en yakın toplanmamış Somersloop (yatay, kuş uçuşu): ${near.map(n => f1(n.dKm) + ' km').join(', ')}. Hard Drive kapsülleri save'de GUID ile saklanır; ${ex.lootedDropPods - (sum.collectedByType.harddrive || 0)} açılmış kapsül konuma eşlenemedi.</p>` : ''}
     <p class="note">Açık alternatif tarifler plana otomatik uygulandı (Planlayıcı > Açık/kapalı). Kilidi açık olmayan tarifler planda önerilmez; Alt Tarifler sekmesinde kapalılar görünür.</p>`;
   }
+  let showInt = false;
+  function intPanel(p) {
+    if (!showInt) return `<p><button type="button" data-intlayout="1">Tam sayı makine yerleşimini göster (hepsi %100, fazlası Sink'e + Depot)</button></p>`;
+    const Lx = C.integer.layout(p);
+    if (!Lx.ok) return `<p class="err">Tam sayı yerleşim hesaplanamadı: ${esc(Lx.error)}</p>`;
+    const dp = saveData ? saveData.sum.depot : { uploadPerMin: 240, stacks: 5 }, dpSrc = saveData ? 'save\'den (mevcut yükseltme)' : 'varsayım: tam yükseltilmiş Depot (240/dk, 5 stack)';
+    const flows = Object.fromEntries(Lx.surplus.filter(s => s.sinkable).map(s => [s.item, s.rate])), dm = C.depotmode.plan(flows, dp, saveData ? saveData.ex.depotStock : {});
+    return `<h3>Tam sayı makine yerleşimi <span class="tag est">hesaplanan</span> <button type="button" data-intlayout="0">gizle</button></h3>
+      <p><b>${Lx.totals.machines}</b> yapı · <b>${f1(Lx.totals.powerMW)}</b> MW (kesirli plan: ${p.totals.machines} yapı, ${f1(p.totals.powerMW)} MW). Her makine %100; fazla üretim Sink'e gider (${Lx.sink.count} Sink · ${f1(Lx.sink.itemsPerMin)} eşya/dk · ${f1(Lx.sink.pointsPerMin)} puan/dk · ${f1(Lx.sink.mw)} MW; Sink 30 MW, 1200/dk <span class="tag">manual</span>).</p>
+      ${Lx.warnings.map(w => `<div class="note">${esc(w.text)}</div>`).join('')}
+      <table><thead><tr><th>Tarif</th><th>Makine</th><th class="n">Gereken</th><th class="n">Kurulacak (%100)</th><th class="n">Fazla makine</th></tr></thead><tbody>${Lx.rows.map(r => `<tr><td>${esc(L(r.name))}</td><td>${esc(L(r.machineName))}</td><td class="n">${f3(r.exact)}</td><td class="n">${r.machines}</td><td class="n">${r.extraMachines}</td></tr>`).join('')}</tbody></table>
+      <h3>Depot modu: fazlayı Depot'a yükle <span class="tag est">hesaplanan</span></h3>
+      <p class="note">Yükleme hızı ${dp.uploadPerMin}/dk · ${dp.stacks} stack (${dpSrc}). Docs'ta Depot'tan makineye çeken bina yok; Depot yalnız Build Gun/el işçiliğinde kullanılır.</p>
+      ${dm.rows.length ? `<table><thead><tr><th>Eşya</th><th class="n">/dk</th><th class="n">Yükleyici</th><th class="n">Kapasite</th><th class="n">Dolma (dk)</th></tr></thead><tbody>${dm.rows.map(r => `<tr><td>${esc(L(r.name))}</td><td class="n">${f1(r.rate)}</td><td class="n">${r.uploaders}</td><td class="n">${r.capacity}</td><td class="n">${r.fullInMin == null ? '-' : f1(r.fullInMin)}</td></tr>`).join('')}</tbody></table><p>Toplam ${dm.uploaders} Dimensional Depot Uploader (Sink yerine Depot kullanılırsa).</p>` : '<p class="note">Yüklenecek katı fazla yok.</p>'}`;
+  }
   function onSaveFile(f) {
     if (!f) return;
     saveInfo = { name: f.name, size: f.size, ok: /\.sav$/i.test(f.name) && f.size > 0, busy: false }; saveData = null;
@@ -201,7 +216,9 @@
     const alts = D.recipes.filter(r => r.alt && D.machines[r.m].kind === 'production'), ord = { S: 0, A: 1, B: 2, Skip: 4 }, tr = r => ord[SFTiers.tiers[r.n.replace(/^Alternate: /, '')]] ?? 3;
     const unl = state.unlockedAlt, ratio = r => r.i.reduce((x, y) => x + y[1], 0) / (r.o.reduce((x, y) => x + y[1], 0) || 1);
     alts.sort((a, b) => tr(a) - tr(b) || a.n.localeCompare(b.n));
-    return `<h3>Alternatif Tarifler</h3><p class="note">${alts.length} alternatif tarif. Açık/kapalı durumu: ${unl ? 'yüklenen save listesinden' : '<b>bilinmiyor</b> (save yüklenmedi)'}. "Girdi/çıktı" yalnız bu adımın adet oranıdır, zincirin tamamını göstermez; zincir karşılaştırması için Üretim Planlayıcı'da "tarif seçenekleri". Topluluk rozeti yalnız bilgi.</p>
+    const sg = cur && Array.isArray(state.unlockedAlt) ? C.ops.suggestUnlocks(state) : null;
+    const sgHtml = sg && sg.ok ? `<h3>Açılması önerilenler <span class="tag est">hesaplanan</span></h3>${sg.items.length ? `<p class="note">Bu tarifler save'de KAPALI; açılırsa mevcut hedeflerin hammadde maliyeti düşer (tek tek açılma varsayımı). Reddedersen plan o tarifsiz kalır.</p><table><thead><tr><th>Tarif</th><th>Açan şematik</th><th class="n">Maliyet</th><th class="n">Yapı</th><th class="n">MW</th><th></th></tr></thead><tbody>${sg.items.slice(0, 8).map(x => `<tr><td>${esc(L(x.name))}</td><td class="muted">${esc(x.schematic || '?')}</td><td class="n">-%${f1(x.savingPct)}</td><td class="n">${x.machinesDelta > 0 ? '+' : ''}${x.machinesDelta}</td><td class="n">${x.powerDeltaMW > 0 ? '+' : ''}${f1(x.powerDeltaMW)}</td><td><button type="button" data-rejalt="${esc(x.id)}">Reddet</button></td></tr>`).join('')}</tbody></table>` : '<p class="note">Kapalı hiçbir alternatif planı belirgin iyileştirmiyor.</p>'}` : '';
+    return `${sgHtml}<h3>Alternatif Tarifler</h3><p class="note">${alts.length} alternatif tarif. Açık/kapalı durumu: ${unl ? 'yüklenen save listesinden' : '<b>bilinmiyor</b> (save yüklenmedi)'}. "Girdi/çıktı" yalnız bu adımın adet oranıdır, zincirin tamamını göstermez; zincir karşılaştırması için Üretim Planlayıcı'da "tarif seçenekleri". Topluluk rozeti yalnız bilgi.</p>
       <table><thead><tr><th>Tarif</th><th>Makine</th><th>Topluluk</th><th class="n">Girdi/çıktı</th><th class="n">Standart</th><th>Açık mı</th></tr></thead><tbody>${alts.map(r => { const sd = std[r.o[0][0]]; return `<tr><td>${esc(r.n.replace(/^Alternate: /, ''))}<div class="muted">${esc(nm(r.o[0][0]))}</div></td><td>${esc(L(D.machines[r.m].n))}</td><td>${tierTag(r.n) || '–'}</td><td class="n">${f3(ratio(r))}</td><td class="n">${sd ? f3(ratio(sd)) : '–'}</td><td>${unl ? (unl.includes(r.id) ? '<span class="tag ok">açık</span>' : '<span class="tag">kapalı</span>') : '<span class="tag">bilinmiyor</span>'}</td></tr>`; }).join('')}</tbody></table>`;
   }
   function vHd() {
@@ -276,6 +293,7 @@
     }).join('');
     return `${flowSvg()}<p><b>${t.machines}</b> yapı · <b>${f1(t.powerMW)}</b> MW <span class="tag est">${esc(p.status)}</span> · amaç: ${esc(p.objectiveLabel)}${state.forbid.length ? ` · <button type="button" id="clrForbid">${state.forbid.length} yasağı kaldır</button>` : ''}${Object.keys(state.locks).length ? ` · <button type="button" id="clrLocks">kilitleri kaldır</button>` : ''}</p>
     <table><thead><tr><th>Ürün</th><th>Tarif ve neden</th><th>Makine</th><th class="n">Adet</th><th class="n">MW</th><th>Girdi /dk</th><th>Çıktı /dk</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    ${intPanel(p)}
     ${p.surplus.length ? `<h3>Yan ürün fazlası</h3><p>${p.surplus.map(s => `${esc(s.name)} ${f1(s.rate)}/dk`).join(', ')}</p>` : ''}
     ${p.fromStock.length ? `<h3>Eldeki stoktan</h3><p>${p.fromStock.map(s => `${esc(s.name)} ${f1(s.rate)}/dk`).join(', ')}</p>` : ''}`;
   }
@@ -471,6 +489,15 @@ ${nodeInfo()}</aside></div>`;
     $('qPick').value = ''; $('qItem').value = ''; if (tab === 'ana') tab = 'plan'; recalc();
   }
   $('btnAdd').onclick = addTarget;
+  $('btnElev').onclick = () => {
+    const sd = saveData && saveData.ex, from = sd && sd.phase && sd.phase.target ? sd.phase.target : +$('qElevFrom').value;
+    if (sd && sd.phase && sd.phase.target) $('qElevFrom').value = Math.min(5, from);
+    try {
+      const r = C.endgame.remaining({ fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, horizonMin: +$('qElevMin').value || 180 });
+      state.targets = r.targets; if (tab === 'ana') tab = 'plan'; recalc();
+      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} parça türü (maliyetler manual).</div>`;
+    } catch (err) { $('warn').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
+  };
   $('qItem').onkeydown = e => { if (e.key === 'Enter') addTarget(); };
   $('qPick').onchange = () => { $('qItem').value = ''; };
   ['oObj', 'oStd', 'oAlt', 'oPur', 'oClk', 'oMClk', 'oPow', 'oEven', 'oComb'].forEach(id => $(id).addEventListener('change', () => recalc()));
@@ -524,6 +551,8 @@ ${nodeInfo()}</aside></div>`;
     const z = e.target.closest('[data-zoom]'); if (z) { z.dataset.zoom === 'reset' ? (mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, view()) : zoomMap(z.dataset.zoom === 'in' ? 0.7 : 1.4); return; }
     const b = e.target.closest('button'), c = e.target.closest('[data-cell]');
     if (b && b.dataset.rec) { recOpen[b.dataset.rec] = !recOpen[b.dataset.rec]; view(); return; }
+    if (b && b.dataset.intlayout !== undefined) { showInt = b.dataset.intlayout === '1'; view(); return; }
+    if (b && b.dataset.rejalt) { if (!state.forbid.includes(b.dataset.rejalt)) state.forbid.push(b.dataset.rejalt); recalc(); return; }
     if (b && b.dataset.pick) { state.locks[b.dataset.pitem] = b.dataset.pick; recalc(); return; }
     if (b && b.dataset.forbid) { state.forbid.push(b.dataset.forbid); recalc(); }
     else if (b && b.id === 'scSave') { const n = $('scName').value.trim(); if (!n) { $('warn').innerHTML = '<div class="err">Senaryo adı girin.</div>'; return; } const snap = JSON.parse(JSON.stringify(state)); snap.scenarios = {}; state.scenarios[n] = snap; persist(); view(); }

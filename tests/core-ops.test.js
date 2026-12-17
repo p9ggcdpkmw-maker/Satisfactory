@@ -71,3 +71,10 @@ test('tarif önerisi: hedef varsa öneri TÜM PLANA göre (planCost en düşük)
   const c = F.compute(Object.assign({}, st, { locks: { [id('Iron Plate')]: worst.id } }));
   assert.ok(c.ok && Math.abs(c.plan.raw.reduce((x, o) => x + (wts[o.item] == null ? 1 : wts[o.item]) * o.rate, 0) - worst.planCost) < 1e-6);
 });
+test('suggestUnlocks: kapalı alternatif öner, reddedince kalkar; save yoksa bilinmiyor', () => {
+  const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_ComputerSuper_C', rate: 2 }];
+  assert.equal(O.suggestUnlocks(st).ok, false); // unlockedAlt null: save okunmadı, uydurma yok
+  st.unlockedAlt = [];
+  const r = O.suggestUnlocks(st); assert.ok(r.ok && r.items.length > 0 && r.items[0].savingPct > 0 && r.items[0].schematic);
+  st.forbid = [r.items[0].id]; assert.ok(!O.suggestUnlocks(st).items.some(x => x.id === r.items[0].id));
+});
