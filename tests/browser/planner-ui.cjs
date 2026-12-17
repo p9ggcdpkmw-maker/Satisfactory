@@ -16,6 +16,15 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   // modül taşıma: kart düğmesi -> harita hücresi
   await pg.click('[data-tab=moduller]'); const mv = pg.locator('[data-move]').first(); const modId = await mv.getAttribute('data-move'); await mv.click();
   await pg.locator('[data-cell=X7Y7]').click({ force: true }); await pg.click('[data-tab=moduller]'); ok((await pg.locator('#view').innerText()).includes('X7Y7'), 'modül taşındı X7Y7');
+  // harita: düğüm bilgisi, yakınlaştırma, kaydırma
+  await pg.click('[data-tab=harita]');
+  const vb0 = await pg.getAttribute('svg.map', 'viewBox'); await pg.click('[data-zoom=in]'); const vb1 = await pg.getAttribute('svg.map', 'viewBox');
+  ok(+vb1.split(' ')[2] < +vb0.split(' ')[2], 'harita: yakınlaştırma');
+  await pg.click('[data-zoom=reset]'); await pg.locator('circle[data-n]').first().dispatchEvent('click'); ok((await pg.locator('#view').innerText()).includes('Koordinat (m)'), 'harita: düğüm bilgisi');
+  const box = await pg.locator('svg.map').boundingBox(); await pg.click('[data-zoom=in]'); await pg.click('[data-zoom=in]');
+  const a = await pg.getAttribute('svg.map', 'viewBox'); await pg.mouse.move(box.x + 200, box.y + 200); await pg.mouse.down(); await pg.mouse.move(box.x + 100, box.y + 120, { steps: 5 }); await pg.mouse.up();
+  ok((await pg.getAttribute('svg.map', 'viewBox')) !== a, 'harita: sürükleyerek kaydırma');
+  await pg.click('[data-zoom=reset]');
   // yol haritası işaretleme + kalıcılık
   await pg.click('[data-tab=yol]'); await pg.locator('[data-done=power]').check(); await pg.reload(); await pg.waitForSelector('#view table'); await pg.click('[data-tab=yol]');
   ok(await pg.locator('[data-done=power]').isChecked(), 'tamamlanan adım yeniden yüklemede korundu');

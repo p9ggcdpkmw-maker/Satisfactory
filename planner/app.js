@@ -8,6 +8,7 @@
   const f3 = n => n.toLocaleString('tr-TR', { maximumFractionDigits: 3 });
   const PICKS = [['Desc_SpaceElevatorPart_1_C'], ['Desc_SpaceElevatorPart_2_C'], ['Desc_SpaceElevatorPart_3_C'], ['Desc_SpaceElevatorPart_4_C'], ['Desc_SpaceElevatorPart_5_C'], ['Desc_SpaceElevatorPart_6_C'], ['Desc_SpaceElevatorPart_7_C'], ['Desc_SpaceElevatorPart_8_C'], ['Desc_SpaceElevatorPart_9_C'], ['Desc_SpaceElevatorPart_10_C'], ['Desc_SpaceElevatorPart_11_C'], ['Desc_SpaceElevatorPart_12_C'], ['Desc_ComputerSuper_C'], ['Desc_MotorLightweight_C'], ['Desc_ModularFrameHeavy_C'], ['Desc_ModularFrameFused_C']];
   const RES_COLOR = { Desc_OreIron_C: '#d9825b', Desc_OreCopper_C: '#e8a84c', Desc_Stone_C: '#bdb7a9', Desc_Coal_C: '#6b7280', Desc_OreGold_C: '#facc15', Desc_RawQuartz_C: '#f472b6', Desc_Sulfur_C: '#eab308', Desc_OreBauxite_C: '#ef4444', Desc_OreUranium_C: '#34d399', Desc_SAM_C: '#c084fc', Desc_LiquidOil_C: '#a855f7', Desc_Water_C: '#38bdf8', Desc_NitrogenGas_C: '#7dd3fc', Desc_GeothermalEnergy_C: '#fb7185' };
+  const MAPS = 800; let mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
   let state = F.blank(), cur = null, tab = 'plan', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
 
   // ---- veri/biçim ----
@@ -101,6 +102,20 @@
       <div class="acts"><button type="button" data-reject="${m.id}">${off ? 'Geri al' : 'Kurmayacağım / bende var'}</button><button type="button" data-move="${m.id}">Haritada taşı</button></div></div>`;
     }).join('')}</div>`;
   }
+
+  function nodeInfo() {
+    const n = W.nodes[selNode]; if (!n) return '<p class="note">Bir kaynak noktasına tıklayın: tür, saflık, koordinat ve hız görünür.</p>';
+    const c = n.cell, bi = W.biomesOf(c.gx, c.gy), solid = n.type === 'node' || n.type === 'deposit';
+    const rate = n.type === 'node' ? W.MULT[n.purity] * D.machines.Build_MinerMk3_C.ex.perMin * state.node.clock : null;
+    return `<div class="card"><h3>${esc(nm(n.res))}</h3><div>Tür: ${esc(n.type)} · saflık: <b>${esc(n.purity)}</b> · hücre <b>${esc(c.label)}</b> (${esc(bi.join(', ') || 'biyom adayı yok')})</div>
+      <div>Koordinat (m): x ${f1(n.x / 100)}, y ${f1(n.y / 100)}, yükseklik ${f1(n.z / 100)} <span class="tag ok">oyun verisi</span></div>
+      ${rate != null ? `<div>Mk.3 miner, %${Math.round(state.node.clock * 100)} saat: <b>${f1(rate)}/dk</b> <span class="tag est">estimated</span></div>` : solid ? '' : '<div class="muted">Bu tür için tek düğüm hızı hesaplanmadı (kuyu/çökelti).</div>'}</div>`;
+  }
+  function zoomMap(f, cx, cy) { // cx,cy: SVG koordinatı (varsayılan merkez)
+    const v = mapView, nw = Math.min(MAPS, Math.max(MAPS / 16, v.w * f)), k = nw / v.w; cx = cx == null ? v.x + v.w / 2 : cx; cy = cy == null ? v.y + v.h / 2 : cy;
+    mapView = { w: nw, h: nw, x: Math.min(MAPS - nw, Math.max(0, cx - (cx - v.x) * k)), y: Math.min(MAPS - nw, Math.max(0, cy - (cy - v.y) * k)) }; view();
+  }
+  const svgPt = (svg, e) => { const r = svg.getBoundingClientRect(); return { x: mapView.x + (e.clientX - r.left) / r.width * mapView.w, y: mapView.y + (e.clientY - r.top) / r.height * mapView.h, r }; };
   function vMap() {
     const B = W.bounds, S = 800, sx = x => (x - B.xMin) / (B.xMax - B.xMin) * S, sy = y => (y - B.yMin) / (B.yMax - B.yMin) * S;
     const cell = W.CELL_M * 100; let g = '';
@@ -111,14 +126,17 @@
       const c = W.centerOf(a, b), h = cell * S / 750000, x0 = Math.max(0, sx(c.x) - h / 2), y0 = Math.max(0, sy(c.y) - h / 2), x1 = Math.min(S, sx(c.x) + h / 2), y1 = Math.min(S, sy(c.y) + h / 2);
       if (x1 <= x0 || y1 <= y0) continue; // hücrenin haritayla kesişimi yok
       g += `<text x="${x0 + 3}" y="${y0 + 12}" fill="#3b566b" font-size="10">X${a}Y${b}</text>`;
-      cellsTop += `<rect data-cell="X${a}Y${b}" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="transparent" style="cursor:${moveMod ? 'crosshair' : 'default'}"><title>X${a}Y${b} ${esc(W.biomesOf(a, b).join(', '))}</title></rect>`;
+      cellsTop += `<rect data-cell="X${a}Y${b}" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="transparent" style="cursor:crosshair;pointer-events:${moveMod ? 'all' : 'none'}"><title>X${a}Y${b} ${esc(W.biomesOf(a, b).join(', '))}</title></rect>`;
     }
-    W.nodes.filter(n => mapRes.has(n.res) && n.type !== 'geyser').forEach(n => (g += `<circle cx="${sx(n.x)}" cy="${sy(n.y)}" r="${n.purity === 'pure' ? 3.2 : n.purity === 'normal' ? 2.5 : 1.8}" fill="${RES_COLOR[n.res] || '#fff'}" opacity=".85"/>`));
+    const zk = mapView.w / MAPS;
+    W.nodes.forEach((n, ni) => { if (!mapRes.has(n.res) || n.type === 'geyser') return; const r = (n.purity === 'pure' ? 3.2 : n.purity === 'normal' ? 2.5 : 1.8) * Math.max(0.35, Math.sqrt(zk)), sel = ni === selNode;
+      g += `<circle data-n="${ni}" cx="${sx(n.x)}" cy="${sy(n.y)}" r="${sel ? r * 2 : r}" fill="${RES_COLOR[n.res] || '#fff'}" opacity=".9" ${sel ? 'stroke="#fff" stroke-width="1.5"' : ''} style="cursor:pointer"><title>${esc(nm(n.res))} · ${esc(n.purity)}</title></circle>`; });
     cur.modules.modules.forEach(m => { if (!m.placement) return; const x = sx(m.placement.x), y = sy(m.placement.y); g += `<g><rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="#19d3c5" stroke="#fff" stroke-width="1.5"/><text x="${x + 10}" y="${y + 4}" fill="#fff" font-size="12" font-weight="700" paint-order="stroke" stroke="#000" stroke-width="3">${esc(m.name)}</text></g>`; });
     cur.modules.links.forEach(l => { const a = cur.modules.modules.find(m => m.id === l.from).placement, b = cur.modules.modules.find(m => m.id === l.to).placement; if (a && b) g += `<line x1="${sx(a.x)}" y1="${sy(a.y)}" x2="${sx(b.x)}" y2="${sy(b.y)}" stroke="#f4a340" stroke-width="1" stroke-dasharray="4 3" opacity=".7"/>`; });
     const legend = Object.keys(RES_COLOR).filter(k => k !== 'Desc_GeothermalEnergy_C').map(k => `<label><input type="checkbox" data-res="${k}" ${mapRes.has(k) ? 'checked' : ''}><span class="dot" style="background:${RES_COLOR[k]}"></span>${esc(nm(k))}</label>`).join('');
     return `<p class="note">${moveMod ? `<b>"${esc(moveMod)}" modülünü taşımak için bir hücreye tıklayın.</b>` : 'Modül kartında "Haritada taşı"ya basıp hücreye tıklayın.'} Nokta büyüklüğü saflık. Izgara 1,024 km; biyom adı yaklaşık.</p>
-    <div class="legend">${legend}</div><svg class="map" viewBox="0 0 ${S} ${S}" role="img" aria-label="Harita: kaynak düğümleri ve modül yerleri">${g}${cellsTop}</svg>`;
+    <div class="legend">${legend}</div><div class="mapbar"><button type="button" data-zoom="in" aria-label="Yakınlaştır">＋</button><button type="button" data-zoom="out" aria-label="Uzaklaştır">－</button><button type="button" data-zoom="reset">Sıfırla</button> <span class="muted">Tekerlek: yakınlaştır · sürükle: kaydır · noktaya tıkla: bilgi</span></div>
+    <svg class="map" viewBox="${mapView.x} ${mapView.y} ${mapView.w} ${mapView.h}" role="img" aria-label="Harita: kaynak düğümleri ve modül yerleri">${g}${cellsTop}</svg>${nodeInfo()}`;
   }
   function vLinks() {
     if (!cur.modules.links.length) return '<p class="muted">Modüller arası taşıma yok (tek modül).</p>';
@@ -201,6 +219,9 @@
     else if (t.dataset.res) { t.checked ? mapRes.add(t.dataset.res) : mapRes.delete(t.dataset.res); view(); }
   });
   $('view').addEventListener('click', e => {
+    if (dragged) { dragged = false; return; }
+    const nd = e.target.closest('[data-n]'); if (nd) { selNode = +nd.dataset.n; view(); return; }
+    const z = e.target.closest('[data-zoom]'); if (z) { z.dataset.zoom === 'reset' ? (mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, view()) : zoomMap(z.dataset.zoom === 'in' ? 0.7 : 1.4); return; }
     const b = e.target.closest('button'), c = e.target.closest('[data-cell]');
     if (b && b.dataset.forbid) { state.forbid.push(b.dataset.forbid); recalc(); }
     else if (b && b.id === 'clrForbid') { state.forbid = []; recalc(); }
@@ -210,6 +231,16 @@
     else if (c && moveMod) { state.placement[moveMod] = c.dataset.cell; moveMod = ''; recalc(); }
   });
   function bindMap() { /* olaylar $('view') üzerinde delege edilir */ }
+  $('view').addEventListener('wheel', e => { const svg = e.target.closest('svg.map'); if (!svg) return; e.preventDefault(); const p = svgPt(svg, e); zoomMap(e.deltaY < 0 ? 0.8 : 1.25, p.x, p.y); }, { passive: false });
+  let drag = null;
+  $('view').addEventListener('pointerdown', e => { const svg = e.target.closest('svg.map'); if (!svg || moveMod) return; drag = { sx: e.clientX, sy: e.clientY, v: Object.assign({}, mapView), svg }; dragged = false; });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return; const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy; if (Math.abs(dx) + Math.abs(dy) > 5) dragged = true; if (!dragged) return;
+    const r = drag.svg.getBoundingClientRect(), v = drag.v;
+    mapView = { w: v.w, h: v.h, x: Math.min(MAPS - v.w, Math.max(0, v.x - dx / r.width * v.w)), y: Math.min(MAPS - v.h, Math.max(0, v.y - dy / r.height * v.h)) };
+    drag.svg.setAttribute('viewBox', `${mapView.x} ${mapView.y} ${mapView.w} ${mapView.h}`);
+  });
+  window.addEventListener('pointerup', () => { drag = null; });
   $('btnExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([F.exportState(state)], { type: 'application/json' })); a.download = 'Satisfactory_Planlayici_Plan.json'; a.click(); URL.revokeObjectURL(a.href); };
   $('fileImport').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { state = F.importState(await f.text()); writeForm(); recalc(); } catch (err) { $('warn').innerHTML = `<div class="err">Plan yüklenemedi: ${esc(err.message)}. Mevcut plan değişmedi.</div>`; } e.target.value = ''; };
   $('fileUnlock').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { state = F.applyUnlocks(state, JSON.parse(await f.text())); writeForm(); recalc(); } catch (err) { $('warn').innerHTML = `<div class="err">Açık şematik dosyası okunamadı: ${esc(err.message)}.</div>`; } e.target.value = ''; };
