@@ -78,3 +78,13 @@ test('suggestUnlocks: kapalı alternatif öner, reddedince kalkar; save yoksa bi
   const r = O.suggestUnlocks(st); assert.ok(r.ok && r.items.length > 0 && r.items[0].savingPct > 0 && r.items[0].schematic);
   st.forbid = [r.items[0].id]; assert.ok(!O.suggestUnlocks(st).items.some(x => x.id === r.items[0].id));
 });
+test('connections: bağlı olmayan giriş, gelmeyen eşya, yetersiz bant bulunur', () => {
+  const port = (connected, from, ext, beltMax) => ({ connected, from, ext, beltMax });
+  const ok = (i) => ({ machine: 'Build_ConstructorMk1_C', recipe: 'Recipe_IronPlate_C', clock: 1, boost: 1, net: { item: { in: [port(true, [i], [], 120)], out: [port(true, [], [], 120)] }, fluid: { in: [], out: [] } } });
+  const smelt = { machine: 'Build_SmelterMk1_C', recipe: 'Recipe_IngotIron_C', clock: 1, boost: 1, net: { item: { in: [port(true, [], ['MinerMk2'], 120)], out: [port(true, [], [], 120)] }, fluid: { in: [], out: [] } } };
+  assert.equal(O.connections([smelt, ok(0)]).certified, 2);
+  const bad = ok(0); bad.net.item.in = [port(false, [], [], null)]; assert.match(O.connections([smelt, bad]).findings[0].text, /bağlı değil/);
+  const wrong = ok(0); wrong.recipe = 'Recipe_IronRod_C'; wrong.net.item.in = [port(true, [1], [], 120)];
+  const f = O.connections([smelt, Object.assign({}, wrong, { recipe: 'Recipe_IronRod_C' }), { machine: 'x', recipe: 'Recipe_IngotCopper_C', clock: 1, boost: 1, net: smelt.net }]); assert.equal(f.machines, 3);
+  const slow = ok(0); slow.net.item.in[0].beltMax = 20; assert.ok(O.connections([smelt, slow]).findings.some(x => /bant\/boru 20/.test(x.text)));
+});

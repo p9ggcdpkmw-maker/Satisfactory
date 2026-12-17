@@ -136,7 +136,40 @@
     return { ok: true, base: { cost: c0, machines: base.plan.totals.machines, powerMW: base.plan.totals.powerMW }, items, status: 'calculated' };
   }
 
-  const api = { recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks };
+  // Bağlantı denetimi (save'den, SFCore.network ile çıkarılan b.net): port bağlı mı, girdi eşyası bağlı üreticilerden/dış kaynaktan gelebiliyor mu,
+  // ilk bant/boru hızı yeter mi. Ayırıcı/birleştirici mantığı yorumlanmaz ("ulaşılabilir" = bağlı bir yol var). Durum: calculated.
+  function connections(buildings) {
+    const D = g.SFData || require('../data/gamedata.js'), R = Object.fromEntries(D.recipes.map(r => [r.id, r]));
+    const solid = i => D.items[i] && D.items[i].f === 'Solid';
+    const res = { machines: 0, certified: 0, warning: 0, failed: 0, skipped: 0, findings: [], status: 'calculated', scope: 'yerel bağlantı: port, tedarik zinciri (bağlı üreticiler), ilk bant/boru hızı' };
+    buildings.forEach((b, bi) => {
+      const r = R[b.recipe]; if (!r || !b.net) { res.skipped++; return; }
+      res.machines++;
+      const f = []; const add = (sev, text) => f.push({ sev, text });
+      const k = 60 / r.t * (b.clock || 1);
+      [['item', true], ['item', false], ['fluid', true], ['fluid', false]].forEach(([kind, isIn]) => {
+        const list = (isIn ? r.i : r.o).filter(([i]) => (kind === 'item') === solid(i)), ports = b.net[kind][isIn ? 'in' : 'out'], conn = ports.filter(p => p.connected);
+        if (!list.length) return;
+        const what = (kind === 'item' ? 'bant' : 'boru') + (isIn ? ' girişi' : ' çıkışı');
+        if (conn.length < list.length) add('Failed', `${list.length - conn.length} ${what} bağlı değil (${list.length} gerekli, ${conn.length} bağlı)`);
+        if (isIn && conn.length) {
+          const prod = new Set(), ext = conn.some(p => p.ext.length);
+          conn.forEach(p => p.from.forEach(j => { const rr = R[buildings[j].recipe]; if (rr) rr.o.forEach(([i]) => prod.add(i)); }));
+          list.forEach(([i]) => { if (!ext && !prod.has(i)) add('Failed', `${D.items[i].n} için bağlı üretici veya dış kaynak bulunamadı (bant ucu boş olabilir)`); });
+        }
+        if (conn.length) {
+          const top = Math.max(...conn.map(p => (p.beltMax == null ? Infinity : p.beltMax))), need = Math.max(...list.map(([, a]) => a * k * (isIn ? 1 : (b.boost || 1))));
+          if (top < need - 1e-6) add('Warning', `${what}: bant/boru ${top}/dk, gereken ${Math.round(need * 10) / 10}/dk`);
+        }
+      });
+      const sev = f.some(x => x.sev === 'Failed') ? 'Failed' : f.length ? 'Warning' : 'Certified';
+      res[sev === 'Failed' ? 'failed' : sev === 'Warning' ? 'warning' : 'certified']++;
+      f.forEach(x => res.findings.push({ machine: b.machine, recipe: b.recipe, index: bi, sev: x.sev, text: x.text, x: b.x, y: b.y }));
+    });
+    return res;
+  }
+
+  const api = { recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks, connections };
   g.SFCore = g.SFCore || {}; g.SFCore.ops = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

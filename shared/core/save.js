@@ -63,6 +63,9 @@
       machines[t] = (machines[t] || 0) + 1;
     }
     out.buildings = buildings; out.machineCounts = machines;
+    // Bağlantı grafiği: yalnız tarifli üretim makineleri için (portlar, hangi makinelerden/dış kaynaklardan beslendiği, ilk bant hızı).
+    const NET = g.SFCore && g.SFCore.network || (typeof require !== 'undefined' ? require('./network.js') : null);
+    if (NET) { const named = objs.filter(o => PRODUCTION.test(tail(o.typePath || '')) && o.properties && o.properties.mCurrentRecipe).map(o => ({ name: o.instanceName })); const net = NET.build(byName, named); buildings.forEach((b, i) => (b.net = net[i])); out.hasNet = true; } else out.unknown.push('network');
     out.collectedNames = collectedNames;
     return out;
   }

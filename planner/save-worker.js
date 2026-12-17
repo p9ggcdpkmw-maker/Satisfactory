@@ -1,5 +1,5 @@
 // Kayıt okuma işçisi: .sav'ı ayrıştırır (yalnız okuma, dosya ağa gitmez), yalnız normalleştirilmiş özeti döndürür.
-importScripts('../assets/vendor/sf-save-parser.js', '../shared/core/save.js');
+importScripts('../assets/vendor/sf-save-parser.js', '../shared/core/network.js', '../shared/core/save.js');
 onmessage = e => {
   const t0 = Date.now();
   try {

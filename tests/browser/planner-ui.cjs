@@ -144,6 +144,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
     await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd'); await pg.waitForSelector('#view table'); await pg.click('[data-tab=alt]');
     ok((await pg.locator('#view').innerText()).includes('Açılması önerilenler'), 'save: kapalı alternatif tarif önerisi');
     await pg.click('[data-tab=akis]'); ok((await pg.locator('#view tbody tr').count()) > 20, 'save: üretim akışı tablosu');
+    ok((await pg.locator('#view').innerText()).includes('Bağlantı denetimi'), 'save: bağlantı denetimi paneli');
     await pg.click('[data-tab=yerlesim]'); ok((await pg.locator('#view circle').count()) > 300, 'save: yerleşim noktaları');
     await pg.click('[data-tab=harita]'); ok((await pg.locator('#view').innerText()).match(/Somersloop \((\d+)\/106\)/)[1] > 0, 'save: toplananlar haritaya işlendi');
   }
