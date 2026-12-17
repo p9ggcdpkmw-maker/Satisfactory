@@ -163,3 +163,7 @@ Yapıldı: sütun başlıkları (Hammadde/Aşama n/Hedef), kutu seçince yalnız
 - Kutuda saat dağılımı yazar: `6×%100 + 1×%4,4` (tam makineler %100, son makine kesirli). Bu planlayıcının varsayılan davranışı; hepsi eşit saatte olsun diye "Dengeli saat hızı" seçeneği var.
 - Hedef kutusunda EN adı (örn. "Turbo Motor") EN+TR modunda da bulunur (önceki "Eşya bulunamadı" hatası düzeltildi).
 - Doğruluk: matematik dengesi testli (girdi = çıktı), ama tarif/güç verisi `estimated`; oyunda ölçülmedi.
+
+## Harita yerleşimi
+- Harita sekmesi iki sütun: solda büyük harita (sütun genişliği, 1920 px ekranda 984 px), sağda sabit filtre/legend/bilgi sütunu (`.mapgrid`, 1100 px altında tek sütun). Simgeler küçültüldü, modül etiketleri çakışınca aşağı kayar ve yakınlaştırmayla ölçeklenir.
+- `view()` iç içe çizimi sıraya alır (odaktaki girdi blur/change tetikleyince "node to be removed" hatası veriyordu).

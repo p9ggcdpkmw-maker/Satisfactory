@@ -47,3 +47,9 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C
 .fe path{stroke-opacity:.35}.fe text{display:none}.fe.big text,.fe:hover text,.fe.hl text{display:block}
 .fe.hl path,.fe:hover path{stroke-opacity:1}
 #fg.hasSel .fe:not(.hl){opacity:.12}#fg.hasSel .fn:not(.sel){opacity:.45}.fn.sel rect{stroke:#fff;stroke-opacity:1;stroke-width:2}
+/* harita: sol büyük harita, sağda filtre sütunu */
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+.mapmain svg.map{width:100%;min-width:0}
+.mapside{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
+.mapside .legend{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+@media (max-width:1100px){.mapgrid{grid-template-columns:1fr}.mapside{position:static;max-height:none}}
