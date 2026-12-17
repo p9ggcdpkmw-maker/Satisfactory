@@ -305,3 +305,7 @@ Kullanıcı kuralları (sohbetten): Türkçe, kısa ve dürüst. Oyundan/wiki'de
 
 ## Kullanıcı kararı (17 Aralık, akşam)
 Uzay Asansörü faz maliyetleri: wiki tablosu (`shared/data/space-elevator.js`) TEMEL ALINIR; oyunda ilerleyince kullanıcı doğrulama/düzeltme gönderir. Faz 5 ekranı beklenmez.
+
+## Kontrol turu (17 Aralık): denetlenmemişleri denetle
+- Bağlantı denetimi, gerçek save üstünde `network.js`'ten bağımsız elle bant yürüyüşüyle sınandı. "Bağlı değil" bulgularının hepsi gerçek (konnektör save'de boş). "Bulunamadı" bulgularında yukarı akış tarandı: hiçbir üretici makineye ulaşılmadı (uçlar boş bant/bölücü girişi); sahte pozitif bulunmadı. Tek not: Motor/Stator/PCC üreticisinde bir Packager çıkışına bağlı bant var, ama Packager o ürünü üretmez, bulgu doğru.
+- Telefon: Pixel 5 görünümü + 4x CPU kısıtı ile gerçek .sav içe aktarma 4,8 sn, JS hatası yok, ana iş parçacığı yığını ~10 MB. Kısıt yalnız ana iş parçacığına uygular, ayrıştırma worker'da. Gerçek telefon RAM'i HÂLÂ ölçülmedi (masaüstü Chromium süreci +~370 MB idi; düşük RAM'li telefonda sorun çıkabilir).
