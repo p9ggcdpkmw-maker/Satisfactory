@@ -107,6 +107,9 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.click('[data-lang=tr]'); await pg.waitForTimeout(300); ok((await pg.locator('#view').innerText()).includes('Demir Külçesi'), 'dil: TR adı görünür'); ok(await pg.locator('svg[aria-label="Üretim akış şeması"] text', { hasText: 'Demir Cevheri' }).count() > 0, 'dil: şemada TR');
   await pg.click('[data-lang=both]'); await pg.waitForTimeout(300); ok((await pg.locator('#view').innerText()).includes('Iron Ingot (Demir Külçesi)'), 'dil: EN+TR birlikte');
   await pg.click('[data-lang=en]'); await pg.waitForTimeout(300); ok(!(await pg.locator('#view').innerText()).includes('Demir Külçesi'), 'dil: EN'); await pg.click('[data-lang=both]'); await pg.waitForTimeout(200);
+  { const n0 = pg.locator('svg[aria-label="Üretim akış şeması"] g.fn').nth(5); await n0.dispatchEvent('click'); await pg.waitForTimeout(100);
+    ok((await pg.locator('#fg.hasSel').count()) === 1 && (await pg.locator('#fg .fe.hl').count()) > 0, 'şema: kutu seçince oklar vurgulanır'); await n0.dispatchEvent('click'); ok((await pg.locator('#fg.hasSel').count()) === 0, 'şema: ikinci tık seçimi kaldırır');
+    ok((await pg.locator('svg[aria-label="Üretim akış şeması"] text', { hasText: 'HAMMADDE' }).count()) === 1, 'şema: sütun başlıkları'); }
   // FICSIT kabuğu: 15 sekme, plansız açılan sekmeler, toplandı işareti, dürüst kayıt kutusu
   await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button');
   ok((await pg.locator('#tabs button').count()) === 15, 'kabuk: 15 gezinme öğesi');

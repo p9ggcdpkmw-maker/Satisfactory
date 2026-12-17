@@ -156,4 +156,4 @@ Plan satırında: kilitli değilse "öneri" + topluluk tier rozeti (`shared/data
 
 ## Tasarım denetimi (impeccable/ui-ux-pro-max/taste/diagram-design kılavuzlarına göre)
 Eklentiler HOOK'larıyla KURULMADI (impeccable ve understand-anything oturum/araç sonrası komut + otomatik güncelleme hook'u çalıştırıyor); yalnız SKILL.md metinleri kılavuz olarak okundu. Ölçülen: yatay taşma yok, h1/main/lang var, etiketsiz girdi yok, odak halkası var (`planner.css`). Düzeltildi: `+ Hedef ekle` kontrastı (3.5:1 → koyu metin/turuncu), `summary` ve onay kutusu hedef boyutu >=24px, `prefers-reduced-motion`.
-Açık (diagram-design ilkeleri): şema 9 düğümden çok (25+) → tek şemada "iki şema" eşiği aşılıyor; bağlantıların hepsi bilgi taşımıyor; turuncu vurgu 1-2 odak düğümle sınırlı olmalı (şimdi tüm oklar turuncu). Öneri: kaynak/ara/hedef gruplama, kutu seçince yalnız onun okları vurgulu, kalan oklar sönük.
+Yapıldı: sütun başlıkları (Hammadde/Aşama n/Hedef), kutu seçince yalnız onun okları vurgulu (diğerleri sönük), etiket yalnız kalın oklarda veya üzerine gelince, uzun adlar kısaltılıp tooltip. Açık: 25+ düğümlü şemayı iki şemaya bölme (örn. hammadde→ara, ara→hedef).

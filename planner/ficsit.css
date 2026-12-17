@@ -43,3 +43,7 @@ button.primary{background:#F28C28;color:#171A1D;font-weight:700}
 summary{min-height:24px;padding-block:4px;cursor:pointer}
 input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C28}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* akış şeması: vurgu yalnız seçilen kutunun okları, geri kalan sönük; etiket yalnız kalın oklarda/üzerine gelince */
+.fe path{stroke-opacity:.35}.fe text{display:none}.fe.big text,.fe:hover text,.fe.hl text{display:block}
+.fe.hl path,.fe:hover path{stroke-opacity:1}
+#fg.hasSel .fe:not(.hl){opacity:.12}#fg.hasSel .fn:not(.sel){opacity:.45}.fn.sel rect{stroke:#fff;stroke-opacity:1;stroke-width:2}
