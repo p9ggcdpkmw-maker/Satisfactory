@@ -167,3 +167,16 @@ Yapıldı: sütun başlıkları (Hammadde/Aşama n/Hedef), kutu seçince yalnız
 ## Harita yerleşimi
 - Harita sekmesi iki sütun: solda büyük harita (sütun genişliği, 1920 px ekranda 984 px), sağda sabit filtre/legend/bilgi sütunu (`.mapgrid`, 1100 px altında tek sütun). Simgeler küçültüldü, modül etiketleri çakışınca aşağı kayar ve yakınlaştırmayla ölçeklenir.
 - `view()` iç içe çizimi sıraya alır (odaktaki girdi blur/change tetikleyince "node to be removed" hatası veriyordu).
+
+## VİZYON / GEREKSİNİMLER (kullanıcı, kod YAZILMADI; sıra: önce save okuma)
+Hedef: yeni save'de oyun sonu eşyalarını seç → haritada komple oyun planı + merkez depo üssü; kullanıcı oyunda yalnız inşa eder.
+1. **Depo (bulut) sayıları yalnız Dimensional Depot için:** MAM yükseltmesiyle yükleme 240/dk (max), 5 stack. Bunlar manual girdi (Docs'ta yok); başka yerde kullanılmaz. Depo modu: modüller fazlayı depoya yükler, girdiyi depodan çeker; yükleyici sayısı = ceil(hız/240) eşya başına.
+2. **Makineler:** overclock/underclock (var: `state.clock`, `evenClock`), Somersloop (var: `state.sloops`, slot sayısı `D.machines[..].sloops`): girdi aynı kalır, çıktı ×2, güç artar. Tam verim, darboğazsız tam sayı makine; fazla ürün Sink'e.
+3. **Save okuma (salt okunur, tarayıcıda), her fabrika için:**
+   - Envanter: eldeki Somersloop vb. Plan "X fabrikasında 5 sloop lazım, sende 3 var → 2'sini haritadan bul" der; eksik sloopları oyuncu konumuna en yakın toplanmamış sloop işaretleriyle gösterir (oyuncu konumu save'de var).
+   - Açık/kapalı tarifler: kapalı bir alternatif tarif planda işe yarıyorsa "şunu aç" önerisi; kullanıcı istemezse reddeder, plan o tarifsiz yeniden hesaplanır (`unlockedAlt`/`forbid` ile mevcut mekanizma).
+   - Mevcut yapılar ve bağlantılar (kurulu fabrika denetimi `ops.audit`).
+   - Toplananlar (`state.collected` otomatik dolar).
+4. Tüm planlar "açık varsayım" olarak başlar, kullanıcı değiştirebilir; save okununca gerçek durumla değişir.
+5. Engel: `@etothepii/satisfactory-file-parser` gerçek bir 1.2 `.sav` ile DENENMEDİ. Gerçek save gelmeden envanter/konum/tarif alanlarının adları bilinmiyor; uydurulmaz (ekranda "bilinmiyor").
+6. Sıra önerisi: (a) tarif sayısı satırı + araç çubuğu + güç/yapı özeti, (b) save ayrıştırma (gerçek .sav ile), (c) depo modu, (d) tam sayı makine + Sink, (e) oyun sonu preset'i + komple harita planı.
