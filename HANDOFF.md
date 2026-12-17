@@ -198,3 +198,14 @@ Wiki tablosu (kullanıcı ekran görüntüsü), faz 1-5, x1 çarpan; faz 4 oyun 
 
 ## Depot yükseltmeleri (`shared/data/depot.js`, status manual)
 Wiki: varsayılan 15/dk ve 1 stack; yükleme 30/60/120/240 dk, stack 2/3/4/5; her kademe maliyeti ağaçlarda aynı (3/47, 7/103, 13/151, 23/199 Mercer/SAM). 120/dk ve %500 maliyetleri oyun ekranıyla uyuştu. Kayıt (guncel.sav) okundu: UploadBoost_01-02 + StackExpansion_01-03 alınmış => şu an 60/dk, 4 stack; ekran görüntüsüyle tutarlı (120/dk ve %500 alınmamış). `SFDepot.fromSchematics(mPurchasedSchematics adları)` bunu hesaplar. Kullanıcı hedefi 240/dk + 5 stack = tam yükseltme. UI'ya bağlı değil.
+
+## Wiki + oyun ekranı çapraz kontrolü (Somersloop, Overclock, Miner, jeneratör, Sink) — status manual
+Doğrulananlar (wiki ekran görüntüsü ↔ en-US.json ↔ kullanıcının oyun ekranı):
+- Güç formülü `taban · saat^1,321929 · (sloop çıktı çarpanı)^2`: Miner tablosu (Mk1 5, Mk2 15, Mk3 45 MW; %250: 16,8 / 50,4 / 151,1) formülle uyuşuyor. Docs üssü 1,321929 (koddaki 1,321928, fark etkisiz).
+- Miner hızı = saflık (0,5/1/2) · saat · taban (Mk1 60, Mk2 120, Mk3 240 /dk); Docs'ta çevrim 1 / 0,5 / 0,25 sn, 1 parça. Oyun ekranı Mk1 saf kireçtaşı: 120/dk, 5 MW, 0,5 sn uyuştu.
+- Power Shard: her shard +%50 saat (Docs `mExtraPotential` 0,5), 3 shard = %250 (ekranda 150/200/250 basamakları).
+- Somersloop yuva ve yuva başına artış (Docs): Constructor 1×1,0; Foundry, Refinery, Assembler, Converter 2×0,5; Manufacturer, Blender, Particle Accelerator, Quantum Encoder 4×0,25; hepsi tam dolu = x2 çıktı, güç = çıktı çarpanı². ÇELİŞKİ: Docs'ta Smelter ve Packager yuvası 0. Oyunda kontrol edilmeli.
+- FICSMAS Fiyonku ekranı: 2 hediye → 1 fiyonku, 12 sn; %250 + sloop: 4,8 sn, 25 giriş / 25 çıkış /dk, 53,7 MW; %60: 20 sn, 6 giriş / 3 çıkış, 2 MW.
+- Jeneratör gücü (wiki = Docs): Biomass 30, Coal 75, Fuel 250, Nuclear 2500 MW; Geothermal Docs'ta taban 0 (saflığa bağlı, wiki 50-600).
+- Sink: kupon maliyet formülleri wiki'de (ilk 3 kupon 500, sonra 250·(ceil(n/3)-1)²+1000, 2998. kuponda sabit 249.501.250). Eşya puanı Docs'ta `mResourceSinkPoints` (örn. Iron Plate 6).
+Eksikler: Sink işleme hızı (eşya/dk) ve toplam puan/dk; Geothermal 50-600 MW'ın saflık eşlemesi; Alien Power Augmenter (Docs: 500 MW taban, +%10 boost, yakıt gerekir; wiki dipnotu görülmedi); Oil/Water/Fracking saflık çarpanları ve hızları; yakıt tüketim hızları (Docs enerji değerinden hesaplanır, wiki ile karşılaştırılmadı); jeneratörde overclock etkisi; kısmi sloop dolumunda güç (yalnız tam dolu doğrulandı).
