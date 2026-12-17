@@ -42,3 +42,15 @@ test('senaryo kaydı plan sürümünde korunur (migrate)', () => {
   const st = F.migrate({ schemaVersion: 1, targets: [], scenarios: { x: { targets: [] } } });
   assert.deepEqual(Object.keys(st.scenarios), ['x']); assert.deepEqual(F.blank().scenarios, {});
 });
+
+test('tarif önerisi: seçenekler maliyete göre sıralı, öneri = en ucuz, fark yüzdesi tutarlı; tier yalnız rozet', () => {
+  const F = require('../shared/core/freedom.js'), D = require('../shared/data/gamedata.js'), O = require('../shared/core/ops.js');
+  const id = n => Object.entries(D.items).find(([, v]) => v.n === n)[0];
+  const r = O.recommend(F.blank(), id('Iron Plate'), 60);
+  assert.ok(r.options.length >= 3 && r.options[0].best && r.bestId === r.options[0].id);
+  r.options.forEach((o, i) => { if (i) assert.ok(o.cost >= r.options[i - 1].cost - 1e-9); assert.ok(Math.abs(o.vsBestPct - (o.cost / r.options[0].cost - 1) * 100) < 1e-6); });
+  assert.equal(r.options.find(o => /Coated Iron Plate/.test(o.name)).tier, 'S');
+  assert.ok(r.options.some(o => !o.alt && o.tier === null), 'standart tarifin rozeti yok');
+  const std = O.recommend(Object.assign(F.blank(), { standardOnly: true }), id('Iron Plate'), 60);
+  assert.ok(std.options.every(o => !o.alt), 'yalnız standart modunda alternatif listelenmez');
+});

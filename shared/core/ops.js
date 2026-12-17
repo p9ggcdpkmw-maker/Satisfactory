@@ -83,7 +83,26 @@
     });
   }
 
-  const api = { trace, compareSaved, depot, elevator, audit, scenarios };
+  // Tarif önerisi: bir ürünün her tarif seçeneği (o tarif ZORLANARAK) aynı hızda planlanır; amaç ağırlıklarıyla maliyet karşılaştırılır.
+  // Öneri = en ucuz seçenek; kullanıcı istediğini seçebilir, seçilenin önerilene farkı gösterilir. Tier rozeti yalnız bilgi (SFTiers), kural değil.
+  function recommend(state, item, rate) {
+    const D = g.SFData || require('../data/gamedata.js'), WD = C.world || require('./world.js'), T = (g.SFTiers || require('../data/tiers.js')).tiers;
+    const wts = state.objective === 'scarce' ? Object.assign(WD.resourceWeights(state.region), state.weights || {}) : Object.assign({ Desc_Water_C: 0.05 }, state.weights || {});
+    const cands = D.recipes.filter(r => r.o[0][0] === item && D.machines[r.m].kind === 'production' && !(state.standardOnly && r.alt) && !(state.forbid || []).includes(r.id) && (!r.alt || !state.unlockedAlt || state.unlockedAlt.includes(r.id)));
+    const opts = [];
+    cands.forEach(r => {
+      const c = F.compute(Object.assign({}, state, { targets: [{ item, rate }], locks: Object.assign({}, state.locks, { [item]: r.id }), have: {}, rejected: [] }));
+      if (!c.ok) return;
+      const raw = c.plan.raw, cost = raw.reduce((x, o) => x + (wts[o.item] == null ? 1 : wts[o.item]) * o.rate, 0);
+      opts.push({ id: r.id, name: r.n, alt: !!r.alt, tier: r.alt ? T[r.n.replace(/^Alternate: /, '')] || null : null, cost, solid: raw.filter(o => o.item !== 'Desc_Water_C').reduce((x, o) => x + o.rate, 0), water: (raw.find(o => o.item === 'Desc_Water_C') || { rate: 0 }).rate, machines: c.plan.totals.machines, powerMW: c.plan.totals.powerMW });
+    });
+    opts.sort((a, b) => a.cost - b.cost);
+    const best = opts[0];
+    opts.forEach(o => { o.vsBestPct = best && best.cost > 0 ? (o.cost / best.cost - 1) * 100 : 0; o.best = o === best; });
+    return { item, rate, bestId: best ? best.id : null, options: opts, status: 'calculated' };
+  }
+
+  const api = { recommend, trace, compareSaved, depot, elevator, audit, scenarios };
   g.SFCore = g.SFCore || {}; g.SFCore.ops = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

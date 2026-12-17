@@ -10,7 +10,7 @@
   const RES_COLOR = { Desc_OreIron_C: '#d9825b', Desc_OreCopper_C: '#e8a84c', Desc_Stone_C: '#bdb7a9', Desc_Coal_C: '#6b7280', Desc_OreGold_C: '#facc15', Desc_RawQuartz_C: '#f472b6', Desc_Sulfur_C: '#eab308', Desc_OreBauxite_C: '#ef4444', Desc_OreUranium_C: '#34d399', Desc_SAM_C: '#c084fc', Desc_LiquidOil_C: '#a855f7', Desc_Water_C: '#38bdf8', Desc_NitrogenGas_C: '#7dd3fc', Desc_GeothermalEnergy_C: '#fb7185' };
   const MAPS = 800; const COLLS = [['sloop', 'Somersloop', '#ff7043'], ['mercer', 'Mercer Sphere', '#cfd8dc'], ['slug_blue', 'Power Slug (mavi)', '#4aa3ff'], ['slug_yellow', 'Power Slug (sarı)', '#ffd60a'], ['slug_purple', 'Power Slug (mor)', '#b266ff'], ['harddrive', 'Hard Drive', '#7cffb2']];
   const collOn = new Set(COLLS.map(c => c[0])); let selColl = -1;
-  let mapQ = '', measuring = false, mpts = [], picking = false;
+  let recOpen = {}, recCache = {}, mapQ = '', measuring = false, mpts = [], picking = false;
   let mapImg = true, mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
   let state = F.blank(), cur = null, tab = 'plan', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
 
@@ -36,7 +36,7 @@
 
   // ---- hesap ----
   function recalc(note) {
-    readForm();
+    readForm(); recCache = {};
     const warn = $('warn'); warn.innerHTML = '';
     if (!state.targets.length) { cur = null; $('minerBasis').textContent = '-'; view(); return; }
     try {
@@ -74,12 +74,29 @@
   const stackTxt = (s, c) => { c = c || 1; return s.frac ? `${s.full} × %${f1(c * 100)} + 1 × %${f1(s.frac * c * 100)}` : `${s.full} × %${f1(c * 100)}`; };
 
   function alts(item) { return D.recipes.filter(r => r.o[0][0] === item && D.machines[r.m].kind === 'production' && !r.o.some(([i]) => D.items[i].fic)); }
+  const TIERC = { S: 'ok', A: 'ok', B: 'est', Skip: '' };
+  const tierTag = n => { const t = SFTiers.tiers[String(n).replace(/^Alternate: /, '')]; return t ? `<span class="tag ${TIERC[t] || ''}" title="Topluluk listesi (xgamingserver, bilgi amaçlı, kural değil)">topluluk: ${t}</span>` : ''; };
+  const recOf = (item, rate) => { const k = item + '|' + rate.toFixed(3); return recCache[k] || (recCache[k] = C.ops.recommend(state, item, rate)); };
+  function recBadge(r, main, locked) { // öneri rozeti: kilitli değilse "öneri", kilitliyse önerilene göre fark
+    if (!locked) return `<span class="tag ok" title="Planlayıcı bu tarifi amaç ağırlıklarına göre seçti">öneri</span>${tierTag(r.name)}`;
+    const rec = recOf(main, r.outputs[0].rate), me = rec.options.find(o => o.id === locked), best = rec.options[0];
+    if (!me || !best) return tierTag(r.name);
+    if (me.best || me.vsBestPct < 0.05) return `<span class="tag ok">senin seçimin = öneri</span>${tierTag(r.name)}`;
+    return `<span class="tag est" title="${esc(best.name)} önerilir">önerilenden %${f1(me.vsBestPct)} pahalı (${esc(best.name.replace(/^Alternate: /, ''))})</span>${tierTag(r.name)}`;
+  }
+  function recPanel(main, rate) {
+    const rec = recOpen[main] && recOf(main, rate); if (!rec) return '';
+    const cur = state.locks[main];
+    return `<div class="card"><b>Tarif seçenekleri: ${esc(nm(main))} ${f1(rate)}/dk</b> <span class="muted">maliyet = amaç ağırlıklı hammadde; her seçenek zorlanarak planlandı (<i>calculated</i>)</span>
+      <table><thead><tr><th>Tarif</th><th>Topluluk</th><th class="n">Maliyet</th><th class="n">Öneriye göre</th><th class="n">Katı ham madde /dk</th><th class="n">Su /dk</th><th class="n">Yapı</th><th class="n">MW</th><th></th></tr></thead><tbody>${rec.options.map(o => `<tr><td>${esc(o.name)}${o.best ? ' <span class="tag ok">öneri</span>' : ''}${cur === o.id ? ' <span class="tag">kilitli</span>' : ''}</td><td>${tierTag(o.name) || '–'}</td><td class="n">${f1(o.cost)}</td><td class="n">${o.best ? '–' : '+%' + f1(o.vsBestPct)}</td><td class="n">${f1(o.solid)}</td><td class="n">${f1(o.water)}</td><td class="n">${o.machines}</td><td class="n">${f1(o.powerMW)}</td><td><button type="button" data-pick="${o.id}" data-pitem="${main}">Bunu seç</button></td></tr>`).join('')}</tbody></table>
+      <p class="note">İstediğin tarifi seçebilirsin, en pahalısını bile; seçince kilitlenir, "kilitleri kaldır" ile öneriye dönersin.</p></div>`;
+  }
   function vPlan() {
     const p = cur.plan, t = p.totals;
     const rows = p.rows.map(r => {
       const main = r.outputs[0].item, opts = alts(main), locked = state.locks[main];
       const sel = opts.length > 1 ? `<select data-lock="${main}" aria-label="${esc(nm(main))} tarifi"><option value="">Otomatik (en iyi)</option>${opts.map(o => `<option value="${o.id}" ${locked === o.id ? 'selected' : ''}>${esc(o.n)} (${esc(D.machines[o.m].n)})</option>`).join('')}</select>` : '';
-      return `<tr><td>${esc(nm(main))}</td><td>${esc(r.name)}${r.alt ? '<span class="tag alt">alternatif</span>' : ''}${locked ? '<span class="tag">kilitli</span>' : ''}<div class="muted">${esc(r.reason || (explaining ? 'gerekçe hesaplanıyor…' : ''))}</div><details class="trace"><summary>nasıl hesaplandı?</summary>${C.ops.trace(p, r).map(x => `<div><b>${esc(x.label)}:</b> ${esc(x.formula)} = <b>${f3(x.value)}</b> <span class="tag ${x.status === 'estimated' ? 'est' : 'ok'}">${esc(x.status)}</span></div>`).join('')}</details>${sel}</td>
+      return `<tr><td>${esc(nm(main))}</td><td>${esc(r.name)}${r.alt ? '<span class="tag alt">alternatif</span>' : ''}${locked ? '<span class="tag">kilitli</span>' : ''}${opts.length > 1 ? recBadge(r, main, locked) : ''}${opts.length > 1 ? ` <button type="button" data-rec="${main}" data-rate="${r.outputs[0].rate}">${recOpen[main] ? 'seçenekleri gizle' : 'tarif seçenekleri'}</button>` : ''}${recOpen[main] ? recPanel(main, r.outputs[0].rate) : ''}<div class="muted">${esc(r.reason || (explaining ? 'gerekçe hesaplanıyor…' : ''))}</div><details class="trace"><summary>nasıl hesaplandı?</summary>${C.ops.trace(p, r).map(x => `<div><b>${esc(x.label)}:</b> ${esc(x.formula)} = <b>${f3(x.value)}</b> <span class="tag ${x.status === 'estimated' ? 'est' : 'ok'}">${esc(x.status)}</span></div>`).join('')}</details>${sel}</td>
       <td>${esc(r.machineName)}</td><td class="n">${f3(r.exact)}<div class="muted">${stackTxt(r.stack, r.clock)} = ${r.stack.machines} yapı</div></td><td class="n">${f1(r.powerMW)}${r.powerVariable ? '<span class="tag est">ort.</span>' : ''}</td>
       <td>${r.inputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td><td>${r.outputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td>
       <td><button type="button" data-forbid="${r.id}">Yasakla</button></td></tr>`;
@@ -317,6 +334,8 @@
     const fit = e.target.closest('[data-mapfit]'); if (fit) { fitResults(); return; }
     const z = e.target.closest('[data-zoom]'); if (z) { z.dataset.zoom === 'reset' ? (mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, view()) : zoomMap(z.dataset.zoom === 'in' ? 0.7 : 1.4); return; }
     const b = e.target.closest('button'), c = e.target.closest('[data-cell]');
+    if (b && b.dataset.rec) { recOpen[b.dataset.rec] = !recOpen[b.dataset.rec]; view(); return; }
+    if (b && b.dataset.pick) { state.locks[b.dataset.pitem] = b.dataset.pick; recalc(); return; }
     if (b && b.dataset.forbid) { state.forbid.push(b.dataset.forbid); recalc(); }
     else if (b && b.id === 'scSave') { const n = $('scName').value.trim(); if (!n) { $('warn').innerHTML = '<div class="err">Senaryo adı girin.</div>'; return; } const snap = JSON.parse(JSON.stringify(state)); snap.scenarios = {}; state.scenarios[n] = snap; persist(); view(); }
     else if (b && b.dataset.scload) { const snap = state.scenarios[b.dataset.scload]; if (snap) { const keep = state.scenarios; state = F.migrate(Object.assign({}, snap, { scenarios: keep })); writeForm(); recalc(); tab = 'isletme'; view(); } }

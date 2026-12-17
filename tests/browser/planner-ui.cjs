@@ -86,6 +86,13 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.click('[data-tab=harita]'); await pg.click('[data-region-clear]'); await pg.waitForTimeout(300); await pg.click('[data-tab=kaynak]');
   ok(!(await pg.locator('#view').innerText()).includes('Bölge modu açık'), 'bölge: kaldırılınca global ağırlıklar');
   await pg.click('[data-tab=moduller]'); ok((await pg.locator('#view').innerText()).includes('taşıma yükünü'), 'modüller: taşıma yükü kazancı gösterilir');
+  // öneri rozeti: tarif seçenekleri açılır, en pahalı seçilince fark gösterilir, kilitler kaldırılınca öneriye döner
+  await pg.click('[data-tab=plan]'); ok((await pg.locator('#view .tag.ok', { hasText: 'öneri' }).count()) > 0, 'öneri: plan satırlarında öneri rozeti');
+  await pg.locator('button[data-rec]').first().click(); ok((await pg.locator('#view').innerText()).includes('Tarif seçenekleri:'), 'öneri: seçenek tablosu açıldı');
+  const picks = pg.locator('button[data-pick]'); const nPick = await picks.count(); ok(nPick >= 2, 'öneri: en az iki seçenek');
+  await picks.nth(nPick - 1).click(); await pg.waitForTimeout(500);
+  ok((await pg.locator('#view').innerText()).includes('önerilenden %'), 'öneri: seçilen pahalı tarifin farkı gösterilir');
+  await pg.click('#clrLocks'); await pg.waitForTimeout(400); ok(!(await pg.locator('#view').innerText()).includes('önerilenden %'), 'öneri: kilit kalkınca öneriye döner');
   // 4 oyun sonu ürünü varsayılanı (eskiden iterlimit): çözülür
   await pg.evaluate(() => { const D = SFData, id = n => Object.entries(D.items).find(([, v]) => v.n === n)[0]; window.__p4 = SFCore.planner.plan({ targets: ['Ballistic Warp Drive', 'AI Expansion Server', 'Biochemical Sculptor', 'Nuclear Pasta'].map(n => ({ item: id(n), rate: 2 })), explain: false }).ok; }); ok(await pg.evaluate(() => window.__p4), 'tarayıcıda 4 oyun sonu ürünü çözülür');
   // mobil
