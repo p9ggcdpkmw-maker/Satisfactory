@@ -217,3 +217,10 @@ Eksikler: Sink işleme hızı (eşya/dk) ve toplam puan/dk; Geothermal 50-600 MW
 - Jeneratör overclock (oyun ekranı, 3 shard %250): Coal 187,5 MW (=75·2,5), su 113 m³/dk (=45·2,5), Fuel 625 MW (=250·2,5). Güç ve su doğrusal. Yakıt tüketiminin doğrusal olduğu varsayım (yakıt koymadan görüntü), doğrulanmadı.
 - Alien Power Augmenter (wiki): her biri bağımsız +500 MW; çarpan = 0,1·yakıtsız + 0,3·yakıtlı (yakıtlı = 5 Alien Power Matrix/dk); toplam = (mevcut üretim + APA·500) · (1 + çarpan). Maliyet: 10 Somersloop, 50 SAM Fluctuator, 100 Cable, 50 Encased Industrial Beam, 25 Motor, 10 Computer.
 Kalan eksikler: Sink işleme hızı; Oil/Water/Fracking hız ve saflık; yakıt tüketim hızları (wiki/oyun); kısmi sloop gücü (çalışan makine); Smelter/Packager yuva çelişkisi (kullanıcı henüz bakmadı).
+
+## Üçüncü oyun ekranı turu (tam sloop gücü, yakıt, Smelter/Packager, Shredder) — status manual
+- Manufacturer çalışırken 4/4 Somersloop (x2): 220 MW = 55 · 2² (Yüksek Hızlı Bağlayıcı: giriş 210 Quickwire + 37,5 Cable + 3,75 Circuit Board /dk, çıkış 7,5/dk = 3,75·2, 16 sn). Tam dolu güç = çıktı çarpanı² ÇALIŞAN makinede doğrulandı. Kısmi dolum gücü hâlâ ölçülmedi.
+- Coal Generator %250, Compacted Coal yakıtı: 17,86/dk, 187,5 MW. Docs enerji değeri Compacted Coal 630 MJ: 187,5·60/630 = 17,857 => yakıt tüketimi saat ile doğrusal (doğrulandı). Su 113 m³/dk (45·2,5).
+- Smelter (Iron Ingot, 4 MW): oyunda 1 Somersloop yuvası var (x2 önizleme 30 -> 60/dk). Docs `mProductionShardSlotSize` Smelter için 0 diyor => Docs yuva değeri tek başına güvenilir DEĞİL; oyunda doğrulanmamış makineler: Foundry, Converter, Quantum Encoder (kullanıcının saydıkları: Constructor 1, Assembler 2, Manufacturer 4, Refinery 2, Particle Accelerator 4, Blender 4).
+- Packager (10 MW): yuva yok (Docs 0 ile uyuşuyor).
+- AWESOME Shredder (Sink): kullanıcının tabanında standart puan 1.372.234 p/dk; DNA 0 p/dk. Sink'in kendi eşya/dk üst sınırı ekranda yok (eksik).
