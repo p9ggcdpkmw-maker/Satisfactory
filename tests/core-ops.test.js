@@ -54,3 +54,20 @@ test('tarif önerisi: seçenekler maliyete göre sıralı, öneri = en ucuz, far
   const std = O.recommend(Object.assign(F.blank(), { standardOnly: true }), id('Iron Plate'), 60);
   assert.ok(std.options.every(o => !o.alt), 'yalnız standart modunda alternatif listelenmez');
 });
+
+test('tarif önerisi: hedef varsa öneri TÜM PLANA göre (planCost en düşük), hedef yoksa tek başına', () => {
+  const F = require('../shared/core/freedom.js'), D = require('../shared/data/gamedata.js'), O = require('../shared/core/ops.js');
+  const id = n => Object.entries(D.items).find(([, v]) => v.n === n)[0];
+  assert.equal(O.recommend(F.blank(), id('Iron Plate'), 60).context, 'alone');
+  const st = Object.assign(F.blank(), { targets: [{ item: id('Computer'), rate: 20 }, { item: id('Heavy Modular Frame'), rate: 10 }] });
+  const row = F.compute(st).plan.rows.find(r => r.outputs[0].item === id('Iron Plate')), r = O.recommend(st, id('Iron Plate'), row.outputs[0].rate);
+  assert.equal(r.context, 'plan');
+  assert.ok(r.options.every(o => o.planCost > 0));
+  const minPlan = Math.min(...r.options.map(o => o.planCost));
+  assert.ok(Math.abs(r.options[0].planCost - minPlan) < 1e-9 && r.options[0].best);
+  r.options.forEach(o => assert.ok(Math.abs(o.vsBestPct - (o.planCost / minPlan - 1) * 100) < 1e-6));
+  // seçeneğin planCost'u, o kilitle kurulan gerçek planın maliyetiyle aynı
+  const W = require('../shared/core/world.js'), wts = W.resourceWeights(null), worst = r.options[r.options.length - 1];
+  const c = F.compute(Object.assign({}, st, { locks: { [id('Iron Plate')]: worst.id } }));
+  assert.ok(c.ok && Math.abs(c.plan.raw.reduce((x, o) => x + (wts[o.item] == null ? 1 : wts[o.item]) * o.rate, 0) - worst.planCost) < 1e-6);
+});

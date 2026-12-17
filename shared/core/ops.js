@@ -89,17 +89,22 @@
     const D = g.SFData || require('../data/gamedata.js'), WD = C.world || require('./world.js'), T = (g.SFTiers || require('../data/tiers.js')).tiers;
     const wts = state.objective === 'scarce' ? Object.assign(WD.resourceWeights(state.region), state.weights || {}) : Object.assign({ Desc_Water_C: 0.05 }, state.weights || {});
     const cands = D.recipes.filter(r => r.o[0][0] === item && D.machines[r.m].kind === 'production' && !(state.standardOnly && r.alt) && !(state.forbid || []).includes(r.id) && (!r.alt || !state.unlockedAlt || state.unlockedAlt.includes(r.id)));
-    const opts = [];
+    const opts = [], wcost = raw => raw.reduce((x, o) => x + (wts[o.item] == null ? 1 : wts[o.item]) * o.rate, 0), ctx = state.targets && state.targets.length;
     cands.forEach(r => {
-      const c = F.compute(Object.assign({}, state, { targets: [{ item, rate }], locks: Object.assign({}, state.locks, { [item]: r.id }), have: {}, rejected: [] }));
+      const lock = Object.assign({}, state.locks, { [item]: r.id });
+      const c = F.compute(Object.assign({}, state, { targets: [{ item, rate }], locks: lock, have: {}, rejected: [] }));
       if (!c.ok) return;
-      const raw = c.plan.raw, cost = raw.reduce((x, o) => x + (wts[o.item] == null ? 1 : wts[o.item]) * o.rate, 0);
-      opts.push({ id: r.id, name: r.n, alt: !!r.alt, tier: r.alt ? T[r.n.replace(/^Alternate: /, '')] || null : null, cost, solid: raw.filter(o => o.item !== 'Desc_Water_C').reduce((x, o) => x + o.rate, 0), water: (raw.find(o => o.item === 'Desc_Water_C') || { rate: 0 }).rate, machines: c.plan.totals.machines, powerMW: c.plan.totals.powerMW });
+      const raw = c.plan.raw;
+      const o = { id: r.id, name: r.n, alt: !!r.alt, tier: r.alt ? T[r.n.replace(/^Alternate: /, '')] || null : null, cost: wcost(raw), solid: raw.filter(x => x.item !== 'Desc_Water_C').reduce((x, y) => x + y.rate, 0), water: (raw.find(x => x.item === 'Desc_Water_C') || { rate: 0 }).rate, machines: c.plan.totals.machines, powerMW: c.plan.totals.powerMW, planCost: null };
+      if (ctx) { const full = F.compute(Object.assign({}, state, { locks: lock })); if (full.ok) { o.planCost = wcost(full.plan.raw); o.planSolid = full.plan.raw.filter(x => x.item !== 'Desc_Water_C').reduce((x, y) => x + y.rate, 0); o.planMachines = full.plan.totals.machines; o.planPowerMW = full.plan.totals.powerMW; } }
+      opts.push(o);
     });
-    opts.sort((a, b) => a.cost - b.cost);
-    const best = opts[0];
-    opts.forEach(o => { o.vsBestPct = best && best.cost > 0 ? (o.cost / best.cost - 1) * 100 : 0; o.best = o === best; });
-    return { item, rate, bestId: best ? best.id : null, options: opts, status: 'calculated' };
+    // Öneri bağlamı: gerçek hedefler varsa TÜM PLANIN maliyeti (seçilen oyun sonu eşyalarına göre), yoksa ürünün tek başına maliyeti. Tek başına sütunları ayrıca kalır.
+    const useCtx = ctx && opts.length && opts.every(o => o.planCost != null), key = o => (useCtx ? o.planCost : o.cost);
+    opts.sort((a, b) => key(a) - key(b));
+    const best = opts[0], alone = opts.reduce((m, o) => (o.cost < m.cost ? o : m), opts[0] || { cost: 0 });
+    opts.forEach(o => { o.best = o === best; o.bestAlone = o === alone; o.vsBestPct = best && key(best) > 0 ? (key(o) / key(best) - 1) * 100 : 0; o.vsAlonePct = alone && alone.cost > 0 ? (o.cost / alone.cost - 1) * 100 : 0; });
+    return { item, rate, context: useCtx ? 'plan' : 'alone', bestId: best ? best.id : null, options: opts, status: 'calculated' };
   }
 
   const api = { recommend, trace, compareSaved, depot, elevator, audit, scenarios };

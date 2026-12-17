@@ -119,3 +119,6 @@ Kullanıcı kararı: adım 4 veri gelince yapılacak. Eksik veri uydurulmaz.
 
 ## Öneri rozeti (bitti)
 Plan satırında: kilitli değilse "öneri" + topluluk tier rozeti (`shared/data/tiers.js`, yalnız bilgi); kilitliyse "önerilenden %X pahalı". "tarif seçenekleri" düğmesi her seçeneği ZORLAYARAK planlayıp tablo verir (`ops.recommend`: maliyet = amaç ağırlıklı hammadde, katı ham madde, su, yapı, MW, öneriye göre %); "Bunu seç" kilitler, "kilitleri kaldır" öneriye döner. En mantıksız tarif de seçilebilir. Sınır: seçenek karşılaştırması ürünü kendi başına planlar (diğer satırların etkileşimi yok); tier listesi tek kaynak, bazı yerlerde çelişiyor (TIER-KARSILASTIRMA.md).
+
+## Öneri bağlamı (güncelleme)
+`ops.recommend`: hedef varsa öneri TÜM PLANA göre (her seçenek ürüne zorlanıp seçili hedefler yeniden planlanır; `planCost`, `vsBestPct`), "tek başına" sütunları ayrıca (`cost`, `vsAlonePct`, `bestAlone`). Hedef yoksa `context:'alone'`.
