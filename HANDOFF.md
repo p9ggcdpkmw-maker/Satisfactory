@@ -309,3 +309,13 @@ Uzay Asansörü faz maliyetleri: wiki tablosu (`shared/data/space-elevator.js`) 
 ## Kontrol turu (17 Aralık): denetlenmemişleri denetle
 - Bağlantı denetimi, gerçek save üstünde `network.js`'ten bağımsız elle bant yürüyüşüyle sınandı. "Bağlı değil" bulgularının hepsi gerçek (konnektör save'de boş). "Bulunamadı" bulgularında yukarı akış tarandı: hiçbir üretici makineye ulaşılmadı (uçlar boş bant/bölücü girişi); sahte pozitif bulunmadı. Tek not: Motor/Stator/PCC üreticisinde bir Packager çıkışına bağlı bant var, ama Packager o ürünü üretmez, bulgu doğru.
 - Telefon: Pixel 5 görünümü + 4x CPU kısıtı ile gerçek .sav içe aktarma 4,8 sn, JS hatası yok, ana iş parçacığı yığını ~10 MB. Kısıt yalnız ana iş parçacığına uygular, ayrıştırma worker'da. Gerçek telefon RAM'i HÂLÂ ölçülmedi (masaüstü Chromium süreci +~370 MB idi; düşük RAM'li telefonda sorun çıkabilir).
+
+## KALANLAR (17 Aralık, sohbet temizlenmeden önce; kullanıcı müsait olunca yapılacak)
+Kullanıcı "devam" yazınca bu listeyi tekrar yaz, sırayla ilerle. Bende tek başına yapılabilecek iş kalmadı.
+Kullanıcı notu: telefon RAM'i önemli değil; PC'de gerçek .sav yüklendi, açıldı, sorun çıkmadı.
+1. **Gerçek oyun ikonları** (harita ikonları oyundan olmadığı için kullanıcıya hoş gelmiyor). Kullanıcıdan FModel PNG'leri gerekir → `assets/ikon/` + `SFIcons.REAL`.
+2. **14 çözülemeyen Hard Drive pod konumu.** Kullanıcıdan FModel ile `Persistent_Level.umap` çıktısı gerekir.
+3. **Oyun içi ölçümler** (kullanıcı verecek; tek seferde toplu iste): Smelter Iron Ingot, Pure Iron Ingot, Particle Accelerator/Converter MW aralığı, Pure node'da Miner Mk.3, 1 sloop slotu dolu güç, %150 clock MW, sloop/overclock değişken güç ölçeklenmesi.
+4. **Modül birleştirme/bölme kuralı**: kullanıcı kuralı söyleyecek.
+5. **EN SON, son kontrolde:** açılış sayfası varsayılanı (planlayıcı önce açılsın mı) ve eski motorlar/üç eski HTML sekmesinin kaldırılması. Yalnız kullanıcı "yüzde yüz doğru" derse yapılır.
+Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator maliyetleri taban).
