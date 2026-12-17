@@ -30,7 +30,7 @@ Kullanıcı `tr.json`, `en-US.json`, `.sav` verdi (üçü `veri-ham/oyun/` altı
 - Gerçek oyun ikonları (PNG yok), `SFIcons.REAL` boş.
 - Açılış sayfası (kök `index.html`) varsayılanı, eski motor emekliliği: kullanıcı onayı yok, dokunulmadı.
 - Hard Drive kapsüllerinin 14'ü haritaya eşlenemedi (GUID); `_UAID_` adlı toplananlar eşlenmedi.
-- Save'in oyun modu ayarları (Space Elevator çarpanı, tarif maliyeti çarpanı) okunmadı: `mapOptions` kişisel veri taşıdığı için okunmadı, `BP_GameState_C` içinde yeri bulunamadı; çarpan elle.
+- Save'den oyun ayarları: yalnız düğüm saflığı okunur (`BP_GameState_C.mNodePuritySettings` = `NPS_AllPure`, kullanıcının ayarıyla tutuyor) ve `mNodeRandomizationSeed`. Space Elevator/tarif maliyeti/güç çarpanları save'de BULUNAMADI (`FGGameRulesSubsystem` yalnız `mHasInitialized`, `PlayerRules` boş; `mapOptions` yalnız kimlik alanları); çarpan elle girilir.
 - Bant/boru/ray bağlantı grafiği ve bağlantı denetimi (save'de var, çözülmedi); `ops.audit` hâlâ yalnız makine adedi.
 - Tier karşılaştırmasındaki 7 tarif sayı farkı (Heavy Oil Residue, Sloppy Alumina…) incelenmedi.
 - Adım 4 kodu: çok hücreli dağıtım, modül birleştirme/ayırma kararı, gerçek taşıma bedeliyle yer seçimi.

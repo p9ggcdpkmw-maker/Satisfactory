@@ -32,6 +32,6 @@ const sav = path.join(__dirname, '../veri-ham/oyun/guncel.sav'), bundle = path.j
 test('gerçek kayıt (yerel dosya varsa)', { skip: !fs.existsSync(sav) }, () => {
   const P = new Function(fs.readFileSync(bundle, 'utf8') + ';return SFSaveParser')(), b = fs.readFileSync(sav);
   const ex = S.extract(P.Parser.ParseSave('k', b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))), sm = S.summarize(ex, D, C, DP);
-  assert.equal(ex.build, 588266); assert.deepEqual(ex.unknown, []); assert.ok(ex.buildings.length > 500);
+  assert.equal(ex.build, 588266); assert.equal(ex.nodePurity, 'NPS_AllPure'); assert.deepEqual(ex.unknown, []); assert.ok(ex.buildings.length > 500);
   assert.ok(sm.altOpen.length + sm.altClosed.length === D.recipes.filter(r => r.alt).length && sm.altOpen.length > 0);
 });

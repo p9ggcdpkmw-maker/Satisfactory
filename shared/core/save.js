@@ -36,6 +36,9 @@
     const gp = first(/BP_GamePhaseManager_C$/), ph = p => { const m = /Phase_(\d+)/.exec(ref(p)); return m ? +m[1] : null; };
     out.phase = gp ? { current: ph(gp.properties.mCurrentGamePhase), target: ph(gp.properties.mTargetGamePhase) } : (out.unknown.push('phase'), null);
 
+    // Oyun ayarı: düğüm saflığı (ENodePuritySettings::NPS_*) save'de var; Space Elevator/tarif/güç çarpanları bulunamadı (GameRules boş), o yüzden okunmaz.
+    const gst = first(/BP_GameState_C$/), np = gst && gst.properties.mNodePuritySettings && gst.properties.mNodePuritySettings.value;
+    out.nodePurity = np && np.value ? String(np.value).replace(/^.*::/, '') : (out.unknown.push('nodePurity'), null);
     const se = first(/Build_SpaceElevator_C$/);
     out.elevatorDelivered = se && se.properties.mInputInventory ? sum(stacks(byName.get(ref(se.properties.mInputInventory)))) : (out.unknown.push('elevator'), null);
 
