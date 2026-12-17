@@ -60,7 +60,30 @@
     return { ok: true, base: { powerMW: base.plan.totals.powerMW, machines: base.plan.totals.machines }, scenarios: out };
   }
 
-  const api = { depot, elevator, audit, scenarios };
+  // Formül izi: bir plan satırının sayıları nasıl çıktı (tarif süresi, makine başına hız, adet, güç). Her adım {label, formula, value, status}.
+  function trace(plan, row) {
+    const D = g.SFData || require('../data/gamedata.js'), MC = C.machine || require('./machine.js'), r = D.recipes.find(x => x.id === row.id);
+    if (!r) return [];
+    const k = 60 / r.t, am = MC.boost(r.m, (plan.opts.sloops || {})[r.m] || 0), out = r.o[0], per = out[1] * k * am.outMult, p = MC.recipePower(r), st = plan.status;
+    const f = n => +n.toFixed(4);
+    return [
+      { label: 'Tarif', formula: `${r.t} sn çevrim → dakikada ${f(k)} çevrim`, value: f(k), status: D.meta.status },
+      { label: 'Makine başına çıktı', formula: `${out[1]} × ${f(k)}${am.outMult !== 1 ? ` × Somersloop ${am.outMult}` : ''}`, value: f(per), status: D.meta.status },
+      { label: 'Makine adedi (kesirli)', formula: `${f(row.outputs[0].rate)}/dk ÷ ${f(per)}/dk (planlayıcı doğrusal programdan seçti)`, value: f(row.exact), status: 'calculated' },
+      { label: 'Fiziksel yapı', formula: `${row.stack.full} tam + ${row.stack.frac ? 'kalan %' + f(row.stack.frac * 100) + ' saat hızında 1' : '0'} (saat %${f(row.clock * 100)})`, value: row.stack.machines, status: 'calculated' },
+      { label: 'Güç', formula: `${f(p.avg)} MW${p.variable ? ' (ortalama, değişken güç)' : ''} × güç çarpanı ${plan.opts.powerMult}${am.powerMult !== 1 ? ` × Somersloop ${am.powerMult}` : ''}, kısmi makine ∝ saat^${f(MC.EXP_PROD)}`, value: f(row.powerMW), status: p.variable ? 'estimated' : st }
+    ];
+  }
+
+  // Kayıtlı senaryolar: durum anlık görüntüleri; her biri yeniden hesaplanıp özetlenir (hata veren atlanır, nedeni yazılır).
+  function compareSaved(saved) {
+    return Object.entries(saved || {}).map(([name, st]) => {
+      try { const c = F.compute(st); return c.ok ? { name, ok: true, powerMW: c.plan.totals.powerMW, machines: c.plan.totals.machines, raw: Object.fromEntries(c.plan.raw.map(r => [r.item, r.rate])) } : { name, ok: false, error: c.error }; }
+      catch (e) { return { name, ok: false, error: String(e.message || e) }; }
+    });
+  }
+
+  const api = { trace, compareSaved, depot, elevator, audit, scenarios };
   g.SFCore = g.SFCore || {}; g.SFCore.ops = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

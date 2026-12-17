@@ -76,7 +76,7 @@
     const rows = p.rows.map(r => {
       const main = r.outputs[0].item, opts = alts(main), locked = state.locks[main];
       const sel = opts.length > 1 ? `<select data-lock="${main}" aria-label="${esc(nm(main))} tarifi"><option value="">Otomatik (en iyi)</option>${opts.map(o => `<option value="${o.id}" ${locked === o.id ? 'selected' : ''}>${esc(o.n)} (${esc(D.machines[o.m].n)})</option>`).join('')}</select>` : '';
-      return `<tr><td>${esc(nm(main))}</td><td>${esc(r.name)}${r.alt ? '<span class="tag alt">alternatif</span>' : ''}${locked ? '<span class="tag">kilitli</span>' : ''}<div class="muted">${esc(r.reason || (explaining ? 'gerekçe hesaplanıyor…' : ''))}</div>${sel}</td>
+      return `<tr><td>${esc(nm(main))}</td><td>${esc(r.name)}${r.alt ? '<span class="tag alt">alternatif</span>' : ''}${locked ? '<span class="tag">kilitli</span>' : ''}<div class="muted">${esc(r.reason || (explaining ? 'gerekçe hesaplanıyor…' : ''))}</div><details class="trace"><summary>nasıl hesaplandı?</summary>${C.ops.trace(p, r).map(x => `<div><b>${esc(x.label)}:</b> ${esc(x.formula)} = <b>${f3(x.value)}</b> <span class="tag ${x.status === 'estimated' ? 'est' : 'ok'}">${esc(x.status)}</span></div>`).join('')}</details>${sel}</td>
       <td>${esc(r.machineName)}</td><td class="n">${f3(r.exact)}<div class="muted">${stackTxt(r.stack, r.clock)} = ${r.stack.machines} yapı</div></td><td class="n">${f1(r.powerMW)}${r.powerVariable ? '<span class="tag est">ort.</span>' : ''}</td>
       <td>${r.inputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td><td>${r.outputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td>
       <td><button type="button" data-forbid="${r.id}">Yasakla</button></td></tr>`;
@@ -169,6 +169,10 @@
 
   // ---- İşletme: Somersloop, denetim, Depot, Uzay Asansörü, senaryo ----
   const num = v => { const n = +v; return n >= 0 && isFinite(n) ? n : 0; };
+  function savedHtml(p) {
+    const list = C.ops.compareSaved(state.scenarios); if (!list.length) return '<p class="muted">Kayıtlı senaryo yok. Hedefleri ve seçenekleri ayarlayıp kaydedin, sonra değiştirip karşılaştırın.</p>';
+    return `<table><thead><tr><th>Ad</th><th class="n">Yapı</th><th class="n">MW</th><th></th></tr></thead><tbody>${list.map(s => s.ok ? `<tr><td>${esc(s.name)}</td><td class="n">${s.machines} (${s.machines - p.totals.machines >= 0 ? '+' : ''}${s.machines - p.totals.machines})</td><td class="n">${f1(s.powerMW)} (${s.powerMW - p.totals.powerMW >= 0 ? '+' : ''}${f1(s.powerMW - p.totals.powerMW)})</td><td><button type="button" data-scload="${esc(s.name)}">Yükle</button> <button type="button" data-scdel="${esc(s.name)}">Sil</button></td></tr>` : `<tr><td>${esc(s.name)}</td><td colspan="2">hesaplanamadı: ${esc(s.error)}</td><td><button type="button" data-scdel="${esc(s.name)}">Sil</button></td></tr>`).join('')}</tbody></table><p class="note">Parantez: şu anki plana göre fark.</p>`;
+  }
   function vOps() {
     const O = C.ops, p = cur.plan, verd = { Certified: 'ok', Warning: 'est', Failed: 'err' };
     const machs = [...new Set(p.rows.map(r => r.machine))].filter(m => D.machines[m].sloops);
@@ -189,7 +193,8 @@
       <h3>Depot (60 dk sonrası)</h3><table><thead><tr><th>Eşya</th><th class="n">Stok</th><th class="n">Çekim /dk</th><th class="n">Net /dk</th><th class="n">60 dk sonra</th></tr></thead><tbody>${depRows}</tbody></table><p class="note">Depot yükleme hızı ve kapasite sınırı oyun verisinde bulunmadı; sınır girilmedi.</p>
       <h3>Uzay Asansörü</h3>${elHtml}<p class="note">Aşama gereksinimleri Docs'ta yok. JSON girin: <code>{"phases":[{"name":"1","parts":{"Desc_SpaceElevatorPart_1_C":50}}],"delivered":{}}</code></p>
       <textarea id="elJson" rows="3" style="width:100%" aria-label="Uzay Asansörü JSON">${esc(JSON.stringify(state.elevator))}</textarea>
-      <h3>Senaryolar (mevcut plana göre)</h3><table><thead><tr><th>Senaryo</th><th class="n">Yapı</th><th class="n">MW</th></tr></thead><tbody>${scRows}</tbody></table>`;
+      <h3>Kayıtlı senaryolar</h3><p><input id="scName" placeholder="senaryo adı" aria-label="senaryo adı"> <button type="button" id="scSave">Mevcut durumu kaydet</button></p>${savedHtml(p)}
+      <h3>Hazır senaryolar (mevcut plana göre)</h3><table><thead><tr><th>Senaryo</th><th class="n">Yapı</th><th class="n">MW</th></tr></thead><tbody>${scRows}</tbody></table>`;
   }
   function vSrc() {
     const m = cur.plan.meta;
@@ -236,6 +241,9 @@
     const z = e.target.closest('[data-zoom]'); if (z) { z.dataset.zoom === 'reset' ? (mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, view()) : zoomMap(z.dataset.zoom === 'in' ? 0.7 : 1.4); return; }
     const b = e.target.closest('button'), c = e.target.closest('[data-cell]');
     if (b && b.dataset.forbid) { state.forbid.push(b.dataset.forbid); recalc(); }
+    else if (b && b.id === 'scSave') { const n = $('scName').value.trim(); if (!n) { $('warn').innerHTML = '<div class="err">Senaryo adı girin.</div>'; return; } const snap = JSON.parse(JSON.stringify(state)); snap.scenarios = {}; state.scenarios[n] = snap; persist(); view(); }
+    else if (b && b.dataset.scload) { const snap = state.scenarios[b.dataset.scload]; if (snap) { const keep = state.scenarios; state = F.migrate(Object.assign({}, snap, { scenarios: keep })); writeForm(); recalc(); tab = 'isletme'; view(); } }
+    else if (b && b.dataset.scdel) { delete state.scenarios[b.dataset.scdel]; persist(); view(); }
     else if (b && b.id === 'clrForbid') { state.forbid = []; recalc(); }
     else if (b && b.id === 'clrLocks') { state.locks = {}; recalc(); }
     else if (b && b.dataset.reject) { const id = b.dataset.reject; state.rejected = state.rejected.includes(id) ? state.rejected.filter(x => x !== id) : state.rejected.concat(id); recalc(); }

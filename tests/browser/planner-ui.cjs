@@ -35,9 +35,14 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.check('#oStd'); await pg.waitForFunction(() => document.querySelector('#view').textContent.length > 100); ok(true, 'seçenek değişimi yeniden hesapladı');
   // işletme sekmesi: denetim, depot, asansör JSON, senaryo
   await pg.click('[data-tab=isletme]'); const t0 = await pg.locator('#view').innerText();
-  ok(t0.includes('Certified') || t0.includes('Failed'), 'işletme: denetim sonucu'); ok(t0.includes('Senaryolar') && t0.includes('Depot'), 'işletme: depot ve senaryo');
+  ok(t0.includes('Certified') || t0.includes('Failed'), 'işletme: denetim sonucu'); ok(t0.includes('senaryolar') && t0.includes('Depot'), 'işletme: depot ve senaryo');
   await pg.locator('[data-built]').first().fill('99'); await pg.locator('[data-built]').first().dispatchEvent('change'); ok((await pg.locator('#view').innerText()).includes('fazla makine'), 'işletme: fazla kurulu makine');
   await pg.fill('#elJson', 'bozuk'); await pg.locator('#elJson').dispatchEvent('change'); ok((await pg.locator('#warn').innerText()).includes('geçersiz'), 'işletme: bozuk asansör JSON uyarısı');
+  // formül izi + kayıtlı senaryo
+  await pg.click('[data-tab=plan]'); await pg.locator('details.trace summary').first().click(); ok((await pg.locator('details.trace').first().innerText()).includes('Makine adedi'), 'plan: formül izi görünür');
+  await pg.uncheck('#oStd'); await pg.waitForTimeout(300); await pg.click('[data-tab=isletme]'); await pg.fill('#scName', 'deneme'); await pg.click('#scSave'); ok((await pg.locator('#view').innerText()).includes('deneme'), 'senaryo kaydedildi');
+  await pg.check('#oStd'); await pg.waitForTimeout(300); await pg.click('[data-tab=isletme]'); await pg.click('[data-scload=deneme]'); await pg.waitForTimeout(300); ok(!(await pg.isChecked('#oStd')), 'senaryo yüklendi (kayıttaki seçenek geri geldi)');
+  await pg.click('[data-tab=isletme]'); await pg.click('[data-scdel=deneme]'); ok(!(await pg.locator('#view').innerText()).includes('deneme'), 'senaryo silindi');
   // mobil
   await pg.setViewportSize({ width: 390, height: 800 }); ok(await pg.evaluate(() => document.documentElement.scrollWidth <= 400), 'mobil: yatay taşma yok');
   // kabuk: üçüncü sekme

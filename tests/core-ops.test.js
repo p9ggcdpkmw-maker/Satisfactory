@@ -27,3 +27,18 @@ test('senaryo: Somersloop senaryosu makine sayısını düşürür; geçersiz se
   const s = r.scenarios.find(x => x.name === 'sloop'); assert.ok(s.ok && s.machines < r.base.machines);
   assert.equal(r.scenarios.find(x => x.name === 'bozuk').ok, false);
 });
+test('formül izi: Iron Plate satırı makine adedi, güç ve somersloop adımlarını içerir ve sayılar satırla tutar', () => {
+  const p = P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 40 }], standardOnly: true, explain: false, sloops: { Build_ConstructorMk1_C: 1 } });
+  const row = p.rows.find(r => r.name === 'Iron Plate'), t = O.trace(p, row);
+  assert.deepEqual(t.map(x => x.label), ['Tarif', 'Makine başına çıktı', 'Makine adedi (kesirli)', 'Fiziksel yapı', 'Güç']);
+  assert.equal(t[1].value, 40); assert.match(t[1].formula, /Somersloop 2/); assert.equal(t[2].value, 1); assert.equal(t[4].value, 16);
+});
+test('kayıtlı senaryolar: karşılaştırma özet verir, bozuk kayıt atlanır', () => {
+  const ok = { targets: [{ item: 'Desc_IronPlate_C', rate: 40 }], standardOnly: true }, bad = Object.assign({}, ok, { clock: 9 });
+  const r = O.compareSaved({ a: ok, b: bad });
+  assert.ok(r[0].ok && r[0].machines > 0); assert.equal(r[1].ok, false);
+});
+test('senaryo kaydı plan sürümünde korunur (migrate)', () => {
+  const st = F.migrate({ schemaVersion: 1, targets: [], scenarios: { x: { targets: [] } } });
+  assert.deepEqual(Object.keys(st.scenarios), ['x']); assert.deepEqual(F.blank().scenarios, {});
+});
