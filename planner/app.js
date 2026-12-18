@@ -589,7 +589,7 @@ ${nodeInfo()}</aside></div>`;
       const r = C.endgame.remaining({ fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, horizonMin: +$('qElevMin').value || 180 });
       const e = full ? 1 : 0;
       if (full) { // aşama aşama boyutlandırma: eşya başına en büyük aşamanın hızı + Depot dolumu (5 stack)
-        const base = { fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, stageMin: +$('qElevMin').value || 120, buildMin: Math.max(1, +$('qBuildMin').value || 600), unlocked: state.unlockedSchematics, playerTier: pt, milestones: $('qMile').checked, depotStock: sd ? sd.depotStock || {} : {} };
+        const base = { fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, stageMin: +$('qElevMin').value || 120, buildMin: 600, unlocked: state.unlockedSchematics, playerTier: pt, milestones: $('qMile').checked, depotStock: sd ? sd.depotStock || {} : {} };
         const feas = t => F.compute(Object.assign({}, state, { targets: t, maxFactories: 0, depotExtra: {} }));
         const fit = b2 => { // seçili tariflerle üretilemeyen hedefleri ayıkla (örn. kilidi açık alternatifsiz üretilemeyen eşya) ve bildir
           let z = C.endgame.sizing(b2), c = feas(z.targets);
@@ -598,7 +598,7 @@ ${nodeInfo()}</aside></div>`;
         };
         let { z: sz, c: c1 } = fit(base);
         let fin = base;
-        if (c1.ok) { fin = Object.assign({}, base, { build: C.endgame.buildCosts(c1.plan, Math.max(0, +$('qBuildX').value || 0)) }); ({ z: sz } = fit(fin)); }
+        if (c1.ok) { const pace = Math.max(1, +$('qBuildPace').value || 30); fin = Object.assign({}, base, { buildMin: Math.max(60, Math.ceil(c1.plan.totals.machines / pace * 60)), build: C.endgame.buildCosts(c1.plan, Math.max(0, +$('qBuildX').value || 0)) }); ({ z: sz } = fit(fin)); r.buildHours = Math.round(fin.buildMin / 6) / 10; r.machines1 = c1.plan.totals.machines; }
         r.dropped = fin.exclude;
         state.targets = sz.targets.map(t => ({ item: t.item, rate: t.rate })); state.depotWhere = $('qDepotWhere').value; state.depotExtra = sz.depotExtra; state.sizing = sz.rows; state.sizingMin = sz.stageMin; state.sizingBuildMin = sz.buildMin;
         r.sizingCount = sz.rows.length;
@@ -607,7 +607,7 @@ ${nodeInfo()}</aside></div>`;
       }
       if (full) { state.maxFactories = Math.max(0, Math.floor(+$('qMaxFac').value || 0)); tab = 'rehber'; } else if (tab === 'ana') tab = 'plan';
       recalc();
-      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${full ? `aşama başına ${r.horizonMin} dk, ${r.sizingCount} eşya (Asansör + Milestone + inşaat + Depot 5 stack)${r.dropped && r.dropped.length ? '; üretilemediği için çıkarıldı: ' + r.dropped.map(i => esc(nm(i))).join(', ') : ''}` : `${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} Uzay Asansörü parça türü`} (maliyetler manual).</div>`;
+      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${full ? `aşama başına ${r.horizonMin} dk, ${r.sizingCount} eşya (Asansör + Milestone + inşaat + Depot 5 stack); inşaat ${r.machines1 || '?'} makine, ${r.buildHours || '?'} saatte kurulur${r.dropped && r.dropped.length ? '; üretilemediği için çıkarıldı: ' + r.dropped.map(i => esc(nm(i))).join(', ') : ''}` : `${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} Uzay Asansörü parça türü`} (maliyetler manual).</div>`;
     } catch (err) { $('warn').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
   };
   $('btnElev').onclick = () => elevPlan(false); $('btnEnd').onclick = () => elevPlan(true);
