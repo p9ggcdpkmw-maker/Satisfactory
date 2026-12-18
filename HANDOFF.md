@@ -341,3 +341,7 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 ## Tavan ve bant verimi (18 Aralık)
 - `state.siteCap` (varsayılan 3): fabrika başına makine tavanı = siteCap × toplam/K. `state.beltPct` (varsayılan 100): bant hızı çarpanı, `logistics.setDerate`; 98 ≈ 1180/dk kullanıcı deneyimi (manual, Docs değeri 1200). Boru etkilenmez.
 - Uzun hatta tren: lojistik karşılaştırması bant/boru/kamyon/tren/dron arasında mesafe ve hıza göre zaten öneriyor.
+
+## Şartname karşılaştırması (18 Aralık)
+- Eklendi: fabrika başına 3 alternatif konum (toplam taşıma yükü farkı % + su uzaklığı), genişleme payı (%250 yerel kapasite - ihtiyaç).
+- Yok / yapılamıyor: arazi-yükseklik-inşaat alanı (veri yok), pompa/yükseklik sınırı, ara depo/tampon boyutu, tren istasyon süreleri gerçek ölçüm, per-ürün stok hedefi ve geri doldurma süresi, save'den mevcut fabrika/makine/tarif okuma (yalnız şematik, envanter, Depot, faz okunuyor; tarayıcıda denenmedi).

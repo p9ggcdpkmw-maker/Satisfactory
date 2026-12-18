@@ -27,3 +27,9 @@ test('bant verimi: %98 bantta 1200/dk akış tek hatta sığmaz', () => {
   L.setDerate(0.98); const b = L.pathCost('Desc_IronPlate_C', 1200, 1000).lines; L.setDerate(1);
   assert.equal(a, 1); assert.equal(b, 2);
 });
+
+test('alternatif konumlar ve genişleme payı her fabrikada var', () => {
+  const r = S.layout(plan, { maxFactories: 4 }), f = r.modules.filter(m => m.id.startsWith('site:'));
+  assert.ok(f.length && f.every(m => m.alternatives.length <= 3 && Array.isArray(m.headroom)));
+  assert.ok(f.some(m => m.alternatives.length));
+});

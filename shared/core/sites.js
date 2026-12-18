@@ -76,7 +76,9 @@
     }
     for (let pass = 0; pass < 2; pass++) { let imp = false; chosen.forEach((c, i) => { cands.forEach(x => { if (chosen.includes(x)) return; const t = chosen.slice(); t[i] = x; const v = solve(t).cost; if (v < cur - 1e-6) { chosen = t; cur = v; imp = true; } }); }); if (!imp) break; }
     const S = solve(chosen);
-    return build(plan, opts, { wKm, chosen, S, rate, rawSet, best, rows, rowBy, hubOnly, naive: M.split(plan, { region }).load.kmPerMinNaive });
+    // alternatif konumlar: her fabrika yeri için en iyi 3 başka aday ve toplam taşıma yükü farkı (%)
+    const alts = {}; chosen.forEach((c, i) => { alts[c.label] = cands.filter(x => !chosen.includes(x)).map(x => { const t = chosen.slice(); t[i] = x; return { cell: x.label, biomes: x.biomes, dPct: (solve(t).cost / Math.max(1e-9, S.cost) - 1) * 100, water: Math.round(wKm(x) * 100) / 100 }; }).sort((a, b) => a.dPct - b.dPct).slice(0, 3); });
+    return build(plan, opts, { alts, wKm, chosen, S, rate, rawSet, best, rows, rowBy, hubOnly, naive: M.split(plan, { region }).load.kmPerMinNaive });
   }
 
   // çözümden modül nesneleri (modules.split ile aynı biçim) ve bağlantılar
@@ -108,6 +110,8 @@
         if (m.id === 'hub') { const h = S.hub, cc = W.cellOf(h.x, h.y); m.placement = { cell: cc.label, biomes: W.biomesOf(cc.gx, cc.gy), x: h.x, y: h.y, why: 'Fabrikalardan gelen ürün akışına göre ağırlıklı merkez (toplam taşıma yükünü en aza indirir).' }; return; }
         const own = m.raw.filter(r => (c.caps[r] || 0) > 0), far = m.raw.filter(r => !(c.caps[r] > 0) || c.caps[r] < rate[r]);
         const sh = far.filter(r => (c.caps[r] || 0) < rate[r]);
+        m.alternatives = (X.alts[c.label] || []).map(a => ({ ...a, dPct: Math.round(a.dPct * 10) / 10 })); // toplam taşıma yükü farkı; arazi/yükseklik hesaba katılmadı
+        m.headroom = own.map(r => ({ item: r, spare: Math.max(0, Math.round((c.caps[r] || 0) - rate[r])) })); // genişleme payı: %250 hızda yerel kapasite - plan ihtiyacı
         m.hauls = sh.map(r => ({ item: r, rate: rate[r] - (c.caps[r] || 0), km: W.dist(c, best[r]) / 1000 })).filter(h => h.km > 0.05);
         m.name = (m.id.startsWith('mine:') ? 'Maden noktası ' : 'Fabrika ') + c.label + ' (' + (m.raw.length ? m.raw.map(fam).join(' + ') : 'montaj') + ')';
         m.placement = { cell: c.label, biomes: c.biomes, x: c.x, y: c.y, why: `${m.rows.length} tarif${own.length ? '; bu bölgedeki hammadde: ' + own.map(r => fam(r) + ' (%250 hızda ' + Math.round(c.caps[r]) + '/dk)').join(', ') : ''}${m.hauls.length ? '; taşınan hammadde: ' + m.hauls.map(h => fam(h.item) + ' ' + Math.round(h.rate) + '/dk ≈ ' + Math.round(h.km * 10) / 10 + ' km').join(', ') : ''}.${region ? ' Seçili bölge içinde.' : ''}` };
