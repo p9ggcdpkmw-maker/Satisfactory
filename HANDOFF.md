@@ -426,3 +426,8 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 - Sonuç büyüklüğü (Tier 0'dan, 120/600 dk): ~11.000 demir cevheri/dk (kullanıcının tahminiyle uyumlu) ama ~144 GW; süreler büyütülünce hızlar küçülür. Süre değerleri kullanıcı tercihi, "ideal" oyuncuya göre değişir.
 
 - İnşaat penceresi artık kurma hızından: `qBuildPace` (saatte makine, varsayılan 30, manual varsayım) → buildMin = ilk geçiş plan makine sayısı ÷ hız × 60. Ölçüm: hız 30/60/120 makine/saat için güç ~140 GW, demir cevheri ~10.3-10.5k/dk (yani inşaat penceresi sonucu neredeyse değiştirmez; güç/ham madde asıl olarak Asansör fazlarının aşama süresinden gelir: 120 dk=141 GW, 240=70, 480=35, 960=17).
+
+## Haritada fabrika rozetleri
+- Kare işaret kaldırıldı. Fabrika/maden noktası, ham madde ikonlarıyla (en çok 3) rozet olarak çizilir; merkez turkuaz "M" dairesi.
+- Etiket kısa: "Demir madeni", "Bakır fabrikası", "Montaj merkezi". Tam ad tooltip'te (`m.name`). Kod: `vMap()` içinde `SFIcons.glyph` + `C.modules.FAM`.
+- Toplanabilir konumları save ile doğrulandı (667 nesne, ortanca 47 cm). Su maskesinde kalan 18 nokta sığ kıyı/gölet, hata değil.
