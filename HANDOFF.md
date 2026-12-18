@@ -441,3 +441,8 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 - 16 sekme x 5 senaryo: NaN/undefined/boş sayfa/JS hatası yok.
 - Düzeltilenler: Hard Drive sekmesi save varken "bilinmiyor" diyordu (artık save'den); Fabrika Yerleşimi uydu zeminli; "veri bekliyor" rozeti artık plan/save varken kalkar; denetim etiketleri Türkçe (Uygun/Uyarı/Eksik); harita notu güncel; Ana Panel başlığı save'den + elle.
 - Bilinen: "HARD DRİVE" büyük harf noktası (lang=tr CSS), kozmetik.
+
+## Gece turu (bant/boru malzemesi)
+- `logiMat(modules)` (planner/app.js): bant/boru seçilen bağlantıların malzemesi inşaat toplamına eklendi; tren/kamyon/drone yolu, direk, yükseltici yok. Test: "inşaat malzemesine bant/boru eklendi".
+- "HARD DRİVE" noktalı İ: chip etiketleri `lang="en"`.
+- YAPILMADI (bilerek): santral yakıtını LP'ye/ham toplama katmak (tabloda zaten Yakıt /dk var, LP'yi değiştirir, riskli); kurulu makine çıktısını hedeften düşmek (anlamı belirsiz); FModel/arazi/azot/oyun içi ölçüm (dış veri gerekir).
