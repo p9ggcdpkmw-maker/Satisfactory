@@ -11,3 +11,12 @@ test('haritadan yerleşim: en çok K fabrika, her makine bir kez, merkez ve bağ
   const ids = r.modules.flatMap(m => m.rows.map(x => x.id));
   assert.equal(new Set(ids).size, ids.length); assert.equal(ids.length, plan.rows.length);
 });
+
+test('fazla üretim: modül başına Depot yükleyici ve Sink sayısı, toplam fazla korunur', () => {
+  const O = require('../shared/core/overflow.js'), I = require('../shared/core/integer.js');
+  const r = S.layout(plan, { maxFactories: 4 }), o = O.assign(plan, r.modules, { uploadPerMin: 240, stacks: 5 });
+  assert.ok(o.ok);
+  const sum = r.modules.reduce((a, m) => a + (m.surplus ? m.surplus.solidPerMin : 0), 0), want = I.layout(plan).surplus.filter(s => s.sinkable).reduce((a, s) => a + s.rate, 0);
+  assert.ok(Math.abs(sum - want) < 1e-6);
+  r.modules.forEach(m => { if (m.surplus) assert.ok(m.surplus.sinks * 1200 >= m.surplus.solidPerMin - 1e-9); });
+});

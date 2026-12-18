@@ -333,3 +333,7 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 - `shared/data/water.js`: `assets/harita-biyom.jpg` renk eşiğinden 100x100 su maskesi (estimated; biyom renkleriyle karışma payı var, Blue Crater gibi). `W.waterNear(x,y)` en yakın göl/deniz uzaklığı (m).
 - `sites.layout`: su borusu taşıma maliyetine girer; her modül kendi suyunu çıkarır (net su, brüt kullanıma orantılı), `m.water = {perMin, extractors100, extractors250, pipes, distKm}`.
 - Doğrulanmadı: göl çıkarıcı sınırı, 9 m derinlik şartı, Water Extractor %250 = 300/dk (kullanıcı beyanı), Mk.2 boru 600/dk.
+
+## Fazla üretim → Depot → Sink (18 Aralık)
+- `shared/core/overflow.js` `assign(plan, modules, dp, stock)`: tam sayı yerleşim artığı üretici paylarına göre modüllere dağılır; `m.surplus = {items(Depot yükleyici/dolma), sinks, sinkMW, solidPerMin, blocked}`. Sink sayısı = katı fazla ÷ 1200 (Depot dolunca tamamı Sink'e gider, hat tıkanmaz). Sıvı/puansız fazla Sink'e gidemez: kartta uyarı.
+- Doğrulanmadı: taşan akışı ayıran bina (Overflow Splitter) adı/kademesi veride yok; Sink 30 MW/1200 dk manual.
