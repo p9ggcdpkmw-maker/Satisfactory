@@ -327,13 +327,28 @@
       <td class="adv">${s.map(x => `${x.label} · ${esc(x.biomes.join('/') || 'biyom adayı yok')} · ${f1(x.capacityPerMin)}/dk (${x.count} düğüm)`).join('<br>')}</td></tr>`;
     }).join('')}</tbody></table><p class="note adv">Biyom adı wiki ızgara tablosundan, hücre düzeyinde yaklaşık; düğüm koordinatları ve sayıları oyun verisinden.</p>`;
   }
+  const FAMN = i => (C.modules.FAM[i] || i).replace(/ \(.*\)$/, '');
+  function modTools() { // kullanıcı grupları + en fazla fabrika sayısı
+    const raws = cur.plan.raw.map(r => r.item).filter(i => i !== 'Desc_Water_C'), opt = x => raws.map(i => `<option value="${i}" ${x === i ? 'selected' : ''}>${esc(FAMN(i))}</option>`).join('');
+    return `<div class="card"><b>Fabrika gruplama</b> <span class="muted adv">Hammaddeleri tek bölgede birleştir (ör. demir + bakır). Otomatik kural, toplam taşıma yükünü (ham madde dahil) en az artıran çifti birleştirir; senin grupların korunur.</span>
+      <div class="acts"><label>En fazla fabrika (merkez hariç; 0 = otomatik birleştirme kapalı) <input type="number" id="maxFac" min="0" max="20" step="1" value="${state.maxFactories || 0}" style="width:4em"></label></div>
+      <div class="acts"><select id="gA" style="width:auto" aria-label="Birinci hammadde">${opt()}</select> + <select id="gB" style="width:auto" aria-label="İkinci hammadde">${opt(raws[1])}</select> <button type="button" data-gadd>Aynı bölgede olsun</button>
+      ${(state.groups || []).map((g, i) => `<span class="tag">${esc(g.map(FAMN).join(' + '))} <button type="button" data-grm="${i}" aria-label="Grubu kaldır">✕</button></span>`).join(' ')}</div></div>`;
+  }
+  function depotBlock() { // oyun sonu planı: Depot'a ayrılan ekstra üretim
+    const ex = state.depotExtra || {}; if (!Object.keys(ex).length) return '';
+    const dp = saveData ? saveData.sum.depot : { uploadPerMin: 240, stacks: 5 }, dm = C.depotmode.plan(ex, dp, saveData ? saveData.ex.depotStock : {});
+    return `<div class="card"><b>Merkez: Depot'a ayrılan üretim</b> <span class="tag est">hesaplanan</span> <span class="muted">${saveData ? 'Depot kademesi save\'den' : 'varsayım: tam yükseltilmiş Depot (240/dk, 5 stack)'} · toplam ${dm.uploaders} yükleyici</span>
+      <table><thead><tr><th>Eşya</th><th class="n">/dk</th><th class="n">Yükleyici</th><th class="n">Depot kapasitesi</th><th class="n">Dolma (saat)</th></tr></thead><tbody>${dm.rows.map(r => `<tr><td>${esc(nm(r.item))}</td><td class="n">${f1(r.rate)}</td><td class="n">${r.uploaders}</td><td class="n">${r.capacity}</td><td class="n">${r.fullInMin == null ? '-' : f1(r.fullInMin / 60)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
   function vMods() {
     const rej = state.rejected, ld = cur.modules.load, gain = ld && ld.kmPerMinNaive > 0 ? (1 - ld.kmPerMin / ld.kmPerMinNaive) * 100 : 0;
-    return `${ld && ld.kmPerMinNaive > 0 ? `<p class="info adv">Yer önerisi toplam taşıma yükünü (akış /dk × yatay mesafe km) ${f1(ld.kmPerMinNaive)} → ${f1(ld.kmPerMin)} düşürüyor (%${f1(gain)}), her modülü en yüksek kapasiteli bölgeye koymaya göre. Yalnız yatay mesafe; arazi ve gerçek taşıma bedeli hesaba katılmadı. <span class="tag est">calculated</span></p>` : ''}<div class="cards">${cur.modules.modules.map(m => {
+    const bad = cur.modules.links.filter(l => !l.transport.options.some(o => o.feasible)), nf = cur.modules.modules.filter(m => m.id !== 'hub').length;
+    return `<p><b>${nf}</b> fabrika + merkez (montaj${Object.keys(state.depotExtra || {}).length ? ' + Depot' : ''}) · ${cur.modules.links.length} bağlantı ${bad.length ? `<span class="tag err">${bad.length} bağlantıda uygun taşıma yok (darboğaz)</span>` : '<span class="tag ok">her bağlantıda yeterli taşıma seçeneği var</span>'}</p>${modTools()}${depotBlock()}${ld && ld.kmPerMinNaive > 0 ? `<p class="info adv">Yer önerisi toplam taşıma yükünü (akış /dk × yatay mesafe km) ${f1(ld.kmPerMinNaive)} → ${f1(ld.kmPerMin)} düşürüyor (%${f1(gain)}), her modülü en yüksek kapasiteli bölgeye koymaya göre. Yalnız yatay mesafe; arazi ve gerçek taşıma bedeli hesaba katılmadı. <span class="tag est">calculated</span></p>` : ''}<div class="cards">${cur.modules.modules.map(m => {
       const pl = m.placement, off = rej.includes(m.id);
-      return `<div class="card" style="${off ? 'opacity:.55' : ''}"><h3>${esc(m.name)} ${off ? '<span class="tag">reddedildi / bende var</span>' : ''}</h3>
+      return `<div class="card" style="${off ? 'opacity:.55' : ''}"><h3>${esc(m.id === 'hub' && Object.keys(state.depotExtra || {}).length ? 'Merkez (montaj + Depot)' : m.name)} ${off ? '<span class="tag">reddedildi / bende var</span>' : ''}</h3>
       <div>${m.machines} yapı · ${f1(m.powerMW)} MW</div>
-      ${pl ? `<div>Yer: <b>${esc(pl.cell)}</b> ${esc((pl.biomes || []).join(', ') || '(biyom adayı yok)')} ${pl.manual ? '<span class="tag">elle</span>' : '<span class="tag est">öneri</span>'}<div class="muted adv">${esc(pl.why)}</div></div>` : ''}
+      ${m.hauls && m.hauls.length ? `<div class="muted">Taşınan ham madde: ${m.hauls.map(h => esc(FAMN(h.item)) + ' ' + Math.round(h.rate) + '/dk (≈ ' + f1(h.km) + ' km)').join(', ')}</div>` : ''}${pl ? `<div>Yer: <b>${esc(pl.cell)}</b> ${esc((pl.biomes || []).join(', ') || '(biyom adayı yok)')} ${pl.manual ? '<span class="tag">elle</span>' : '<span class="tag est">öneri</span>'}<div class="muted adv">${esc(pl.why)}</div></div>` : ''}
       <ul>${m.rows.map(r => `<li>${esc(r.name)} × ${f3(r.exact)} (${esc(r.machineName)})</li>`).join('')}${(m.extractors || []).map(e => `<li>${esc(e.extractorName)} × ${f3(e.stack.exact)} → ${esc(e.name)}</li>`).join('')}</ul>
       <div class="acts"><button type="button" data-reject="${m.id}">${off ? 'Geri al' : 'Kurmayacağım / bende var'}</button><button type="button" data-move="${m.id}">Haritada taşı</button></div></div>`;
     }).join('')}</div>`;
@@ -515,15 +530,19 @@ ${nodeInfo()}</aside></div>`;
     $('qPick').value = ''; $('qItem').value = ''; if (tab === 'ana') tab = 'plan'; recalc();
   }
   $('btnAdd').onclick = addTarget;
-  $('btnElev').onclick = () => {
+  const elevPlan = full => {
     const sd = saveData && saveData.ex, from = sd && sd.phase && sd.phase.target ? sd.phase.target : +$('qElevFrom').value;
     if (sd && sd.phase && sd.phase.target) $('qElevFrom').value = Math.min(5, from);
     try {
       const r = C.endgame.remaining({ fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, horizonMin: +$('qElevMin').value || 180 });
-      state.targets = r.targets; if (tab === 'ana') tab = 'plan'; recalc();
-      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} parça türü (maliyetler manual).</div>`;
+      const e = full ? Math.max(0, +$('qDepotX').value || 0) / 100 : 0;
+      state.targets = r.targets.map(t => ({ item: t.item, rate: t.rate * (1 + e) })); state.depotExtra = e ? Object.fromEntries(r.targets.map(t => [t.item, t.rate * e])) : {};
+      if (full) { state.maxFactories = Math.max(0, Math.floor(+$('qMaxFac').value || 0)); tab = 'moduller'; } else if (tab === 'ana') tab = 'plan';
+      recalc();
+      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} parça türü${e ? `, Depot'a +%${Math.round(e * 100)}` : ''} (maliyetler manual).</div>`;
     } catch (err) { $('warn').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
   };
+  $('btnElev').onclick = () => elevPlan(false); $('btnEnd').onclick = () => elevPlan(true);
   $('qItem').onkeydown = e => { if (e.key === 'Enter') addTarget(); };
   $('qPick').onchange = () => { $('qItem').value = ''; };
   ['oObj', 'oStd', 'oAlt', 'oPur', 'oClk', 'oMClk', 'oPow', 'oEven', 'oComb'].forEach(id => $(id).addEventListener('change', () => recalc()));
@@ -531,7 +550,8 @@ ${nodeInfo()}</aside></div>`;
   $('targets').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { state.targets.splice(+b.dataset.rm, 1); recalc(); } };
   $('view').addEventListener('change', e => {
     const t = e.target;
-    if (t.dataset.lock !== undefined) { if (t.value) state.locks[t.dataset.lock] = t.value; else delete state.locks[t.dataset.lock]; recalc(); }
+    if (t.id === 'maxFac') { state.maxFactories = Math.max(0, Math.floor(num(t.value))); recalc(); }
+    else if (t.dataset.lock !== undefined) { if (t.value) state.locks[t.dataset.lock] = t.value; else delete state.locks[t.dataset.lock]; recalc(); }
     else if (t.dataset.done) { state.done = t.checked ? state.done.concat(t.dataset.done) : state.done.filter(x => x !== t.dataset.done); persist(); cur.roadmap.steps.forEach(s => (s.done = state.done.includes(s.id))); view(); }
     else if (t.dataset.sloop) { state.sloops[t.dataset.sloop] = Math.min(D.machines[t.dataset.sloop].sloops, Math.floor(num(t.value))); recalc(); }
     else if (t.dataset.built) { state.built[t.dataset.built] = Math.floor(num(t.value)); persist(); view(); }
@@ -592,6 +612,8 @@ ${nodeInfo()}</aside></div>`;
     else if (b && b.id === 'clrLocks') { state.locks = {}; recalc(); }
     else if (b && b.dataset.reject) { const id = b.dataset.reject; state.rejected = state.rejected.includes(id) ? state.rejected.filter(x => x !== id) : state.rejected.concat(id); recalc(); }
     else if (b && b.dataset.move) { moveMod = b.dataset.move; tab = 'harita'; view(); }
+    else if (b && b.dataset.gadd !== undefined) { const a = $('gA').value, c = $('gB').value; if (a === c) return; const u = new Set([a, c]); state.groups = (state.groups || []).filter(g => { const hit = g.some(x => u.has(x)); if (hit) g.forEach(x => u.add(x)); return !hit; }).concat([[...u]]); recalc(); }
+    else if (b && b.dataset.grm !== undefined) { state.groups.splice(+b.dataset.grm, 1); recalc(); }
     else if (c && moveMod) { state.placement[moveMod] = c.dataset.cell; moveMod = ''; recalc(); }
   });
   function bindMap() { /* olaylar $('view') üzerinde delege edilir */ }

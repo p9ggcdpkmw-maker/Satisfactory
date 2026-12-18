@@ -5,13 +5,19 @@
   const P = C.planner || require('./planner.js'), WD = C.world || require('./world.js'), M = C.modules || require('./modules.js'), R = C.roadmap || require('./roadmap.js');
   const SCHEMA = 1, KEY = 'sf_planner_state_v1'; // eski uygulamaların anahtarlarından ayrı
   const blank = () => ({ schemaVersion: SCHEMA, targets: [], objective: 'scarce', weights: {}, region: null, collected: {}, standardOnly: false, locks: {}, forbid: [], have: {}, unlockedAlt: null,
-    unlockedSchematics: null, node: { purity: 'pure', clock: 1 }, clock: 1, powerMult: 1, generators: {}, reserve: 0, budget: { mode: 'proportional', order: [] }, scenarios: {}, sloops: {}, built: {}, depot: {}, elevator: { phases: [], delivered: {} }, combined: false, placement: {}, rejected: [], done: [], notes: '' });
+    unlockedSchematics: null, node: { purity: 'pure', clock: 1 }, clock: 1, powerMult: 1, generators: {}, reserve: 0, budget: { mode: 'proportional', order: [] }, scenarios: {}, sloops: {}, built: {}, depot: {}, elevator: { phases: [], delivered: {} }, combined: false, groups: [], maxFactories: 0, depotExtra: {}, placement: {}, rejected: [], done: [], notes: '' });
   const migrate = s => { // n -> n+1 saf fonksiyonlar; bilinmeyen/yeni sürüm reddedilir, veri değişmez
     if (!s || typeof s !== 'object') throw new Error('geçersiz plan dosyası');
     if (s.schemaVersion > SCHEMA) throw new Error('bu plan daha yeni bir sürümden (' + s.schemaVersion + ')');
     return Object.assign(blank(), JSON.parse(JSON.stringify(s)), { schemaVersion: SCHEMA });
   };
 
+  let agKey = '', agVal = null; // son otomatik gruplama önbelleği (plan değişmedikçe yeniden hesaplanmaz)
+  function autoGroups(plan, st) {
+    const key = JSON.stringify([st.groups, st.maxFactories, st.region, st.combined, plan.raw.map(r => [r.item, Math.round(r.rate)]), plan.rows.map(r => [r.id, Math.round(r.exact * 100)])]);
+    if (key !== agKey) { agVal = M.autoGroups(plan, { groups: st.groups, maxFactories: st.maxFactories, region: st.region, combined: st.combined }); agKey = key; }
+    return agVal;
+  }
   function compute(state) {
     const st = migrate(state);
     if (!st.targets.length) return { ok: false, error: 'hedef yok' };
@@ -22,7 +28,7 @@
     for (let pass = 0; pass < 3; pass++) {
       plan = P.plan(Object.assign(base(), { have }));
       if (!plan.ok) return plan;
-      res = M.split(plan, { combined: st.combined, region: st.region });
+      res = M.split(plan, { combined: st.combined, region: st.region, groups: autoGroups(plan, st) });
       const rej = res.modules.filter(m => st.rejected.includes(m.id));
       if (!rej.length) break;
       // reddedilen modül dışarıdan (zaten var) sağlanır: ihracatı "bende var" olur

@@ -133,7 +133,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.reload(); await pg.waitForSelector('#tabs button'); await pg.click('[data-tab=harita]'); ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı kalıcı');
   // Uzay Asansörü kalan fazlar + tam sayı yerleşim + Depot modu
   await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button');
-  await pg.click('#elevBox summary'); await pg.selectOption('#qElevFrom', '5'); await pg.fill('#qElevMin', '600'); await pg.click('#btnElev');
+  await pg.selectOption('#qElevFrom', '5'); await pg.fill('#qElevMin', '600'); await pg.click('#btnElev');
   await pg.waitForSelector('#view table'); ok((await pg.locator('#targets li').count()) >= 3, 'asansör: faz 5 hedefleri eklendi');
   await pg.click('[data-intlayout="1"]'); { const tx2 = await pg.locator('#view').innerText(); ok(tx2.includes('Tam sayı makine yerleşimi') && tx2.includes('Depot modu') && /Sink/.test(tx2), 'tam sayı yerleşim + Sink + Depot paneli'); }
   // gerçek .sav (yalnız yerel veri-ham/oyun/guncel.sav varsa; gitignore'lu, CI'da atlanır)
@@ -151,6 +151,11 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
     await pg.click('[data-tab=yerlesim]'); ok((await pg.locator('#view circle').count()) > 300, 'save: yerleşim noktaları');
     await pg.click('[data-tab=harita]'); ok((await pg.locator('#view').innerText()).match(/Somersloop \((\d+)\/106\)/)[1] > 0, 'save: toplananlar haritaya işlendi');
   }
+  // tek tuş: oyun sonu planı (Depot ayrımı + en fazla fabrika) ve grup
+  await pg.click('#btnEnd'); await pg.waitForSelector('#view .cards');
+  { const tx = await pg.locator('#view').innerText(); ok(tx.includes("Depot'a ayrılan üretim") && tx.includes('Merkez (montaj + Depot)') && /\d+ fabrika \+ merkez/.test(tx), 'oyun sonu planı: Depot ve merkez'); }
+  ok((await pg.locator('#view .cards > .card').count()) <= 7, 'oyun sonu planı: en fazla 6 fabrika + merkez');
+  await pg.selectOption('#gA', 'Desc_OreIron_C'); await pg.selectOption('#gB', 'Desc_OreCopper_C'); await pg.click('[data-gadd]'); ok((await pg.locator('[data-grm]').count()) === 1, 'fabrika grubu eklendi');
   const bad = errs.filter(e => !/cdn\.tailwindcss|fonts\.g|ERR_|Failed to load resource/.test(e)); ok(!bad.length, 'JS hatası yok ' + bad.join(' | '));
   await b.close(); srv.close();
 })();

@@ -40,6 +40,12 @@ Kullanıcı `tr.json`, `en-US.json`, `.sav` verdi (üçü `veri-ham/oyun/` altı
 ## Power Shard (18 Aralık)
 `shared/core/shards.js`: plan için gereken shard (saat hızı >%100: %150/200/250 = 1/2/3 shard, makine ve madenci başına; Resource Well baskılayıcı hariç) + save'deki shard/slug (envanter + Depot) ile karşılaştırma; slug -> shard Docs Constructor tarifleri (mavi 1, sarı 2, mor 5), Constructor'a 1 Somersloop = x2. Planlayıcı'da Plan sekmesinde satır + Kayıtlar'da save satırı. Varsayılan çıkarıcı saat hızı %100 KALIR (kullanıcı kararı; elle ayarlanır). Kullanıcı beyanı (manual): Mk.3 saf düğüm %250 = 1200/dk = Mk6 bant üst sınırı.
 
+## Fabrika gruplama + oyun sonu tek tuş (18 Aralık)
+- `modules.split(plan,{groups})`: birleşik modül (ör. demir+bakır); `modules.autoGroups(plan,{maxFactories,groups,region})`: modül sayısı sınırı aşılırsa toplam taşıma yükünü (akış x km, taşınan ham madde dahil) en az artıran çift birleştirilir, kullanıcı grupları korunur. `freedom` durumu: `groups`, `maxFactories` (0 = kapalı), `depotExtra`.
+- Çok-hammaddeli tarifte kullanılan hammadde (kömür, kireçtaşı, azot...) artık kendi kaynak modülünü alır ve hub'a ham madde bağlantısı çıkar (eskiden yok sayılıyordu).
+- Planlayıcı sağ panel: "Oyun sonu planı" (faz = oyuncunun tier'ı, save varsa save'den), süre, Depot'a ekstra %, en fazla fabrika; "🚀 Oyun sonu planını kur" tek tuş: kalan fazları hedef yapar (x(1+ekstra)), Modüller sekmesine geçer. Modüller: grup editörü, Depot yükleyici tablosu, darboğaz (uygun taşıma yok) denetimi.
+- Sınırlar: birleştirme sezgisel (hücre düzeyi, arazi yok); darboğaz denetimi yalnız bağlantıda uygun taşıma seçeneği var mı; Depot'tan makineye çekme yok (Docs); plan "tüm tarifler açık" bitiş durumu tasarımıdır, kurulum sırası Yol Haritası'nda.
+
 ## Kullanıcı ve çalışma biçimi
 - Türkçe konuşur. Token tasarrufu ister: caveman + ponytail eklentileri kurulu (`claude plugin marketplace add /home/user/caveman`, `.../ponytail`, sonra `claude plugin install caveman@caveman ponytail@ponytail`; yeni oturumda `Skill` ile `caveman:caveman` ve `ponytail:ponytail` çağırılır).
 - Kısa, doğru, dürüst yanıt. Doğrulanmamış şeyi "doğrulandı" diye yazma. "%100 birebir" iddiası kurma.

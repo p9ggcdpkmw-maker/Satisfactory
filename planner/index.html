@@ -33,11 +33,14 @@
       <input id="qItem" list="itemList" placeholder="örn. Computer" autocomplete="off"><datalist id="itemList"></datalist></div>
     <div class="row"><label for="qRate">Hız (/dk)</label><input id="qRate" type="number" min="0.01" step="any" value="2"></div>
     <button id="btnAdd" type="button" class="primary">+ Hedef ekle</button>
-    <details class="row" id="elevBox"><summary>Uzay Asansörü kalan fazlar (hedef olarak ekle)</summary>
-      <div class="row"><label for="qElevFrom">Çalışılan faz</label><select id="qElevFrom"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+    <details class="row" id="elevBox" open><summary>Oyun sonu planı (Uzay Asansörü)</summary>
+      <div class="row"><label for="qElevFrom">Çalışılan faz</label><select id="qElevFrom"><option value="1">Faz 1 (Tier 1-2 oyuncusu)</option><option value="2">Faz 2 (Tier 3-4)</option><option value="3">Faz 3 (Tier 5-6)</option><option value="4">Faz 4 (Tier 7-8)</option><option value="5">Faz 5 (Tier 9)</option></select></div>
       <div class="row"><label for="qElevMin">Süre (dk)</label><input id="qElevMin" type="number" min="1" step="any" value="180"></div>
       <div class="row"><label for="qElevMult">Maliyet çarpanı</label><input id="qElevMult" type="number" min="0.1" step="any" value="1"></div>
-      <button id="btnElev" type="button">Kalan fazları hedef yap</button>
+      <div class="row"><label for="qDepotX">Depot'a ekstra üretim %</label><input id="qDepotX" type="number" min="0" step="any" value="25"></div>
+      <div class="row"><label for="qMaxFac">En fazla fabrika (merkez hariç)</label><input id="qMaxFac" type="number" min="0" max="20" step="1" value="6"></div>
+      <button id="btnEnd" type="button" class="primary">🚀 Oyun sonu planını kur</button>
+      <button id="btnElev" type="button">Yalnız hedefleri ekle</button>
       <p class="note">Faz maliyetleri wiki tablosundan (manual; yalnız faz 4 oyunda doğrulandı). Save yüklüyse faz ve teslimat oradan alınır.</p></details>
     <ul id="targets" class="chips" aria-label="Hedefler"></ul>
 
