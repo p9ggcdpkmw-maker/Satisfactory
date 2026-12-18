@@ -606,6 +606,7 @@ ${nodeInfo()}</aside></div>`;
         // İnşaat malzemesi üretim hızına girmez: oyun boyunca birikir, toplam adet olarak gösterilir (kurulum süresi tahmin edilemez).
         state.buildTotals = null;
         if (c1.ok) { const bc = C.endgame.buildCosts(c1.plan, Math.max(0, +$('qBuildX').value || 0), sd ? sd.machineCounts : null), tot = {}; Object.values(bc).forEach(o => Object.entries(o).forEach(([i, n]) => { tot[i] = (tot[i] || 0) + n; })); state.buildTotals = tot; r.machines1 = c1.plan.totals.machines; }
+        { const bud = Math.max(0, Math.floor(+$('qSloop').value || 0)), pk = c1.ok && bud ? C.endgame.sloopPick(c1.plan, bud) : null; if (pk) { state.sloops = pk.sloops; r.sloopPick = pk; } else if (bud === 0) state.sloops = {}; }
         r.dropped = fin.exclude;
         state.targets = sz.targets.map(t => ({ item: t.item, rate: t.rate })); state.depotWhere = $('qDepotWhere').value; state.depotExtra = sz.depotExtra; state.sizing = sz.rows; state.sizingMin = sz.stageMin; 
         r.sizingCount = sz.rows.length;
@@ -614,7 +615,7 @@ ${nodeInfo()}</aside></div>`;
       }
       if (full) { state.maxFactories = Math.max(0, Math.floor(+$('qMaxFac').value || 0)); tab = 'rehber'; } else if (tab === 'ana') tab = 'plan';
       recalc();
-      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${full ? `aşama başına ${r.horizonMin} dk, ${r.sizingCount} eşya (Asansör + Milestone + Depot 5 stack); ${r.machines1 || '?'} makine (inşaat malzemesi hıza katılmadı, toplam adet olarak aşağıda)${sd && sd.playSeconds ? ` (kayıtta ${Object.values(sd.machineCounts).reduce((a, b) => a + b, 0)} üretim makinesi kurulu, ${Math.round(sd.playSeconds / 3600)} saat oynanmış; kurulu olanlar yeniden sayılmadı, Depot + envanter stoktan düşüldü)` : ''}${r.dropped && r.dropped.length ? '; üretilemediği için çıkarıldı: ' + r.dropped.map(i => esc(nm(i))).join(', ') : ''}` : `${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} Uzay Asansörü parça türü`} (maliyetler manual).</div>`;
+      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${full ? `aşama başına ${r.horizonMin} dk, ${r.sizingCount} eşya (Asansör + Milestone + Depot 5 stack); ${r.machines1 || '?'} makine (inşaat malzemesi hıza katılmadı, toplam adet olarak aşağıda)${r.sloopPick ? `; Somersloop en çok ${r.sloopPick.used} adet, en pahalı ${r.sloopPick.rows.length} tarife: ${r.sloopPick.rows.slice(0, 4).map(x => esc(nm(x.item))).join(', ')}…` : ''}${sd && sd.playSeconds ? ` (kayıtta ${Object.values(sd.machineCounts).reduce((a, b) => a + b, 0)} üretim makinesi kurulu, ${Math.round(sd.playSeconds / 3600)} saat oynanmış; kurulu olanlar yeniden sayılmadı, Depot + envanter stoktan düşüldü)` : ''}${r.dropped && r.dropped.length ? '; üretilemediği için çıkarıldı: ' + r.dropped.map(i => esc(nm(i))).join(', ') : ''}` : `${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} Uzay Asansörü parça türü`} (maliyetler manual).</div>`;
     } catch (err) { $('warn').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
   };
   $('btnElev').onclick = () => elevPlan(false); $('btnEnd').onclick = () => elevPlan(true);

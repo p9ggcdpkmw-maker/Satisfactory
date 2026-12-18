@@ -17,7 +17,9 @@
   const WEIGHTS = { Desc_Water_C: 0.05 };
 
   // Somersloop: opts.sloops = {makineId: dolu yuva}. Çıktı ×outMult, güç ×powerMult; girdi aynı kalır.
-  const ampOf = (opts, r) => MC.boost(r.m, (opts.sloops || {})[r.m] || 0);
+  // Anahtar tarif id'si (tek tarife) ya da makine id'si (o makinedeki tüm tarifler) olabilir; tarif anahtarı önceliklidir.
+  const slotsOf = (opts, r) => { const s = opts.sloops || {}; return s[r.id] != null ? s[r.id] : s[r.m] || 0; };
+  const ampOf = (opts, r) => MC.boost(r.m, slotsOf(opts, r));
   const byId = {}; D.recipes.forEach(r => (byId[r.id] = r));
   const nameOf = id => (D.items[id] ? D.items[id].n : id);
 
@@ -114,7 +116,7 @@
       const k = 60 / r.t;
       rows.push({ id: r.id, name: r.n, alt: !!r.alt, machine: r.m, machineName: D.machines[r.m].n, exact: x[j], stack: st,
         inputs: r.i.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),
-        outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] * am.outMult })), sloops: (opts.sloops || {})[r.m] || 0, shards: MC.boost(r.m, 0, ck).shards,
+        outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] * am.outMult })), sloops: slotsOf(opts, r), shards: MC.boost(r.m, 0, ck).shards,
         clock: ck, powerMW: ev ? ev.powerMW : MC.stackPowerClock(x[j], ck, p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult * am.powerMult, p.max * opts.powerMult * am.powerMult] });
     });
     const raw = S.rawIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + j] })).filter(o => o.rate > EPS).map(o => {

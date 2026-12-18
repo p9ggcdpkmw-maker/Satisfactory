@@ -55,7 +55,17 @@
     plan.rows.forEach(r => { const h = have && have[r.machine] || 0; if (h > 0) have[r.machine] = Math.max(0, h - r.stack.machines); add(r.machine, Math.max(0, r.stack.machines - h)); }); // save'de kurulu makine yeniden kurulmaz plan.raw.forEach(e => add(e.extractor, e.stack.machines));
     return out;
   }
-  const api = { remaining, milestones, sizing, buildCosts };
+  // Somersloop yalnız en pahalı eşyalara: tarifin ana çıktısının Sink puanına (D.items[i].s) göre sıralar, bütçe (adet) bitene dek tam yuva takar.
+  // plan: Somersloop'suz plan (makine adetleri buradan). Dönüş: {sloops:{tarifId:yuva}, used, rows}. Gerçek kullanım, yeniden hesaplanan planda bundan az olur.
+  function sloopPick(plan, budget) {
+    const D = g.SFData || require('../data/gamedata.js'), out = { sloops: {}, used: 0, rows: [] };
+    if (!(budget > 0)) return out;
+    plan.rows.map(r => ({ r, slots: D.machines[r.machine] && D.machines[r.machine].sloops || 0, val: (D.items[r.outputs[0].item] || {}).s || 0 }))
+      .filter(x => x.slots > 0 && x.val > 0).sort((a, b) => b.val - a.val)
+      .forEach(x => { const need = x.r.stack.machines * x.slots; if (out.used + need > budget) return; out.used += need; out.sloops[x.r.id] = x.slots; out.rows.push({ item: x.r.outputs[0].item, machine: x.r.machine, machines: x.r.stack.machines, slots: x.slots, sloops: need, value: x.val }); });
+    return out;
+  }
+  const api = { remaining, milestones, sizing, buildCosts, sloopPick };
   g.SFCore = g.SFCore || {}; g.SFCore.endgame = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

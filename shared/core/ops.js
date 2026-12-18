@@ -64,7 +64,7 @@
   function trace(plan, row) {
     const D = g.SFData || require('../data/gamedata.js'), MC = C.machine || require('./machine.js'), r = D.recipes.find(x => x.id === row.id);
     if (!r) return [];
-    const k = 60 / r.t, am = MC.boost(r.m, (plan.opts.sloops || {})[r.m] || 0), out = r.o[0], per = out[1] * k * am.outMult, p = MC.recipePower(r), st = plan.status;
+    const k = 60 / r.t, am = MC.boost(r.m, (plan.opts.sloops || {})[r.id] != null ? plan.opts.sloops[r.id] : (plan.opts.sloops || {})[r.m] || 0), out = r.o[0], per = out[1] * k * am.outMult, p = MC.recipePower(r), st = plan.status;
     const f = n => +n.toFixed(4);
     return [
       { label: 'Tarif', formula: `${r.t} sn çevrim → dakikada ${f(k)} çevrim`, value: f(k), status: D.meta.status },

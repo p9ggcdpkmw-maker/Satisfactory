@@ -65,3 +65,13 @@ test('boyutlandırma: BWD hızı en büyük aşama / süre + Depot dolumu; inşa
   const x = Object.keys(bc)[0], it = Object.keys(bc[x])[0], a = E.sizing({ stageMin: 120, buildMin: 600, build: { [x]: { [it]: 6000 } } }).rows.find(q => q.item === it), b2 = E.sizing({ stageMin: 120, buildMin: 1200, build: { [x]: { [it]: 6000 } } }).rows.find(q => q.item === it);
   assert.ok(Math.abs(a.rate - 6000 / 600) < 1e-9 || a.kind !== 'inşaat'); assert.ok(b2.rate <= a.rate);
 });
+
+test('Somersloop yalnız en pahalı eşyalara: bütçe aşılmaz, tarif anahtarı çalışır', () => {
+  const st = F.blank(); st.targets = [{ item: 'Desc_SpaceElevatorPart_11_C', rate: 2 }]; st.maxFactories = 0;
+  const base = F.compute(st).plan, pk = E.sloopPick(base, 30);
+  assert.ok(pk.used > 0 && pk.used <= 30, 'bütçe aşılmaz'); assert.equal(pk.rows[0].item, 'Desc_SpaceElevatorPart_11_C', 'en pahalı eşya (Sink puanı) önce');
+  assert.ok(pk.rows.every((x, i, a) => i === 0 || a[i - 1].value >= x.value), 'pahalıdan ucuza');
+  st.sloops = pk.sloops; const sl = F.compute(st).plan, used = sl.rows.reduce((a, r) => a + (r.sloops || 0) * r.stack.machines, 0);
+  assert.ok(used <= 30 && sl.totals.powerMW < base.totals.powerMW && sl.totals.machines < base.totals.machines, 'Somersloop tüketimi ve makine sayısını düşürür');
+  assert.equal(E.sloopPick(base, 0).used, 0);
+});
