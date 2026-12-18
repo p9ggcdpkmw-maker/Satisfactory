@@ -6,6 +6,7 @@
 (function (g) {
   const C = g.SFCore || {};
   const W = C.world || require('./world.js'), L = C.logistics || require('./logistics.js'), M = C.modules || require('./modules.js');
+  const D = g.SFData || require('../data/gamedata.js');
   const WATER = 'Desc_Water_C', FAM = M.FAM, fam = i => (FAM[i] || i).replace(/ \(.*\)$/, '');
 
   function layout(plan, opts) {
@@ -81,6 +82,19 @@
     return build(plan, opts, { alts, wKm, chosen, S, rate, rawSet, best, rows, rowBy, hubOnly, naive: M.split(plan, { region }).load.kmPerMinNaive });
   }
 
+  // Düğüm saflığına göre çıkarıcılar: hücredeki gerçek düğümler (saf > normal > bozuk) sırayla doldurulur, her düğüme bir çıkarıcı.
+  // clockMax: çıkarıcı saat üst sınırı (1 = Power Shard yok; 1,5/2/2,5 = 1/2/3 shard). Hücre %100'de yetmezse hız, yalnız gerektiği kadar (en çok 2,5) artar; ondan fazlası "short" olarak başka yerden varsayılır.
+  const MULT = { impure: 0.5, normal: 1, pure: 2 };
+  function nodeAlloc(e, info, clockMax) {
+    const m = D.machines[e.extractor], base = m && m.ex && m.ex.perMin;
+    if (!info || !base || !e.rate) return null;
+    const nodes = []; ['pure', 'normal', 'impure'].forEach(k => { for (let i = 0; i < (info.purity[k] || 0); i++) nodes.push(MULT[k]); });
+    const cap100 = nodes.reduce((a, x) => a + x * base, 0); if (!cap100) return null;
+    const clk = Math.max(clockMax || 1, Math.min(2.5, e.rate / cap100)), served = Math.min(e.rate, cap100 * 2.5);
+    let rem = served, n = 0, power = 0, shards = 0;
+    for (const x of nodes) { if (rem <= 1e-9) break; const take = Math.min(rem, x * base * clk), c = take / (x * base); rem -= take; n++; power += m.mw * Math.pow(c, m.exp || 1.321929); if (c > 1 + 1e-9) shards += Math.ceil((c - 1) / 0.5 - 1e-9); }
+    return { count: n, power, shards, short: Math.max(0, e.rate - served), clock: clk, nodes: info.purity };
+  }
   // çözümden modül nesneleri (modules.split ile aynı biçim) ve bağlantılar
   function build(plan, opts, X) {
     const { chosen, S, rate, rawSet, best } = X, region = opts.region, mods = {}, rowMod = {}, homeOf = {};
@@ -93,7 +107,12 @@
     // çıkarıcılar: ham madde kendi noktasına; su en çok su kullanan modüle
     const waterUse = {}; X.rows.forEach(r => r.inputs.forEach(i => { if (i.item === 'Desc_Water_C') waterUse[rowMod[r.id]] = (waterUse[rowMod[r.id]] || 0) + i.rate; }));
     plan.raw.forEach(e => {
-      if (e.item !== 'Desc_Water_C') { const m = mods[homeOf[e.item]] || mods.hub; (m.extractors = m.extractors || []).push(e); m.machines += e.stack.machines; m.powerMW += e.powerMW; return; }
+      if (e.item !== 'Desc_Water_C') {
+        const m = mods[homeOf[e.item]] || mods.hub, c = S.sup[e.item], info = c && W.sites(e.item).find(x => x.label === c.label), a = nodeAlloc(e, info, opts.minerClock || 1);
+        let x = e;
+        if (a) { const sc = Math.ceil(a.short / (e.perExtractor || 1) - 1e-9); x = { ...e, stack: { ...e.stack, machines: a.count + sc }, powerMW: a.power + (e.rate ? e.powerMW * a.short / e.rate : 0), shards: a.shards, nodeClock: a.clock, nodes: a.nodes, short: a.short }; }
+        (m.extractors = m.extractors || []).push(x); m.machines += x.stack.machines; m.powerMW += x.powerMW; return;
+      }
       const gross = Object.values(waterUse).reduce((a, b) => a + b, 0) || 1; // shortcut: tarifler suyu geri de üretir; net çıkarma brüt kullanıma orantılı bölünür, modüller arası su ticareti yok
       Object.entries(waterUse).forEach(([id, g0]) => { const u = e.rate * g0 / gross; // su: her modül kendi payını kendi çıkarır
         const m = mods[id], ex = { ...e, rate: u, stack: { ...e.stack, exact: u / e.perExtractor, machines: Math.ceil(u / e.perExtractor - 1e-9) }, powerMW: e.powerMW * u / e.rate };

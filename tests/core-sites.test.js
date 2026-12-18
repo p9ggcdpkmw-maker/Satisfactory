@@ -50,3 +50,10 @@ test('Depot yeri: fabrikada seçilince yükleme üreten fabrikaya gider, merkeze
 test('K 1..6 hiç hata vermez; maden noktası modülleri de yerleşir', () => {
   for (const K of [1, 2, 3, 6]) { const r = S.layout(plan, { maxFactories: K }); assert.ok(r.modules.every(m => m.placement)); }
 });
+
+test('madenciler gerçek düğüm saflığıyla: hız yükselince madenci azalır, shard artar', () => {
+  const F = require('../shared/core/freedom.js'), mk = mc => { const st = F.blank(); st.targets = [{ item: 'Desc_SpaceElevatorPart_11_C', rate: 2 }]; st.maxFactories = 4; st.minerClock = mc; const c = F.compute(st); assert.ok(c.ok);
+    const ex = c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.item !== 'Desc_Water_C'); return { n: ex.reduce((a, e) => a + e.stack.machines, 0), sh: ex.reduce((a, e) => a + (e.shards || 0), 0), real: ex.some(e => e.nodes) }; };
+  const a = mk(1), b = mk(2.5);
+  assert.ok(a.real && b.real, 'düğüm dağılımı kullanılır'); assert.ok(b.n <= a.n && b.sh >= a.sh);
+});
