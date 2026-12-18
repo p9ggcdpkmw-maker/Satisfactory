@@ -431,3 +431,8 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 - Kare işaret kaldırıldı. Fabrika/maden noktası, ham madde ikonlarıyla (en çok 3) rozet olarak çizilir; merkez turkuaz "M" dairesi.
 - Etiket kısa: "Demir madeni", "Bakır fabrikası", "Montaj merkezi". Tam ad tooltip'te (`m.name`). Kod: `vMap()` içinde `SFIcons.glyph` + `C.modules.FAM`.
 - Toplanabilir konumları save ile doğrulandı (667 nesne, ortanca 47 cm). Su maskesinde kalan 18 nokta sığ kıyı/gölet, hata değil.
+
+## Site kabuğu sadeleştirildi
+- Eski Oto-Pilot/Kokpit sekmeleri gizli (`hidden`), `autopilot/` ve `cockpit/` yalnız `tests/core-vs-old` karşılaştırması için duruyor. Kök dizindeki 3 eski tek-dosya HTML silindi.
+- Çift başlık ve "çekirdek" yazıları kaldırıldı; kabuk sekme çubuğu gizli, planlayıcı doğrudan açılır.
+- Fabrika adları kısa: "Demir fabrikası · X5Y3".
