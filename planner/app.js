@@ -182,7 +182,7 @@
         saveInfo.busy = false; saveWorker.terminate(); saveWorker = null;
         if (!e.data.ok) { saveInfo.error = e.data.error || 'bilinmeyen hata'; return view(); }
         const ex = e.data.ex, sum = C.save.summarize(ex, D, SFCollect, SFDepot);
-        saveData = { ex, sum, ms: e.data.ms };
+        saveData = { ex, sum, ms: e.data.ms }; { const sl = ex.sloops ? (ex.sloops.inventory || 0) + (ex.sloops.depot || 0) : 0; if (sl > 0 && $('qSloop')) $('qSloop').value = sl; } // Somersloop bütçesi: save'de elde duran (envanter + Depot) adet
         try { state = F.applyUnlocks(state, { format: 'SatisfactoryUnlocks', schematics: ex.schematics, recipes: ex.recipes }); } catch (err) { saveInfo.error = String(err.message || err); }
         Object.assign(state.collected, sum.collected);
         writeForm(); recalc();
@@ -306,7 +306,7 @@
       return `<li>${esc(fromLbl(a))} → ${esc(toLbl(a))}: <b>${g.length} eşya</b> (${modes}; ${km} km) <details><summary class="muted">hangi eşya, ne kadar, neyle</summary><ul>${g.map(x => `<li>${esc(x.text)}</li>`).join('')}</ul></details></li>`; }).join('')}</ul>`;
   }
   function vGuide() {
-    const res = cur.modules, G = C.guide.build(res, nm, state.unlockedSchematics, state.playerTier || 0, state.reserve), by = Object.fromEntries(res.modules.map(m => [m.id, m]));
+    const res = cur.modules, G = C.guide.build(res, nm, state.unlockedSchematics, state.playerTier || 0, state.reserve, state.genClock), by = Object.fromEntries(res.modules.map(m => [m.id, m]));
     const sel = G.modules.find(g => g.id === guideSel) || null;
     const neutral = !Object.keys(state.sloops || {}).length && (state.clock || 1) === 1 && (state.powerMult || 1) === 1, sumMW = r => r.modules.reduce((a, m) => a + m.powerMW, 0), sumN = r => r.modules.reduce((a, m) => a + m.machines, 0);
     let pw = { mw: sumMW(res), n: sumN(res) };
@@ -323,7 +323,7 @@
           ${p.toUnlock.length ? `<div class="note">Önce aç: ${p.toUnlock.map(x => esc(x.n) + ' (' + x.cost.map(c => c.amount + ' ' + esc(L(c.name))).join(', ') + ')').join(' · ')}</div>` : ''}
           ${p.power && p.power.pick ? `<div class="note">Enerji: toplam ${f1(p.power.cumMW)} MW → ${esc(L(p.power.pick.name))} × ${p.power.pick.count}</div>` : ''}
           <ul>${p.builds.map(b => `<li>${esc(b.module)} (+${f1(b.mw)} MW): ${b.items.map(x => esc(L(x))).join(', ')}</li>`).join('')}</ul></li>`; }).join('')}</ol>`;
-    const pwr = G.power.length ? `<details open><summary><b>Enerji takvimi</b> <span class="muted">(kurulacak makinelerin toplam gücü + %${Math.round((state.reserve || 0) * 100)} yedek pay; Tier Tier, o Tier'da açık santrallerden öneri)</span></summary><table><thead><tr><th>Tier</th><th class="n">Eklenen MW</th><th class="n">Makine toplamı MW</th><th class="n">Pay dahil MW</th><th>Önerilen santral</th><th class="n">Adet</th><th>Yakıt /dk (su)</th><th>Nereye kur</th></tr></thead><tbody>${G.power.map(r => `<tr><td>${r.tier}</td><td class="n">${f1(r.addMW)}</td><td class="n">${f1(r.cumMW)}</td><td class="n">${f1(r.needMW)}</td><td>${r.pick ? esc(L(r.pick.name)) : '-'}</td><td class="n">${r.pick ? r.pick.count : '-'}</td><td>${r.pick ? esc(L(r.pick.fuel)) + ' ' + f1(r.pick.fuelPerMin) + (r.pick.water ? ' (+su ' + f1(r.pick.water) + ')' : '') : '-'}</td><td>${r.pick ? esc(r.pick.homeLabel || 'yakıt planda üretilmiyor: ayrı kurulmalı') : '-'}</td></tr>`).join('')}</tbody></table><p class="note">Santral yakıtı plandaki hammaddeye dahil değil: ayrıca çıkarılmalı. Önerilen santral kuralı: 2500 MW üstü ve Nükleer açıksa Nükleer, yoksa Fuel, Kömür, Biomass (manual). Nükleer atık hesaba katılmadı. Önce santrali kur, sonra o Tier'ın fabrikasını aç: yük ancak santral yetiyorsa çalışır. <span class="tag est">calculated</span></p></details>` : '';
+    const pwr = G.power.length ? `<details open><summary><b>Enerji takvimi</b> <span class="muted">(kurulacak makinelerin toplam gücü + %${Math.round((state.reserve || 0) * 100)} yedek pay; Tier Tier, o Tier'da açık santrallerden öneri)</span></summary><table><thead><tr><th>Tier</th><th class="n">Eklenen MW</th><th class="n">Makine toplamı MW</th><th class="n">Pay dahil MW</th><th>Önerilen santral</th><th class="n">Adet</th><th>Yakıt /dk (su)</th><th>Nereye kur</th></tr></thead><tbody>${G.power.map(r => `<tr><td>${r.tier}</td><td class="n">${f1(r.addMW)}</td><td class="n">${f1(r.cumMW)}</td><td class="n">${f1(r.needMW)}</td><td>${r.pick ? esc(L(r.pick.name)) : '-'}</td><td class="n">${r.pick ? r.pick.count + (r.pick.shards ? ` (%${Math.round(r.pick.clock * 100)} hız, ${r.pick.shards} shard)` : '') : '-'}</td><td>${r.pick ? esc(L(r.pick.fuel)) + ' ' + f1(r.pick.fuelPerMin) + (r.pick.water ? ' (+su ' + f1(r.pick.water) + ')' : '') : '-'}</td><td>${r.pick ? esc(r.pick.homeLabel || 'yakıt planda üretilmiyor: ayrı kurulmalı') : '-'}</td></tr>`).join('')}</tbody></table><p class="note">Santral yakıtı plandaki hammaddeye dahil değil: ayrıca çıkarılmalı. Önerilen santral kuralı: 2500 MW üstü ve Nükleer açıksa Nükleer, yoksa Fuel, Kömür, Biomass (manual). Nükleer atık hesaba katılmadı. Önce santrali kur, sonra o Tier'ın fabrikasını aç: yük ancak santral yetiyorsa çalışır. <span class="tag est">calculated</span></p></details>` : '';
     const list = G.modules.map(g => `<div class="card" style="${sel && sel.id === g.id ? 'outline:2px solid #F28C28' : ''}"><h3><button type="button" data-guide="${esc(g.id)}">${esc(g.label)}</button> ${g.raws.length ? '· ' + esc(g.raws.join(' + ')) : ''}</h3>
       <p><b>${esc(g.where)}</b>. ${g.machines} makine · ${f1(g.powerMW)} MW.${g.kind !== 'Merkez' ? ` <span class="tag est">Tier ${g.start}'de başla, Tier ${g.need}'de tamamla</span>` : ''}</p><p class="note">${esc(g.why)}</p>
       ${g.outs.length ? linkGroups(g.outs, () => g.label, a => a.toLabel, 'to') : ''}</div>`).join('');
@@ -595,7 +595,7 @@ ${nodeInfo()}</aside></div>`;
       const r = C.endgame.remaining({ fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, horizonMin: +$('qElevMin').value || 180 });
       const e = full ? 1 : 0;
       if (full) { // aşama aşama boyutlandırma: eşya başına en büyük aşamanın hızı + Depot dolumu (5 stack)
-        const base = { fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, stageMin: +$('qElevMin').value || 120, buildMin: 600, unlocked: state.unlockedSchematics, playerTier: pt, milestones: $('qMile').checked, depotStock: stockOf(sd) };
+        const base = { fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, stageMin: +$('qElevMin').value || 340, buildMin: 600, unlocked: state.unlockedSchematics, playerTier: pt, milestones: $('qMile').checked, depotStock: stockOf(sd) };
         const feas = t => F.compute(Object.assign({}, state, { targets: t, maxFactories: 0, depotExtra: {} }));
         const fit = b2 => { // seçili tariflerle üretilemeyen hedefleri ayıkla (örn. kilidi açık alternatifsiz üretilemeyen eşya) ve bildir
           let z = C.endgame.sizing(b2), c = feas(z.targets);
@@ -606,21 +606,35 @@ ${nodeInfo()}</aside></div>`;
         const fin = base;
         // İnşaat malzemesi üretim hızına girmez: oyun boyunca birikir, toplam adet olarak gösterilir (kurulum süresi tahmin edilemez).
         state.buildTotals = null;
-        if (c1.ok) { const bc = C.endgame.buildCosts(c1.plan, Math.max(0, +$('qBuildX').value || 0), sd ? sd.machineCounts : null), tot = {}; Object.values(bc).forEach(o => Object.entries(o).forEach(([i, n]) => { tot[i] = (tot[i] || 0) + n; })); state.buildTotals = tot; r.machines1 = c1.plan.totals.machines; }
-        { const bud = Math.max(0, Math.floor(+$('qSloop').value || 0)), pk = c1.ok && bud ? C.endgame.sloopPick(c1.plan, bud) : null; if (pk) { state.sloops = pk.sloops; r.sloopPick = pk; } else if (bud === 0) state.sloops = {}; }
+        if (c1.ok) { const bc = C.endgame.buildCosts(c1.plan, Math.max(0, +$('qBuildX').value || 0), sd ? sd.machineCounts : null, haveRec(sd)), tot = {}; Object.values(bc).forEach(o => Object.entries(o).forEach(([i, n]) => { tot[i] = (tot[i] || 0) + n; })); state.buildTotals = tot; r.machines1 = c1.plan.totals.machines; }
+        { const bud = Math.max(0, Math.floor(+$('qSloop').value || 0)), pk = c1.ok && bud ? sloopIter(c1.plan, bud, sl => F.compute(Object.assign({}, state, { targets: sz.targets.map(t => ({ item: t.item, rate: t.rate })), depotExtra: sz.depotExtra, maxFactories: 0, sloops: sl }))) : null; if (pk) { state.sloops = pk.sloops; r.sloopPick = pk; } else if (bud === 0) state.sloops = {}; }
         r.dropped = fin.exclude;
         state.targets = sz.targets.map(t => ({ item: t.item, rate: t.rate })); state.depotWhere = $('qDepotWhere').value; state.depotExtra = sz.depotExtra; state.sizing = sz.rows; state.sizingMin = sz.stageMin; 
         r.sizingCount = sz.rows.length;
       } else {
         state.targets = r.targets.map(t => ({ item: t.item, rate: t.rate })); state.depotExtra = {}; state.sizing = null;
       }
-      if (full) { state.maxFactories = Math.max(0, Math.floor(+$('qMaxFac').value || 0)); if ($('qAutoFac').checked) { const a = C.sites.autoK(F.compute(Object.assign({}, state, { maxFactories: 0, sloops: {} })).plan, { capFactor: state.siteCap, minerClock: state.minerClock, region: state.region, groups: state.groups }, +$('qMaxPer').value); state.maxFactories = a.K; state.autoFac = a; } state.minerClock = +$('qMinerClock').value || 1; tab = 'rehber'; } else if (tab === 'ana') tab = 'plan';
+      if (full) { state.maxFactories = Math.max(0, Math.floor(+$('qMaxFac').value || 0)); if ($('qAutoFac').checked) { const a = C.sites.autoK(F.compute(Object.assign({}, state, { maxFactories: 0, sloops: {} })).plan, { capFactor: state.siteCap, minerClock: state.minerClock, region: state.region, groups: state.groups }, +$('qMaxPer').value); state.maxFactories = a.K; state.autoFac = a; } state.minerClock = +$('qMinerClock').value || 1; state.genClock = +$('qGenClock').value || 1; tab = 'rehber'; } else if (tab === 'ana') tab = 'plan';
       recalc();
-      if (full && cur && cur.modules) { const md = cur.modules.modules, bc = C.endgame.buildCosts({ rows: md.flatMap(m => m.rows), raw: md.flatMap(m => m.extractors || []) }, Math.max(0, +$('qBuildX').value || 0), sd ? sd.machineCounts : null), tot = {}; Object.values(bc).forEach(o => Object.entries(o).forEach(([i, n]) => { tot[i] = (tot[i] || 0) + n; })); state.buildTotals = tot; } // gerçek düğüm/saat hızına göre madenci sayısıyla
+      if (full && cur && cur.modules) { const md = cur.modules.modules, bc = C.endgame.buildCosts({ rows: md.flatMap(m => m.rows), raw: md.flatMap(m => m.extractors || []) }, Math.max(0, +$('qBuildX').value || 0), sd ? sd.machineCounts : null, haveRec(sd)), tot = {}; Object.values(bc).forEach(o => Object.entries(o).forEach(([i, n]) => { tot[i] = (tot[i] || 0) + n; })); genBuild(cur.modules, tot, 1 + Math.max(0, +$('qBuildX').value || 0) / 100); state.buildTotals = tot; } // gerçek düğüm/saat hızına göre madenci sayısıyla
       $('warn').innerHTML = `<div class="note">${full && state.autoFac && $('qAutoFac').checked ? `Fabrika sayısı haritadan otomatik seçildi: ${(cur && cur.modules ? cur.modules.modules.filter(m => m.id !== 'hub').length : '?')} fabrika + merkez (denenen en çok-fabrika değerleri: ${state.autoFac.tried.map(t => `${t.K}→${t.factories} fab, ${Math.round(t.km)} km/dk, en büyük ${t.maxMachines} makine`).join('; ')}; sınır ${state.autoFac.limit} makine/fabrika). ` : ''}Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${full ? `aşama başına ${r.horizonMin} dk, ${r.sizingCount} eşya (Asansör + Milestone + Depot 5 stack); ${r.machines1 || '?'} makine (inşaat malzemesi hıza katılmadı, toplam adet olarak aşağıda)${r.sloopPick ? `; Somersloop en çok ${r.sloopPick.used} adet, en pahalı ${r.sloopPick.rows.length} tarife: ${r.sloopPick.rows.slice(0, 4).map(x => esc(nm(x.item))).join(', ')}…` : ''}${sd && sd.playSeconds ? ` (kayıtta ${Object.values(sd.machineCounts).reduce((a, b) => a + b, 0)} üretim makinesi kurulu, ${Math.round(sd.playSeconds / 3600)} saat oynanmış; kurulu olanlar yeniden sayılmadı, Depot + envanter stoktan düşüldü)` : ''}${r.dropped && r.dropped.length ? '; üretilemediği için çıkarıldı: ' + r.dropped.map(i => esc(nm(i))).join(', ') : ''}` : `${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} Uzay Asansörü parça türü`} (maliyetler manual).</div>`;
     } catch (err) { $('warn').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
   };
   // Oyun sonu senaryoları: aynı hedefler için hazır seçenekler ayrı ayrı hesaplanır, kullanıcı karşılaştırıp birini uygular.
+  // Santral inşaat malzemesi: Rehber'in son Tier'daki önerdiği santralden (adet x yapım maliyeti); bant, boru, direk hesaba katılmaz.
+  // Save'deki kurulu makineler tarife göre (kurulu sayı x saat = makine eşdeğeri).
+  const haveRec = sd => { if (!sd || !sd.buildings) return null; const o = {}; sd.buildings.forEach(b => { if (b.recipe) o[b.recipe] = (o[b.recipe] || 0) + (b.clock || 1); }); return o; };
+  // Somersloop yuvaları makine sayısını düşürür, bu yüzden ilk seçim bütçeyi doldurmaz: bütçe aşılmadan, kalan yuvaları yeniden dağıtır (en çok 3 tur).
+  const sloopIter = (plan, bud, mk) => {
+    let b = bud, best = C.endgame.sloopPick(plan, bud);
+    for (let i = 0; i < 3; i++) {
+      const pk = i ? C.endgame.sloopPick(plan, b) : best, c = mk(pk.sloops); if (!c.ok) break;
+      const used = c.modules.modules.reduce((a, m) => a + m.rows.reduce((q, r) => q + (r.sloops || 0) * r.stack.machines, 0), 0);
+      if (used > bud) break; pk.used = used; best = pk; if (used >= bud * 0.95) break; b += bud - used;
+    }
+    return best;
+  };
+  const genBuild = (res, tot, k) => { try { const pw = C.guide.build(res, null, state.unlockedSchematics, state.playerTier || 0, state.reserve, state.genClock).power, last = pw[pw.length - 1], m = last && last.pick && D.machines[last.pick.id]; if (m && m.cost) m.cost.forEach(([i, a]) => { tot[i] = (tot[i] || 0) + a * last.pick.count * k; }); } catch (e) { /* Rehber kurulamazsa santral eklenmez */ } return tot; };
   const autoK = plan => $('qAutoFac').checked ? C.sites.autoK(plan, { capFactor: state.siteCap, region: state.region, groups: state.groups }, +$('qMaxPer').value).K : Math.max(0, Math.floor(+$('qMaxFac').value || 0));
   const SCEN = [
     { n: 'Hızlı', d: 'aşama süresi 120 dk', min: 120, sl: 0, mc: 1 },
@@ -637,10 +651,10 @@ ${nodeInfo()}</aside></div>`;
     for (let k = 0; k < 3 && !c1.ok; k++) { const bad = z.targets.filter(t => !feas([t]).ok).map(t => t.item); if (!bad.length) break; b.exclude = [...new Set([...(b.exclude || []), ...bad])]; z = C.endgame.sizing(b); c1 = feas(z.targets); }
     if (!c1.ok) return { err: 'hedefler üretilemiyor' };
     const K = autoK(c1.plan), mk = sl => F.compute(Object.assign({}, state, { targets: z.targets.map(t => ({ item: t.item, rate: t.rate })), depotExtra: z.depotExtra, maxFactories: K, minerClock: sc.mc, sloops: sl }));
-    let c = mk({}); if (sc.sl > 0 && c.ok) c = mk(C.endgame.sloopPick(c1.plan, sc.sl).sloops);
+    let c = mk({}); if (sc.sl > 0 && c.ok) c = mk(sloopIter(c1.plan, sc.sl, mk).sloops);
     if (!c.ok) return { err: 'plan kurulamadı' };
-    const md = c.modules.modules, ex = md.flatMap(m => m.extractors || []), ore = ex.filter(e => e.item !== 'Desc_Water_C'), bc = C.endgame.buildCosts({ rows: md.flatMap(m => m.rows), raw: ex }, Math.max(0, +$('qBuildX').value || 0), sd ? sd.machineCounts : null);
-    return { machines: md.reduce((a, m) => a + m.machines, 0), mw: md.reduce((a, m) => a + m.powerMW, 0), miners: ore.reduce((a, e) => a + e.stack.machines, 0), shards: ore.reduce((a, e) => a + (e.shards || 0), 0), sloops: md.reduce((a, m) => a + m.rows.reduce((b2, r) => b2 + (r.sloops || 0) * r.stack.machines, 0), 0), build: Object.values(bc).reduce((a, o) => a + Object.values(o).reduce((x, y) => x + y, 0), 0) };
+    const md = c.modules.modules, ex = md.flatMap(m => m.extractors || []), ore = ex.filter(e => e.item !== 'Desc_Water_C'), bc = C.endgame.buildCosts({ rows: md.flatMap(m => m.rows), raw: ex }, Math.max(0, +$('qBuildX').value || 0), sd ? sd.machineCounts : null, haveRec(sd));
+    return { machines: md.reduce((a, m) => a + m.machines, 0), mw: md.reduce((a, m) => a + m.powerMW, 0), miners: ore.reduce((a, e) => a + e.stack.machines, 0), shards: ore.reduce((a, e) => a + (e.shards || 0), 0), sloops: md.reduce((a, m) => a + m.rows.reduce((b2, r) => b2 + (r.sloops || 0) * r.stack.machines, 0), 0), build: Object.values(bc).reduce((a, o) => a + Object.values(o).reduce((x, y) => x + y, 0), 0) + Object.values(genBuild(c.modules, {}, 1 + Math.max(0, +$('qBuildX').value || 0) / 100)).reduce((x, y) => x + y, 0) };
   };
   const showScenarios = () => {
     const out = []; let i = 0;

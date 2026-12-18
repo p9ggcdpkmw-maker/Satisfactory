@@ -76,3 +76,13 @@ test('Somersloop yalnız en pahalı eşyalara: bütçe aşılmaz, tarif anahtar�
   assert.ok(used <= 30 && sl.totals.powerMW < base.totals.powerMW && sl.totals.machines < base.totals.machines, 'Somersloop tüketimi ve makine sayısını düşürür');
   assert.equal(E.sloopPick(base, 0).used, 0);
 });
+
+test('tarife göre kurulu makine yalnız o tarifin makinelerini düşer; santral hızı sayıyı azaltır', () => {
+  const c = F.compute(Object.assign(F.blank(), { targets: [{ item: 'Desc_IronPlate_C', rate: 30 }], maxFactories: 0 })), r0 = c.plan.rows[0];
+  const sum = o => Object.values(o).reduce((a, t) => a + Object.values(t).reduce((x, y) => x + y, 0), 0);
+  const full = sum(E.buildCosts(c.plan, 0, null, {})), part = sum(E.buildCosts(c.plan, 0, null, { [r0.id]: r0.stack.machines }));
+  assert.ok(part < full);
+  const mods = c.modules, p1 = G.build(mods, null, null, 9, 0.15, 1).power, p25 = G.build(mods, null, null, 9, 0.15, 2.5).power;
+  const a = p1[p1.length - 1].options.find(o => o.mwEach), b = p25[p25.length - 1].options.find(o => o.id === a.id);
+  assert.ok(b.count <= a.count && b.shards >= 0 && b.clock === 2.5);
+});

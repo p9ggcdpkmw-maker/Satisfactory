@@ -49,10 +49,11 @@
     return { stageMin: o.stageMin, buildMin: o.buildMin, stages: stages.map(s => ({ id: s.id, kind: s.kind, items: Object.keys(s.items).length })), rows, targets: rows.map(r => ({ item: r.item, rate: r.rate + r.depotRate })), depotExtra: Object.fromEntries(rows.filter(r => r.depotRate > EPS).map(r => [r.item, r.depotRate])), status: SE.status === 'manual' ? 'manual' : 'calculated' };
   }
   // have: save'deki kurulu makineler {binaId: adet}, kopyası tüketilir (verilen nesne değişmez). Planlanan makinelerin yapım malzemesi, makinenin açıldığı Tier'a göre: {tier: {eşya: adet}}. extraPct: kendi ekstra yapıların için yüzde. Bant/boru/santral/direk dahil değil.
-  function buildCosts(plan, extraPct, have) {
-    const D = g.SFData || require('../data/gamedata.js'), G = g.SFCore && g.SFCore.guide || require('./guide.js'), k = 1 + (extraPct || 0) / 100, out = {}; have = have ? Object.assign({}, have) : null;
+  // have: makine türüne göre kurulu sayı; haveRecipe: tarife göre kurulu makine eşdeğeri (kurulu makine x saat). haveRecipe verilirse yalnız o tarifin kurulu makineleri düşülür (daha kesin).
+  function buildCosts(plan, extraPct, have, haveRecipe) {
+    const D = g.SFData || require('../data/gamedata.js'), G = g.SFCore && g.SFCore.guide || require('./guide.js'), k = 1 + (extraPct || 0) / 100, out = {}; have = have ? Object.assign({}, have) : null; haveRecipe = haveRecipe ? Object.assign({}, haveRecipe) : null;
     const add = (bid, n) => { const m = D.machines[bid]; if (!m || !m.cost) return; const t = G.unlockOf(G.bRec(bid)).tier || 0, o = out[t] || (out[t] = {}); m.cost.forEach(([i, a]) => { o[i] = (o[i] || 0) + a * n * k; }); };
-    plan.rows.forEach(r => { const h = have && have[r.machine] || 0; if (h > 0) have[r.machine] = Math.max(0, h - r.stack.machines); add(r.machine, Math.max(0, r.stack.machines - h)); });
+    plan.rows.forEach(r => { if (haveRecipe) { const h = haveRecipe[r.id] || 0; haveRecipe[r.id] = Math.max(0, h - r.stack.machines); add(r.machine, Math.max(0, r.stack.machines - h)); return; } const h = have && have[r.machine] || 0; if (h > 0) have[r.machine] = Math.max(0, h - r.stack.machines); add(r.machine, Math.max(0, r.stack.machines - h)); });
     plan.raw.forEach(e => add(e.extractor, e.stack.machines)); // save'de kurulu üretim makinesi yeniden kurulmaz (çıkarıcılar save'de yok, her zaman sayılır)
     return out;
   }

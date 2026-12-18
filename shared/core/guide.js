@@ -20,8 +20,8 @@
 
   // Enerji takvimi: Tier Tier eklenen yük (kümülatif MW) ve o Tier'da açık santrallerden öneri. Öneri kuralı manual: 2500 MW üstü ve Nükleer açıksa nükleer, yoksa Fuel, yoksa Kömür, yoksa Biomass.
   const GENS = ['Build_GeneratorBiomass_Automated_C', 'Build_GeneratorCoal_C', 'Build_GeneratorFuel_C', 'Build_GeneratorNuclear_C'];
-  function powerTimeline(res, info, nm, reserve) {
-    const k = 1 + (reserve || 0);
+  function powerTimeline(res, info, nm, reserve, gclk) {
+    const k = 1 + (reserve || 0), gc = Math.min(2.5, Math.max(1, gclk || 1)), gsh = Math.ceil((gc - 1) / 0.5 - 1e-9); // santral hızı: Power Shard'lı jeneratör, güç ve yakıt hızla doğrusal
     const byTier = {}; res.modules.forEach(m => info[m.id].stages.forEach(st => { byTier[st.tier] = (byTier[st.tier] || 0) + (st.mw || 0); }));
     const fuelHome = {}; res.modules.forEach(m => (m.extractors || []).forEach(e => { fuelHome[e.item] = fuelHome[e.item] || m.id; }));
     let cum = 0; const rows = [];
@@ -29,12 +29,12 @@
       cum += byTier[tier];
       const avail = GENS.filter(id => D.machines[id] && D.machines[id].gen && unlockOf(bRec(id)).tier != null && unlockOf(bRec(id)).tier <= tier);
       const pick = cum * k > 2500 && avail.includes('Build_GeneratorNuclear_C') ? 'Build_GeneratorNuclear_C' : ['Build_GeneratorFuel_C', 'Build_GeneratorCoal_C', 'Build_GeneratorBiomass_Automated_C'].find(id => avail.includes(id));
-      const opt = id => { const m = D.machines[id], f = D.genFuel.find(x => x.gen === id), n = Math.ceil(cum * k / m.gen.mw - 1e-9); return { id, name: m.n, count: n, mwEach: m.gen.mw, fuel: f ? nm(f.fuel) : '', fuelPerMin: f ? n * f.perMin : 0, water: f && f.water ? n * f.water : 0, home: f ? fuelHome[f.fuel] || null : null }; };
+      const opt = id => { const m = D.machines[id], f = D.genFuel.find(x => x.gen === id), n = Math.ceil(cum * k / (m.gen.mw * gc) - 1e-9); return { id, name: m.n, count: n, mwEach: m.gen.mw * gc, clock: gc, shards: n * gsh, fuel: f ? nm(f.fuel) : '', fuelPerMin: f ? n * f.perMin * gc : 0, water: f && f.water ? n * f.water * gc : 0, home: f ? fuelHome[f.fuel] || null : null }; };
       rows.push({ tier, addMW: byTier[tier], cumMW: cum, needMW: cum * k, pick: pick ? opt(pick) : null, options: avail.map(opt) });
     });
     return rows;
   }
-  function build(res, nm, unlockedList, playerTier, reserve) {
+  function build(res, nm, unlockedList, playerTier, reserve, genClock) {
     const unlocked = unlockedList ? new Set(unlockedList) : null; // save'den açık şematikler (varsa)
     nm = nm || nameOf;
     const mods = res.modules, letters = {};
@@ -85,7 +85,7 @@
       const p = prog[t], miles = Object.values(p.miles).map(x => ({ ...x, cost: ((SCH[x.id] || {}).cost || []).map(([i, a]) => ({ item: i, name: nm(i), amount: a })) })), toUnlock = miles.filter(x => x.open !== true);
       return { tier: t, milestones: miles, toUnlock, ready: toUnlock.length === 0, builds: p.builds.sort((a, b) => a.module.localeCompare(b.module)), mw: p.mw };
     });
-    const pt = powerTimeline(res, info, nm, reserve), lab = id => (letters[id] ? label(mods.find(m => m.id === id)) : null);
+    const pt = powerTimeline(res, info, nm, reserve, genClock), lab = id => (letters[id] ? label(mods.find(m => m.id === id)) : null);
     pt.forEach(r => { if (r.pick && r.pick.home) r.pick.homeLabel = lab(r.pick.home); });
     pt.forEach(r => { const st = program.find(x => x.tier === r.tier); if (st) st.power = r; });
     return { letters, modules: out, power: pt, program };
