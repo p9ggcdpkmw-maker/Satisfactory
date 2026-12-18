@@ -140,7 +140,19 @@
     const modOf = Object.assign({}, rowMod);
     return M.assemble(plan, mods, rowMod, i => homeOf[i], modOf, opts, place);
   }
-  const api = { layout };
+  // Fabrika sayısını otomatik seç: fabrika başına makine sınırını aşmayan düzenler arasında taşıma yükü (km/dk) en düşüğü.
+  // shortcut: yalnız en küçük uygun K'dan 4 adet denenir (hız için); sınırı sağlayan hiç düzen yoksa en az yüklü olan seçilir.
+  function autoK(plan, opts, limit) {
+    const total = plan.rows.reduce((a, r) => a + r.stack.machines, 0), lim = Math.max(1, limit || 300), k0 = Math.max(2, Math.ceil(total / lim)), tried = [];
+    for (let K = k0; K < k0 + 4; K++) {
+      const r = layout(plan, Object.assign({}, opts, { maxFactories: K })), ms = r.modules.filter(m => m.id !== 'hub');
+      tried.push({ K, factories: ms.length, km: r.modules.loadKmPerMin, maxMachines: Math.max(0, ...ms.map(m => m.machines)) });
+    }
+    const ok = tried.filter(t => t.maxMachines <= lim), pool = ok.length ? ok : tried;
+    const best = pool.reduce((a, t) => (ok.length ? t.km < a.km : t.maxMachines < a.maxMachines) ? t : a);
+    return { K: best.K, tried, limit: lim };
+  }
+  const api = { layout, autoK };
   g.SFCore = g.SFCore || {}; g.SFCore.sites = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

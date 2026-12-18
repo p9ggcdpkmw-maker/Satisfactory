@@ -57,3 +57,12 @@ test('madenciler gerçek düğüm saflığıyla: hız yükselince madenci azalı
   const a = mk(1), b = mk(2.5);
   assert.ok(a.real && b.real, 'düğüm dağılımı kullanılır'); assert.ok(b.n <= a.n && b.sh >= a.sh);
 });
+
+test('autoK: fabrika başına makine sınırını aşmayan en ucuz fabrika sayısı', () => {
+  const F2 = require('../shared/core/freedom.js'), S2 = require('../shared/core/sites.js');
+  const c = F2.compute(Object.assign(F2.blank(), { targets: [{ item: 'Desc_ComputerSuper_C', rate: 10 }], maxFactories: 0 }));
+  const a = S2.autoK(c.plan, { capFactor: 1.5 }, 60);
+  assert.ok(a.K >= 2 && a.tried.length === 4);
+  const ok = a.tried.filter(t => t.maxMachines <= 60);
+  if (ok.length) assert.equal(a.tried.find(t => t.K === a.K).km, Math.min(...ok.map(t => t.km)));
+});
