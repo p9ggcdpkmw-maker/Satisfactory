@@ -1,6 +1,28 @@
 # HANDOFF (yeni sohbet buradan devam eder)
 
-Son güncelleme: 17 Aralık 2026 (akşam). **"devam" yazılırsa: en alttaki "SOHBET TEMİZLENDİ → DEVAM TALİMATI" bölümünü uygula.** Önce bu dosyayı, sonra `YOL-HARITASI.md`'yi oku. Başka bir şeyi baştan keşfetme.
+Son güncelleme: 18 Aralık 2026 (en üstteki "YENİ SOHBET: BURADAN BAŞLA" bölümü en güncel). **"devam" yazılırsa: en alttaki "SOHBET TEMİZLENDİ → DEVAM TALİMATI" bölümünü uygula.** Önce bu dosyayı, sonra `YOL-HARITASI.md`'yi oku. Başka bir şeyi baştan keşfetme.
+
+## YENİ SOHBET: BURADAN BAŞLA (18 Aralık 2026, en güncel; diğer bölümlerden önce bunu uygula)
+
+**Kullanıcının en son isteği (henüz YAPILMADI, yeni sohbetin ilk işi):** Oyun sonu boyutlandırması save'i hesaba katsın. Kullanıcının sözleri: save'deki oynama süresi (~207 saat) ve toplanmış eşyalar ve yapılmış binalar hesaba katılsın; makine kurulumu uzun sürmez, blueprint var, hızlı kurulur. Önceki varsayım ("saatte 30 makine", `#qBuildPace`) çok yavaş ve yanlış bulundu.
+Yapılacaklar sırayla:
+1. Save'den (`veri-ham/oyun/guncel.sav`, yerel, gitignore; `shared/core/save.js` + `planner/save-worker.js`) oynama süresi, envanter/Depot, **mevcut yapılar (bina sayısı, tarif başına makine)**, teslim edilen Asansör parçaları okunsun. Bina/makine okuma şu an UI'de yok (parser okuyabilir, tarayıcıda denenmedi).
+2. `endgame.sizing` ve `buildCosts`: zaten kurulu makineler ve eldeki stok düşülsün (yalnız eksik kısım için üretim hızı).
+3. Kurulum hızı: blueprint varsayımı. `#qBuildPace` varsayılanını çok yüksek yap ya da "blueprint ile kur" seçeneği ekle; kullanıcı ayarlayabilsin. Değer manual varsayım, etiketle.
+4. Oynama süresini kullanıcıya göster; hesabın neye dayandığını açıkça yaz (oynama süresi doğrudan sayıyı belirlemez: yalnız ilerleme/tempo göstergesi; uydurma çarpan koyma).
+5. Test (`npm test`, `npm run test:ui`) geçerse main'e gönder (kalıcı izin, aşağıda).
+
+**Kalıcı izin:** testler sorunsuz geçince sormadan `main`'e gönder. `git add -A -- shared planner tests HANDOFF.md && git commit -s -m "..."`, `git push origin claude/keen-curie-i51rb3`, sonra `git fetch -q origin main && git merge-base --is-ancestor origin/main HEAD && git push origin claude/keen-curie-i51rb3:main`. PR açma. Test kırılırsa gönderme, haber ver. Commit sonu: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` + `Claude-Session: https://claude.ai/code/session_01HGMq2cTQPbqJ6jmrMihKzD`. Ham oyun dosyaları (`veri-ham/`, `.sav`, `en-US.json`, `tr.json`) asla commit edilmez. Eski motorlar (Oto-Pilot, Kokpit) ve 3 eski HTML silinmez (yalnız kullanıcı "yüzde yüz doğru" derse). "Verified" yalnız oyun içi ölçümle. Kullanıcı kişisel veri çıktıya girmez.
+
+**Bu oturumda yayınlanan zincir (hepsi dev + main'de, son main = `2875b79`):** `993f55f` site-first yerleşim → `901ed81` su → `c8b929a` fazla üretim → `a489c89` tavan/bant verimi → `b167725` alternatif konum/genişleme payı → `e6f9fff` Depot yeri + kurulum özeti → `fcb2e13` Rehber sekmesi → `67cebd4` Tier sırası → `a199d72` enerji takvimi → `8cba7ec` Milestone adı + save açık/kapalı → `589f80c` kurulum programı → `1042219` Milestone hedefleri → `4c51999` aşama aşama boyutlandırma → `2875b79` inşaat penceresi kurma hızından. Testler: `npm test` 158 geçer, `npm run test:ui` hatasız.
+
+**Modül haritası (yeni):** `shared/core/sites.js` (site-first `layout`, su, alternatifler, headroom), `overflow.js` (fazla üretim → Depot → Sink, `depotWhere`), `guide.js` (Kurulum Rehberi: harf, yön, program, enerji takvimi), `endgame.js` (`remaining`, `milestones`, `sizing`, `buildCosts`), `world.js` (`waterNear`), `shared/data/water.js`. UI: `planner/app.js` (`vGuide`, `elevPlan`, `flowSvg(sub)`), girdiler `#qElevMin` (120), `#qBuildX` (25), `#qBuildPace` (30), `#qMile`, `#qDepotWhere`, `#qMaxFac` (6). Ayarlar: `state.siteCap` 3, `beltPct` 100, `playerTier` 0, `maxFactories`, `depotWhere`. Script sırası index.html'de önemli (UMD, yükleme anında çözülür).
+
+**Ölçümler (Tier 0'dan, aşama 120 dk):** ~3569 makine, demir ~10,3-11k/dk, güç ~140 GW; aşama 240/480/960 dk → 70/35/17 GW; inşaat penceresi sonucu neredeyse değiştirmez; asıl etken Asansör penceresi (yalnız Asansör 120 dk = 114 GW, yalnız Milestone = 26 GW). Makine yapım malzemesinde Concrete ~240 (zemin/duvar/bant sayılmıyor).
+
+**Açık kararlar / eksikler:** aşama süresi varsayılanı 120 dk mı 480 dk mı (kullanıcıya soruldu, cevap yok); "toplam Concrete" girişi; santral yakıtı ham toplamda yok; nükleer atık yok; bant/boru/santral/direk inşaat maliyeti yok; erken Tier'da alternatif tarifler açık sayılıyor (⚠); arazi/yükseklik verisi yok; Overflow Splitter adı verilerde yok; gerçek oyun ikonları, 14 Hard Drive konumu, oyun içi ölçümler (aşağıdaki "ŞU AN").
+
+**Oturum başı:** CLAUDE.md talimatı (caveman + ponytail kontrol/etkinleştir, bu dosya + `YOL-HARITASI.md` oku). Kullanıcı Türkçe konuşur, kısa ve dürüst yanıt ister.
 
 ## ŞU AN (önce bunu oku)
 - **Aşama 0-7 çekirdek olarak bitti** (DEVAM turu sonucu en altta "DEVAM turu sonucu" bölümünde) (kullanıcı "her aşamayı yap, sorma, en sonda rapor ver" dedi; D-01..D-04 ve Aşama 1 onaylı sayıldı). Yeni sekme: `planner/` (harita, modüller, taşıma, yol haritası, özgürlük katmanı). Çekirdek: `shared/core/*`, veri: `shared/data/*` (kaynaklar `shared/data/KAYNAKLAR.md`). `npm test` 107 geçer, `npm run test:ui` (playwright) geçer.
