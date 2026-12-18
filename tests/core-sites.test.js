@@ -20,3 +20,10 @@ test('fazla üretim: modül başına Depot yükleyici ve Sink sayısı, toplam f
   assert.ok(Math.abs(sum - want) < 1e-6);
   r.modules.forEach(m => { if (m.surplus) assert.ok(m.surplus.sinks * 1200 >= m.surplus.solidPerMin - 1e-9); });
 });
+
+test('bant verimi: %98 bantta 1200/dk akış tek hatta sığmaz', () => {
+  const L = require('../shared/core/logistics.js');
+  L.setDerate(1); const a = L.pathCost('Desc_IronPlate_C', 1200, 1000).lines;
+  L.setDerate(0.98); const b = L.pathCost('Desc_IronPlate_C', 1200, 1000).lines; L.setDerate(1);
+  assert.equal(a, 1); assert.equal(b, 2);
+});

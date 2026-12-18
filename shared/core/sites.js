@@ -42,7 +42,7 @@
     rawSet.forEach(r => { if (!inGroup.has(r)) clusters.push([r]); });
     const d = (a, b) => W.dist(a, b) / 1000;
     // shortcut: fabrika başına makine tavanı sezgisel (3 x ortalama); gerçek tavan oyun içi yerleşim alanına bağlı
-    const total = rows.reduce((a, r) => a + r.stack.machines, 0), cap = Math.max(1, 3 * total / K), nMin = Math.min(K, Math.max(1, Math.ceil(total / cap)));
+    const total = rows.reduce((a, r) => a + r.stack.machines, 0), cap = Math.max(1, (opts.capFactor || 3) * total / K), nMin = Math.min(K, Math.max(1, Math.ceil(total / cap)));
 
     function solve(chosen) {
       const asg = {}, sup = {}; let hub = null;

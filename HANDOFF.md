@@ -337,3 +337,7 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 ## Fazla üretim → Depot → Sink (18 Aralık)
 - `shared/core/overflow.js` `assign(plan, modules, dp, stock)`: tam sayı yerleşim artığı üretici paylarına göre modüllere dağılır; `m.surplus = {items(Depot yükleyici/dolma), sinks, sinkMW, solidPerMin, blocked}`. Sink sayısı = katı fazla ÷ 1200 (Depot dolunca tamamı Sink'e gider, hat tıkanmaz). Sıvı/puansız fazla Sink'e gidemez: kartta uyarı.
 - Doğrulanmadı: taşan akışı ayıran bina (Overflow Splitter) adı/kademesi veride yok; Sink 30 MW/1200 dk manual.
+
+## Tavan ve bant verimi (18 Aralık)
+- `state.siteCap` (varsayılan 3): fabrika başına makine tavanı = siteCap × toplam/K. `state.beltPct` (varsayılan 100): bant hızı çarpanı, `logistics.setDerate`; 98 ≈ 1180/dk kullanıcı deneyimi (manual, Docs değeri 1200). Boru etkilenmez.
+- Uzun hatta tren: lojistik karşılaştırması bant/boru/kamyon/tren/dron arasında mesafe ve hıza göre zaten öneriyor.

@@ -331,7 +331,7 @@
   function modTools() { // kullanıcı grupları + en fazla fabrika sayısı
     const raws = cur.plan.raw.map(r => r.item).filter(i => i !== 'Desc_Water_C'), opt = x => raws.map(i => `<option value="${i}" ${x === i ? 'selected' : ''}>${esc(FAMN(i))}</option>`).join('');
     return `<div class="card"><b>Fabrika gruplama</b> <span class="muted adv">Hammaddeleri tek bölgede birleştir (ör. demir + bakır). Otomatik kural, toplam taşıma yükünü (ham madde dahil) en az artıran çifti birleştirir; senin grupların korunur.</span>
-      <div class="acts"><label>En fazla fabrika (merkez hariç; 0 = eski kural: hammadde ailesine göre) <input type="number" id="maxFac" min="0" max="20" step="1" value="${state.maxFactories || 0}" style="width:4em"></label></div>
+      <div class="acts"><label>En fazla fabrika (merkez hariç; 0 = eski kural: hammadde ailesine göre) <input type="number" id="maxFac" min="0" max="20" step="1" value="${state.maxFactories || 0}" style="width:4em"></label> <label>Fabrika makine tavanı (ortalamanın katı; büyük = az fabrikaya yığar) <input type="number" id="siteCap" min="1" max="10" step="0.5" value="${state.siteCap || 3}" style="width:4em"></label> <label>Bant verimi % (100 = Docs 1200/dk; 98 ≈ 1180/dk) <input type="number" id="beltPct" min="50" max="100" step="1" value="${state.beltPct || 100}" style="width:4em"></label></div>
       <div class="acts"><select id="gA" style="width:auto" aria-label="Birinci hammadde">${opt()}</select> + <select id="gB" style="width:auto" aria-label="İkinci hammadde">${opt(raws[1])}</select> <button type="button" data-gadd>Aynı bölgede olsun</button>
       ${(state.groups || []).map((g, i) => `<span class="tag">${esc(g.map(FAMN).join(' + '))} <button type="button" data-grm="${i}" aria-label="Grubu kaldır">✕</button></span>`).join(' ')}</div></div>`;
   }
@@ -551,6 +551,8 @@ ${nodeInfo()}</aside></div>`;
   $('targets').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { state.targets.splice(+b.dataset.rm, 1); recalc(); } };
   $('view').addEventListener('change', e => {
     const t = e.target;
+    if (t.id === 'siteCap') { state.siteCap = Math.min(10, Math.max(1, num(t.value) || 3)); recalc(); }
+    if (t.id === 'beltPct') { state.beltPct = Math.min(100, Math.max(50, Math.round(num(t.value)) || 100)); recalc(); }
     if (t.id === 'maxFac') { state.maxFactories = Math.max(0, Math.floor(num(t.value))); recalc(); }
     else if (t.dataset.lock !== undefined) { if (t.value) state.locks[t.dataset.lock] = t.value; else delete state.locks[t.dataset.lock]; recalc(); }
     else if (t.dataset.done) { state.done = t.checked ? state.done.concat(t.dataset.done) : state.done.filter(x => x !== t.dataset.done); persist(); cur.roadmap.steps.forEach(s => (s.done = state.done.includes(s.id))); view(); }

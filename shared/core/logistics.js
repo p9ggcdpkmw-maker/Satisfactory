@@ -11,7 +11,8 @@
   };
   const stackOf = item => (ST && ST.stacks[item]) || 100; // bilinmiyorsa 100 (tahmin)
   const stackKnown = item => !!(ST && ST.stacks[item]);
-  const belts = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'belt').map(([id, m]) => ({ id, name: m.n, perMin: m.perMin })).sort((a, b) => a.perMin - b.perMin);
+  let derate = 1; // bant güvenlik payı (varsayılan 1 = Docs değeri; 0,983 ≈ 1180/dk kullanıcı deneyimi, manual)
+  const belts = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'belt').map(([id, m]) => ({ id, name: m.n, perMin: m.perMin * derate })).sort((a, b) => a.perMin - b.perMin);
   const pipes = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'pipe' && /Pipeline/.test(m.n)).map(([id, m]) => ({ id, name: m.n, perMin: m.perMin })).sort((a, b) => a.perMin - b.perMin);
 
   // Bant/boru yol malzemesi. Parça uzunluğu 2 m (Docs mMeshLength 200 cm; bant Mk1 tarifi 1 Iron Plate = 1 parça). Yeterli en küçük kademe seçilir, hız aşılırsa paralel hat.
@@ -57,7 +58,7 @@
     else { pick = 'truck'; why = `Orta hız/mesafe: ${by.truck.count} kamyon, yalnızca yol gerekir.`; }
     return { pick, why, options: opts, status: pick === 'bant' || pick === 'boru' ? 'calculated' : 'estimated' };
   }
-  const api = { VEH, options, recommend, stackOf, belts, pipes, pathCost };
+  const api = { setDerate: f => { derate = f > 0 && f <= 1 ? f : 1; }, VEH, options, recommend, stackOf, belts, pipes, pathCost };
   g.SFCore = g.SFCore || {}; g.SFCore.logistics = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
