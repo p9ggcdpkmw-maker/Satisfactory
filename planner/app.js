@@ -309,7 +309,8 @@
     const res = cur.modules, G = C.guide.build(res, nm, state.unlockedSchematics, state.playerTier || 0), by = Object.fromEntries(res.modules.map(m => [m.id, m]));
     const sel = G.modules.find(g => g.id === guideSel) || null;
     const head = `<p>${G.modules.filter(g => g.kind !== 'Merkez').length} yer + merkez. Bir yere tıklayınca şeması ve bağlantıları açılır. <span class="tag est">calculated / estimated</span></p>`;
-    const szT = state.sizing && state.sizing.length ? `<details><summary><b>Üretim hızları nereden geliyor?</b> <span class="muted">(eşya başına en büyük aşama ÷ süre: Asansör/Milestone ${state.sizingMin || 120} dk, inşaat ${state.sizingBuildMin || 600} dk + Depot dolumu)</span></summary><table><thead><tr><th>Eşya</th><th>En büyük aşama</th><th class="n">İhtiyaç</th><th class="n">Hız /dk</th><th class="n">Depot dolumu /dk</th><th class="n">Toplam /dk</th></tr></thead><tbody>${state.sizing.map(r => `<tr><td>${esc(nm(r.item))}</td><td>${esc(r.stage)}</td><td class="n">${f1(r.q)}</td><td class="n">${f1(r.rate)}</td><td class="n">${f1(r.depotRate)}</td><td class="n">${f1(r.rate + r.depotRate)}</td></tr>`).join('')}</tbody></table><p class="note">Aşamalar ardışık sayıldı, fabrika en büyük aşamaya göre boyutlanır. İnşaat: yalnız planlanan makineler (bant, boru, santral ve direk dahil değil) + senin ekstra payın. <span class="tag est">calculated</span></p></details>` : '';
+    const szT = state.sizing && state.sizing.length ? `<details><summary><b>Üretim hızları nereden geliyor?</b> <span class="muted">(eşya başına en büyük aşama ÷ süre: Asansör/Milestone ${state.sizingMin || 120} dk + Depot dolumu)</span></summary><table><thead><tr><th>Eşya</th><th>En büyük aşama</th><th class="n">İhtiyaç</th><th class="n">Hız /dk</th><th class="n">Depot dolumu /dk</th><th class="n">Toplam /dk</th></tr></thead><tbody>${state.sizing.map(r => `<tr><td>${esc(nm(r.item))}</td><td>${esc(r.stage)}</td><td class="n">${f1(r.q)}</td><td class="n">${f1(r.rate)}</td><td class="n">${f1(r.depotRate)}</td><td class="n">${f1(r.rate + r.depotRate)}</td></tr>`).join('')}</tbody></table><p class="note">Aşamalar ardışık sayıldı, fabrika en büyük aşamaya göre boyutlanır. İnşaat: yalnız planlanan makineler (bant, boru, santral ve direk dahil değil) + senin ekstra payın. <span class="tag est">calculated</span></p></details>` : '';
+    const btT = state.buildTotals && Object.keys(state.buildTotals).length ? `<details><summary><b>İnşaat malzemesi (toplam adet)</b> <span class="muted">dakikaya bölünmedi; oyun boyunca üretilip harcanır${saveData ? ', save\'de kurulu makineler düşüldü' : ''}</span></summary><table><thead><tr><th>Eşya</th><th class="n">Toplam adet</th></tr></thead><tbody>${Object.entries(state.buildTotals).sort((a, b) => b[1] - a[1]).map(([i, n]) => `<tr><td>${esc(nm(i))}</td><td class="n">${f1(n)}</td></tr>`).join('')}</tbody></table><p class="note">Yalnız makinelerin yapım malzemesi (bant, boru, santral, direk, zemin/duvar yok). Üretim hızına eklenmedi.</p></details>` : '';
     let firstLocked = true;
     const prg = `<h3>Kurulum programı <span class="muted">(oyundaki durumuna göre)</span></h3>
       <p><label>Oyundaki durumum <select id="pTier">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(t => `<option value="${t}"${(state.playerTier || 0) === t ? ' selected' : ''}>Tier ${t} Milestone'larına kadar açık</option>`).join('')}</select></label> ${state.unlockedSchematics ? `<span class="tag ok">save yüklü: açık şematikler save'den okunuyor, bu seçim yok sayılır</span>` : '<span class="muted">Save yüklersen açık şematikler kendiliğinden okunur.</span>'}</p>
@@ -322,7 +323,7 @@
     const list = G.modules.map(g => `<div class="card" style="${sel && sel.id === g.id ? 'outline:2px solid #F28C28' : ''}"><h3><button type="button" data-guide="${esc(g.id)}">${esc(g.label)}</button> ${g.raws.length ? '· ' + esc(g.raws.join(' + ')) : ''}</h3>
       <p><b>${esc(g.where)}</b>. ${g.machines} makine · ${f1(g.powerMW)} MW.${g.kind !== 'Merkez' ? ` <span class="tag est">Tier ${g.start}'de başla, Tier ${g.need}'de tamamla</span>` : ''}</p><p class="note">${esc(g.why)}</p>
       ${g.outs.length ? linkGroups(g.outs, () => g.label, a => a.toLabel, 'to') : ''}</div>`).join('');
-    if (!sel) return head + szT + prg + pwr + `<div class="cards">${list}</div>`;
+    if (!sel) return head + szT + btT + prg + pwr + `<div class="cards">${list}</div>`;
     const m = by[sel.id], inc = {}, outg = {};
     sel.ins.forEach(s => { const k = s.item; (inc[k] = inc[k] || { item: k, rate: 0, names: [] }); inc[k].rate += s.rate; inc[k].names.push(s.fromLabel + ' (' + (DIRN[s.mode] || s.mode) + ')'); });
     sel.outs.forEach(s => { const k = s.item; (outg[k] = outg[k] || { item: k, rate: 0, names: [] }); outg[k].rate += s.rate; outg[k].names.push(s.toLabel + ' (' + (DIRN[s.mode] || s.mode) + ')'); });
@@ -370,7 +371,7 @@
   function modTools() { // kullanıcı grupları + en fazla fabrika sayısı
     const raws = cur.plan.raw.map(r => r.item).filter(i => i !== 'Desc_Water_C'), opt = x => raws.map(i => `<option value="${i}" ${x === i ? 'selected' : ''}>${esc(FAMN(i))}</option>`).join('');
     return `<div class="card"><b>Fabrika gruplama</b> <span class="muted adv">Hammaddeleri tek bölgede birleştir (ör. demir + bakır). Otomatik kural, toplam taşıma yükünü (ham madde dahil) en az artıran çifti birleştirir; senin grupların korunur.</span>
-      <div class="acts"><label>En fazla fabrika (merkez hariç; 0 = eski kural: hammadde ailesine göre) <input type="number" id="maxFac" min="0" max="20" step="1" value="${state.maxFactories || 0}" style="width:4em"></label> <label>Fabrika makine tavanı (ortalamanın katı; büyük = az fabrikaya yığar) <input type="number" id="siteCap" min="1" max="10" step="0.5" value="${state.siteCap || 3}" style="width:4em"></label> <label>Bant verimi % (100 = Docs 1200/dk; 98 ≈ 1180/dk) <input type="number" id="beltPct" min="50" max="100" step="1" value="${state.beltPct || 100}" style="width:4em"></label></div>
+      <div class="acts"><label>En fazla fabrika (merkez hariç; 0 = eski kural: hammadde ailesine göre) <input type="number" id="maxFac" min="0" max="20" step="1" value="${state.maxFactories || 0}" style="width:4em"></label> <label>Fabrika makine tavanı (ortalamanın katı; büyük = az fabrikaya yığar) <input type="number" id="siteCap" min="1" max="10" step="0.5" value="${state.siteCap || 1.5}" style="width:4em"></label> <label>Bant verimi % (100 = Docs 1200/dk; 98 ≈ 1180/dk) <input type="number" id="beltPct" min="50" max="100" step="1" value="${state.beltPct || 100}" style="width:4em"></label></div>
       <div class="acts"><select id="gA" style="width:auto" aria-label="Birinci hammadde">${opt()}</select> + <select id="gB" style="width:auto" aria-label="İkinci hammadde">${opt(raws[1])}</select> <button type="button" data-gadd>Aynı bölgede olsun</button>
       ${(state.groups || []).map((g, i) => `<span class="tag">${esc(g.map(FAMN).join(' + '))} <button type="button" data-grm="${i}" aria-label="Grubu kaldır">✕</button></span>`).join(' ')}</div></div>`;
   }
@@ -597,18 +598,20 @@ ${nodeInfo()}</aside></div>`;
           for (let k = 0; k < 3 && !c.ok; k++) { const bad = z.targets.filter(t => !feas([t]).ok).map(t => t.item); if (!bad.length) break; b2.exclude = [...new Set([...(b2.exclude || []), ...bad])]; z = C.endgame.sizing(b2); c = feas(z.targets); }
           return { z, c };
         };
-        let { z: sz, c: c1 } = fit(base);
-        let fin = base;
-        if (c1.ok) { const pace = Math.max(1, +$('qBuildPace').value || 150); fin = Object.assign({}, base, { buildMin: Math.max(60, Math.ceil(c1.plan.totals.machines / pace * 60)), build: C.endgame.buildCosts(c1.plan, Math.max(0, +$('qBuildX').value || 0), sd ? sd.machineCounts : null) }); ({ z: sz } = fit(fin)); r.buildHours = Math.round(fin.buildMin / 6) / 10; r.machines1 = c1.plan.totals.machines; }
+        const { z: sz, c: c1 } = fit(base);
+        const fin = base;
+        // İnşaat malzemesi üretim hızına girmez: oyun boyunca birikir, toplam adet olarak gösterilir (kurulum süresi tahmin edilemez).
+        state.buildTotals = null;
+        if (c1.ok) { const bc = C.endgame.buildCosts(c1.plan, Math.max(0, +$('qBuildX').value || 0), sd ? sd.machineCounts : null), tot = {}; Object.values(bc).forEach(o => Object.entries(o).forEach(([i, n]) => { tot[i] = (tot[i] || 0) + n; })); state.buildTotals = tot; r.machines1 = c1.plan.totals.machines; }
         r.dropped = fin.exclude;
-        state.targets = sz.targets.map(t => ({ item: t.item, rate: t.rate })); state.depotWhere = $('qDepotWhere').value; state.depotExtra = sz.depotExtra; state.sizing = sz.rows; state.sizingMin = sz.stageMin; state.sizingBuildMin = sz.buildMin;
+        state.targets = sz.targets.map(t => ({ item: t.item, rate: t.rate })); state.depotWhere = $('qDepotWhere').value; state.depotExtra = sz.depotExtra; state.sizing = sz.rows; state.sizingMin = sz.stageMin; 
         r.sizingCount = sz.rows.length;
       } else {
         state.targets = r.targets.map(t => ({ item: t.item, rate: t.rate })); state.depotExtra = {}; state.sizing = null;
       }
       if (full) { state.maxFactories = Math.max(0, Math.floor(+$('qMaxFac').value || 0)); tab = 'rehber'; } else if (tab === 'ana') tab = 'plan';
       recalc();
-      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${full ? `aşama başına ${r.horizonMin} dk, ${r.sizingCount} eşya (Asansör + Milestone + inşaat + Depot 5 stack); inşaat ${r.machines1 || '?'} makine${sd && sd.playSeconds ? ` (kayıtta ${Object.values(sd.machineCounts).reduce((a, b) => a + b, 0)} üretim makinesi kurulu, ${Math.round(sd.playSeconds / 3600)} saat oynanmış; kurulu olanlar yeniden sayılmadı, Depot + envanter stoktan düşüldü)` : ''}, ${r.buildHours || '?'} saatte kurulur (blueprint varsayımı)${r.dropped && r.dropped.length ? '; üretilemediği için çıkarıldı: ' + r.dropped.map(i => esc(nm(i))).join(', ') : ''}` : `${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} Uzay Asansörü parça türü`} (maliyetler manual).</div>`;
+      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${full ? `aşama başına ${r.horizonMin} dk, ${r.sizingCount} eşya (Asansör + Milestone + Depot 5 stack); ${r.machines1 || '?'} makine (inşaat malzemesi hıza katılmadı, toplam adet olarak aşağıda)${sd && sd.playSeconds ? ` (kayıtta ${Object.values(sd.machineCounts).reduce((a, b) => a + b, 0)} üretim makinesi kurulu, ${Math.round(sd.playSeconds / 3600)} saat oynanmış; kurulu olanlar yeniden sayılmadı, Depot + envanter stoktan düşüldü)` : ''}${r.dropped && r.dropped.length ? '; üretilemediği için çıkarıldı: ' + r.dropped.map(i => esc(nm(i))).join(', ') : ''}` : `${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} Uzay Asansörü parça türü`} (maliyetler manual).</div>`;
     } catch (err) { $('warn').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
   };
   $('btnElev').onclick = () => elevPlan(false); $('btnEnd').onclick = () => elevPlan(true);
@@ -621,7 +624,7 @@ ${nodeInfo()}</aside></div>`;
     const t = e.target;
     if (t.id === 'pTier') { state.playerTier = +t.value; recalc(); view(); }
     if (t.id === 'depotWhere') { state.depotWhere = t.value; recalc(); }
-    if (t.id === 'siteCap') { state.siteCap = Math.min(10, Math.max(1, num(t.value) || 3)); recalc(); }
+    if (t.id === 'siteCap') { state.siteCap = Math.min(10, Math.max(1, num(t.value) || 1.5)); recalc(); }
     if (t.id === 'beltPct') { state.beltPct = Math.min(100, Math.max(50, Math.round(num(t.value)) || 100)); recalc(); }
     if (t.id === 'maxFac') { state.maxFactories = Math.max(0, Math.floor(num(t.value))); recalc(); }
     else if (t.dataset.lock !== undefined) { if (t.value) state.locks[t.dataset.lock] = t.value; else delete state.locks[t.dataset.lock]; recalc(); }
