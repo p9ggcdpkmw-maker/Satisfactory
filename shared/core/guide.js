@@ -13,7 +13,7 @@
   // Kilit açılışı: tarif/bina için en düşük Milestone Tier (Tutorial/Custom = 0). Tier'ı olmayanlar (MAM, Hard Drive alternatifi) ayrı etiketlenir.
   const UNL = {}; D.schematics.forEach(sc => sc.rec.forEach(r => {
     const t = sc.t === 'Milestone' && sc.tier != null ? sc.tier : (sc.t === 'Tutorial' || sc.t === 'Custom') ? 0 : null, o = UNL[r] || (UNL[r] = { tier: null, kind: null });
-    if (t != null) o.tier = o.tier == null ? t : Math.min(o.tier, t); else if (!o.kind) o.kind = sc.t === 'MAM' ? 'MAM' : sc.t === 'HardDrive' || sc.t === 'Alternate' ? 'Hard Drive/alternatif' : sc.t;
+    if (t != null) { if (o.tier == null || t < o.tier) { o.tier = t; o.sch = sc.id; o.schN = sc.n; } } else if (!o.kind) o.kind = sc.t === 'MAM' ? 'MAM' : sc.t === 'HardDrive' || sc.t === 'Alternate' ? 'Hard Drive/alternatif' : sc.t;
   }));
   const unlockOf = id => UNL[id] || { tier: null, kind: 'bilinmiyor' }, bRec = b => 'Recipe_' + b.replace(/^Build_/, '');
   const nameOf = i => (D.items[i] ? D.items[i].n : i);
@@ -33,13 +33,14 @@
     });
     return rows;
   }
-  function build(res, nm) {
+  function build(res, nm, unlockedList) {
+    const unlocked = unlockedList ? new Set(unlockedList) : null; // save'den açık şematikler (varsa)
     nm = nm || nameOf;
     const mods = res.modules, letters = {};
     // gereken en yüksek Tier ve aşamalar: satırlar tarif ve makinenin açıldığı Tier'a göre
     const info = {}; mods.forEach(m => {
       const stages = {}, special = new Set(), stMW = {}; let need = 0;
-      const add = (label, ids, mw) => { const u = ids.map(unlockOf), num = u.filter(x => x.tier != null).map(x => x.tier), t = num.length ? Math.max(...num) : 0; u.filter(x => x.tier == null).forEach(x => special.add(x.kind)); (stages[t] = stages[t] || []).push(label); stMW[t] = (stMW[t] || 0) + (mw || 0); need = Math.max(need, t); };
+      const add = (label, ids, mw) => { const u = ids.map(unlockOf), top = u.filter(x => x.tier != null).sort((a, b) => b.tier - a.tier)[0], open = unlocked && top ? unlocked.has(top.sch) : null; if (top && top.tier > 0) label += ' [' + top.schN + (open == null ? '' : open ? ' ✓ açık' : ' ✗ kapalı') + ']'; num = u.filter(x => x.tier != null).map(x => x.tier), t = num.length ? Math.max(...num) : 0; u.filter(x => x.tier == null).forEach(x => special.add(x.kind)); (stages[t] = stages[t] || []).push(label); stMW[t] = (stMW[t] || 0) + (mw || 0); need = Math.max(need, t); };
       m.rows.forEach(r => add(r.name + ' (' + r.machineName + ')', [r.id, bRec(r.machine)], r.powerMW));
       (m.extractors || []).forEach(e => add(e.name + ' (' + e.extractorName + ')', [bRec(e.extractor)], e.powerMW));
       info[m.id] = { start: Object.keys(stages).map(Number).sort((a, b) => a - b)[0] || 0, need, special: [...special], stages: Object.keys(stages).map(Number).sort((a, b) => a - b).map(t => ({ tier: t, items: stages[t], mw: stMW[t] })) };
