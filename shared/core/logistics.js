@@ -33,7 +33,7 @@
       out.push({ mode: 'boru', feasible: !!p, detail: p ? `${p.name} (${p.perMin} m³/dk)` : `tek boru yetmez, en çok ${pipes().slice(-1)[0].perMin} m³/dk; paralel boru gerekir`, count: p ? 1 : Math.ceil(link.rate / pipes().slice(-1)[0].perMin), cost: pathCost(link.item, link.rate, d), status: 'calculated' });
     } else {
       const b = belts().find(x => x.perMin >= link.rate);
-      out.push({ mode: 'bant', feasible: !!b, detail: b ? `${b.name} (${b.perMin}/dk)` : `tek bant yetmez, en çok ${belts().slice(-1)[0].perMin}/dk`, count: b ? 1 : Math.ceil(link.rate / belts().slice(-1)[0].perMin), cost: pathCost(link.item, link.rate, d), status: 'calculated' });
+      out.push({ mode: 'bant', belt: b ? b.id : null, feasible: !!b, detail: b ? `${b.name} (${b.perMin}/dk)` : `tek bant yetmez, en çok ${belts().slice(-1)[0].perMin}/dk`, count: b ? 1 : Math.ceil(link.rate / belts().slice(-1)[0].perMin), cost: pathCost(link.item, link.rate, d), status: 'calculated' });
     }
     for (const k of fluid ? ['truck', 'train'] : ['truck', 'train', 'drone']) {
       const v = VEH[k]; const payload = fluid ? v.fluidM3 : v.slots * stackOf(link.item);

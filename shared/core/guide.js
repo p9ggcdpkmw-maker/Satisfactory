@@ -52,10 +52,18 @@
     fac.forEach((m, i) => { letters[m.id] = String.fromCharCode(65 + i); }); letters.hub = 'M';
     const kind = m => (m.id === 'hub' ? 'Merkez' : m.id.startsWith('mine:') ? 'Maden noktası' : 'Fabrika');
     const label = m => `${kind(m)} ${letters[m.id]}`;
+    // Gereken bant seviyesi henüz açık değilse "kullan" denmez: açılış Tier'ı ve şimdilik açık en iyi bantla kaç hat gerektiği yazılır.
+    const beltOpen = id => { const u = unlockOf(bRec(id)); return u.tier == null ? false : u.tier === 0 ? true : unlocked ? unlocked.has(u.sch) : u.tier <= (playerTier || 0); };
+    const beltNote = (id, rate) => {
+      if (beltOpen(id)) return '';
+      const u = unlockOf(bRec(id)), have = Object.keys(D.machines).filter(k => D.machines[k].kind === 'belt' && beltOpen(k)).sort((a, b) => D.machines[b].perMin - D.machines[a].perMin)[0];
+      return ` ${D.machines[id].n} henüz açık değil (Tier ${u.tier}, ${u.schN}); açılana dek ${have ? D.machines[have].n + ' ile ' + Math.ceil(rate / D.machines[have].perMin - 1e-9) + ' hat' : 'bant yok'}.`;
+    };
     const sentence = l => {
       const t = l.transport, o = (t.options || []).find(x => x.mode === t.pick) || {}, km = l.distanceM != null ? Math.round(l.distanceM / 100) / 10 : null;
       const cnt = o.count > 1 ? ` (${o.count} ${t.pick === 'bant' ? 'hat' : 'adet'})` : '';
-      return { from: l.from, to: l.to, item: l.item, rate: l.rate, km, mode: t.pick, status: t.status, text: `${nm(l.item)} ${Math.round(l.rate * 10) / 10}/dk: ${MODE[t.pick] || t.pick}${cnt} ile${km != null ? ', ' + km + ' km' : ''}. ${t.why || ''}`.trim() };
+      const bn = t.pick === 'bant' && o.belt ? beltNote(o.belt, l.rate) : '';
+      return { from: l.from, to: l.to, item: l.item, rate: l.rate, km, mode: t.pick, status: t.status, text: `${nm(l.item)} ${Math.round(l.rate * 10) / 10}/dk: ${MODE[t.pick] || t.pick}${cnt} ile${km != null ? ', ' + km + ' km' : ''}. ${t.why || ''}${bn}`.trim() };
     };
     const out = mods.map(m => {
       const p = m.placement || {}, cell = p.cell, ins = res.links.filter(l => l.to === m.id).map(sentence), outs = res.links.filter(l => l.from === m.id).map(sentence);

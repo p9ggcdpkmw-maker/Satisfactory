@@ -25,6 +25,9 @@ test('enerji takvimi: toplam MW artar, son satır planın MW toplamına eşit, h
   const r = F.compute(st), g = G.build(r.modules), tot = r.modules.modules.reduce((a, m) => a + m.powerMW, 0);
   for (let i = 1; i < g.power.length; i++) assert.ok(g.power[i].cumMW >= g.power[i - 1].cumMW);
   assert.ok(Math.abs(g.power[g.power.length - 1].cumMW - tot) < 1e-6);
+  const bl = G.build(r.modules, undefined, null, 3).modules.flatMap(m => [...m.ins, ...m.outs]).filter(x => x.mode === 'bant'), bl0 = G.build(r.modules, undefined, null, 9).modules.flatMap(m => [...m.ins, ...m.outs]).filter(x => x.mode === 'bant');
+  assert.ok(bl0.every(x => !/henüz açık değil/.test(x.text)), 'tüm bantlar açıksa uyarı yok');
+  assert.ok(bl.every(x => !/Mk\.6 henüz/.test(x.text) || /açılana dek/.test(x.text)), 'açık olmayan bant için alternatif yazılır');
   const gr = G.build(r.modules, undefined, null, 0, 0.2).power; assert.ok(gr.every((p, i) => Math.abs(p.needMW - g.power[i].cumMW * 1.2) < 1e-6 && p.pick.count >= g.power[i].pick.count), "yedek pay makine toplamının üstüne biner, santral sayısı azalmaz");
   assert.ok(g.power.every(p => p.pick && p.pick.count >= 1));
 });
