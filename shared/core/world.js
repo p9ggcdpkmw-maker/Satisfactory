@@ -2,7 +2,7 @@
 // Düğüm koordinatları oyun verisinden (gerçek); biyom adı wiki ızgara tablosundan (yaklaşık, hücre düzeyi).
 (function (g) {
   const N = g.SFNodes || require('../data/nodes.js');
-  const D = g.SFData || require('../data/gamedata.js');
+  const D = g.SFData || require('../data/gamedata.js'), WT = g.SFWater || require('../data/water.js');
   const CELL_M = 1024, X0_M = -3246, Y0_M = 3750; // ızgara kökü: güney-batı köşe; y güneye doğru artar
   // wiki.gg "World#Biome list" ızgara aralıkları [x1,y1,x2,y2]. Belirsiz (çakışan) kayıtlar dahil edilmedi: Northern Forest, Desert Canyons.
   const BIOMES = [
@@ -21,6 +21,15 @@
 
   const COLL = (g.SFCollect || require('../data/collectibles.js')).items.map(([type, x, y, z]) => ({ type, x, y, z, cell: cellOf(x, y) }));
 
+  // Su: görsel maskesinden en yakın göl/deniz bloğu (doluluk >= %50). estimated: renk eşiği; 9 m derinlik ve çıkarıcı sınırı doğrulanmadı.
+  const M_PER_PX = CELL_M / (684.3 * WT.imgPx / 5000), WCACHE = {};
+  const WSET = []; WT.rows.forEach((r, by) => { for (let bx = 0; bx < r.length; bx++) if (+r[bx] >= 5) WSET.push([(bx + 0.5) * WT.block, (by + 0.5) * WT.block]); });
+  function waterNear(x, y) { // {distM, nearest:{x,y}} ; x,y oyun koordinatı (cm)
+    const px = (95 + ((x / 100 - X0_M) / CELL_M) * 684.3) * WT.imgPx / 5000, py = (4550 - ((Y0_M - y / 100) / CELL_M) * 684.3) * WT.imgPx / 5000;
+    const k = Math.round(px / 8) + ',' + Math.round(py / 8); if (WCACHE[k]) return WCACHE[k];
+    let b = Infinity, bp = null; WSET.forEach(p => { const d = Math.hypot(p[0] - px, p[1] - py); if (d < b) { b = d; bp = p; } });
+    return (WCACHE[k] = { distM: Math.max(0, b - WT.block / 2) * M_PER_PX, source: 'estimated' });
+  }
   // Kaynak için bölge (hücre) listesi: düğüm sayısı, saflık dağılımı, %100 saatte Mk.3 kapasitesi (/dk, katı için).
   function sites(res, opts) {
     opts = opts || {};
@@ -68,7 +77,7 @@
       return Object.assign(o, { missing: miss && !!region, weight: r === 'Desc_Water_C' ? WATER_W : mw, mapWeight: mw }); }).sort((a, b) => b.cap - a.cap);
   }
   const resourceWeights = region => Object.fromEntries(scarcity(region).map(o => [o.res, o.weight]));
-  const api = { scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  const api = { waterNear, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

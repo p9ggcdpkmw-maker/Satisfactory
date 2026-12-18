@@ -5,7 +5,8 @@ const plan = P.plan({ targets: E.remaining({ fromPhase: 1, horizonMin: 600 }).ta
 test('haritadan yerleşim: en çok K fabrika, her makine bir kez, merkez ve bağlantılar var', () => {
   const r = S.layout(plan, { maxFactories: 4 });
   assert.ok(r.modules.filter(m => m.id.startsWith('site:') && m.rows.length).length <= 4);
-  assert.equal(r.modules.reduce((a, m) => a + m.machines, 0), plan.totals.machines);
+  assert.ok(r.modules.reduce((a, m) => a + m.machines, 0) >= plan.totals.machines); // su çıkarıcıları modül başına yukarı yuvarlanır
+  const wm = r.modules.filter(m => m.water); assert.ok(wm.length && Math.abs(wm.reduce((a, m) => a + m.water.perMin, 0) - plan.raw.find(x => x.item === "Desc_Water_C").rate) < 1e-6 && wm.every(m => m.water.distKm >= 0));
   assert.ok(r.modules.some(m => m.id === 'hub') && r.links.length > 0);
   const ids = r.modules.flatMap(m => m.rows.map(x => x.id));
   assert.equal(new Set(ids).size, ids.length); assert.equal(ids.length, plan.rows.length);

@@ -328,3 +328,8 @@ Kullanıcı notu: telefon RAM'i önemli değil; PC'de gerçek .sav yüklendi, a�
 4. **Modül birleştirme/bölme kuralı**: kullanıcı kuralı söyleyecek.
 5. **EN SON, son kontrolde:** açılış sayfası varsayılanı (planlayıcı önce açılsın mı) ve eski motorlar/üç eski HTML sekmesinin kaldırılması. Yalnız kullanıcı "yüzde yüz doğru" derse yapılır.
 Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator maliyetleri taban).
+
+## Su (18 Aralık)
+- `shared/data/water.js`: `assets/harita-biyom.jpg` renk eşiğinden 100x100 su maskesi (estimated; biyom renkleriyle karışma payı var, Blue Crater gibi). `W.waterNear(x,y)` en yakın göl/deniz uzaklığı (m).
+- `sites.layout`: su borusu taşıma maliyetine girer; her modül kendi suyunu çıkarır (net su, brüt kullanıma orantılı), `m.water = {perMin, extractors100, extractors250, pipes, distKm}`.
+- Doğrulanmadı: göl çıkarıcı sınırı, 9 m derinlik şartı, Water Extractor %250 = 300/dk (kullanıcı beyanı), Mk.2 boru 600/dk.

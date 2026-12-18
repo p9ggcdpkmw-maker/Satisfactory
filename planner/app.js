@@ -349,7 +349,7 @@
       return `<div class="card" style="${off ? 'opacity:.55' : ''}"><h3>${esc(m.id === 'hub' && Object.keys(state.depotExtra || {}).length ? 'Merkez (montaj + Depot)' : m.name)} ${off ? '<span class="tag">reddedildi / bende var</span>' : ''}</h3>
       <div>${m.machines} yapı · ${f1(m.powerMW)} MW</div>
       ${m.hauls && m.hauls.length ? `<div class="muted">Taşınan ham madde: ${m.hauls.map(h => esc(FAMN(h.item)) + ' ' + Math.round(h.rate) + '/dk (≈ ' + f1(h.km) + ' km)').join(', ')}</div>` : ''}${pl ? `<div>Yer: <b>${esc(pl.cell)}</b> ${esc((pl.biomes || []).join(', ') || '(biyom adayı yok)')} ${pl.manual ? '<span class="tag">elle</span>' : '<span class="tag est">öneri</span>'}<div class="muted adv">${esc(pl.why)}</div></div>` : ''}
-      <ul>${m.rows.map(r => `<li>${esc(r.name)} × ${f3(r.exact)} (${esc(r.machineName)})</li>`).join('')}${(m.extractors || []).map(e => `<li>${esc(e.extractorName)} × ${f3(e.stack.exact)} → ${esc(e.name)}</li>`).join('')}</ul>
+      <ul>${m.rows.map(r => `<li>${esc(r.name)} × ${f3(r.exact)} (${esc(r.machineName)})</li>`).join('')}${(m.extractors || []).map(e => `<li>${esc(e.extractorName)} × ${f3(e.stack.exact)} → ${esc(e.name)}</li>`).join('')}${m.water ? `<li>Su: ${f1(m.water.perMin)} m³/dk · çıkarıcı %100'de ${m.water.extractors100} / %250'de ${m.water.extractors250} · Mk.2 boru ${m.water.pipes} hat · en yakın göl/deniz ≈ ${m.water.distKm} km <span class="tag est">estimated</span></li>` : ''}</ul>
       <div class="acts"><button type="button" data-reject="${m.id}">${off ? 'Geri al' : 'Kurmayacağım / bende var'}</button><button type="button" data-move="${m.id}">Haritada taşı</button></div></div>`;
     }).join('')}</div>`;
   }

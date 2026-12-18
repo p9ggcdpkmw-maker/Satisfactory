@@ -15,6 +15,8 @@
     const producerOf = {}; rows.forEach(r => r.outputs.forEach(o => { (producerOf[o.item] = producerOf[o.item] || []).push(r); }));
     const tgt = (plan.opts && plan.opts.targets) || [], isTarget = new Set(tgt.map(t => t.item));
     const hubOnly = new Set(rows.filter(r => r.outputs.some(o => isTarget.has(o.item))).map(r => r.id)); // merkeze gidebilen satırlar
+    const wRow = {}; rows.forEach(r => { wRow[r.id] = r.inputs.filter(i => i.item === WATER).reduce((a, i) => a + i.rate, 0); });
+    const wKm = p => W.waterNear(p.x, p.y).distM / 1000, wPer = f => ((L.pathCost(WATER, f, 1000) || {}).perKm) || f; // su borusu da taşıma maliyeti
     // ---- graf: uçlar {k:'raw'|'row'|'hub', id}; kenar ağırlığı = akış x malzeme/km
     const edges = [], wOf = (item, f) => ((L.pathCost(item, f, 1000) || {}).perKm) || f;
     const share = (item) => { const ps = producerOf[item] || [], tot = ps.reduce((s, p) => s + p.outputs.filter(o => o.item === item).reduce((a, o) => a + o.rate, 0), 0) || 1; return ps.map(p => [p, p.outputs.filter(o => o.item === item).reduce((a, o) => a + o.rate, 0) / tot]); };
@@ -52,7 +54,7 @@
       hub = centroid(chosen.map(c => ({ x: c.x, y: c.y, w: 1 })));
       const load = () => { const l = chosen.map(() => 0); rows.forEach(r => { if (asg[r.id] >= 0) l[asg[r.id]] += r.stack.machines; }); return l; };
       [...rows].sort((a, b) => b.stack.machines - a.stack.machines).forEach(r => { const pts = (adj['row' + r.id] || []).filter(e => e.b.id === r.id && e.a.k === 'raw').map(e => ({ ...sup[e.a.id], w: e.w * e.f })); const ctr = pts.length ? centroid(pts) : hub; let bi = 0, bd = Infinity; const l = load(); chosen.forEach((c, i) => { const v = d(c, ctr) + (l[i] + r.stack.machines > cap && chosen.length >= nMin ? 1e6 : 0); if (v < bd) { bd = v; bi = i; } }); asg[r.id] = bi; });
-      const rowCost = (r, a) => { const p = a === -1 ? hub : chosen[a]; return (adj['row' + r.id] || []).reduce((s, e) => { const o = e.a.k === 'row' && e.a.id === r.id ? e.b : e.a; const q = pos(o); return q ? s + e.w * d(p, q) : s; }, 0); };
+      const rowCost = (r, a) => { const p = a === -1 ? hub : chosen[a]; return (wRow[r.id] ? wPer(wRow[r.id]) * wKm(p) : 0) + (adj['row' + r.id] || []).reduce((s, e) => { const o = e.a.k === 'row' && e.a.id === r.id ? e.b : e.a; const q = pos(o); return q ? s + e.w * d(p, q) : s; }, 0); };
       const supCost = (r, p) => (adj['raw' + r] || []).reduce((s, e) => s + e.w * d(p, pos(e.b)), 0) + Math.max(0, rate[r] - (p.caps ? p.caps[r] || 0 : 0)) / Math.max(1e-9, rate[r]) * (adj['raw' + r] || []).reduce((s, e) => s + e.w, 0) * d(p, best[r]);
       for (let it = 0; it < 5; it++) {
         let moved = false;
@@ -63,7 +65,7 @@
         if (hp.length) { let h = centroid(hp); for (let i = 0; i < 12; i++) h = centroid(hp.map(p => ({ ...p, w: p.w / Math.max(1, d(h, p)) }))); hub = h; }
         if (!moved) break;
       }
-      const cost = edges.reduce((s, e) => { const a = pos(e.a), b = pos(e.b); return a && b ? s + e.w * d(a, b) : s; }, 0) + [...rawSet].reduce((s, r) => { const q = sup[r], tw = (adj['raw' + r] || []).reduce((a, e) => a + e.w, 0); return s + Math.max(0, rate[r] - (q.caps ? q.caps[r] || 0 : 0)) / Math.max(1e-9, rate[r]) * tw * d(q, best[r]); }, 0);
+      const cost = rows.reduce((s, r) => s + (wRow[r.id] ? wPer(wRow[r.id]) * wKm(asg[r.id] === -1 ? hub : chosen[asg[r.id]]) : 0), 0) + edges.reduce((s, e) => { const a = pos(e.a), b = pos(e.b); return a && b ? s + e.w * d(a, b) : s; }, 0) + [...rawSet].reduce((s, r) => { const q = sup[r], tw = (adj['raw' + r] || []).reduce((a, e) => a + e.w, 0); return s + Math.max(0, rate[r] - (q.caps ? q.caps[r] || 0 : 0)) / Math.max(1e-9, rate[r]) * tw * d(q, best[r]); }, 0);
       return { asg, sup, hub, cost };
     }
     // ---- fabrika yerlerini seç: açgözlü ekleme + tek tek değiştirme
@@ -74,7 +76,7 @@
     }
     for (let pass = 0; pass < 2; pass++) { let imp = false; chosen.forEach((c, i) => { cands.forEach(x => { if (chosen.includes(x)) return; const t = chosen.slice(); t[i] = x; const v = solve(t).cost; if (v < cur - 1e-6) { chosen = t; cur = v; imp = true; } }); }); if (!imp) break; }
     const S = solve(chosen);
-    return build(plan, opts, { chosen, S, rate, rawSet, best, rows, rowBy, hubOnly, naive: M.split(plan, { region }).load.kmPerMinNaive });
+    return build(plan, opts, { wKm, chosen, S, rate, rawSet, best, rows, rowBy, hubOnly, naive: M.split(plan, { region }).load.kmPerMinNaive });
   }
 
   // çözümden modül nesneleri (modules.split ile aynı biçim) ve bağlantılar
@@ -88,13 +90,21 @@
     mods.hub = mods.hub || mk('hub', 'Montaj merkezi', null);
     // çıkarıcılar: ham madde kendi noktasına; su en çok su kullanan modüle
     const waterUse = {}; X.rows.forEach(r => r.inputs.forEach(i => { if (i.item === 'Desc_Water_C') waterUse[rowMod[r.id]] = (waterUse[rowMod[r.id]] || 0) + i.rate; }));
-    const wm = Object.entries(waterUse).sort((a, b) => b[1] - a[1])[0];
-    plan.raw.forEach(e => { const id = e.item === 'Desc_Water_C' ? (wm ? wm[0] : 'hub') : homeOf[e.item]; const m = mods[id] || mods.hub; (m.extractors = m.extractors || []).push(e); m.machines += e.stack.machines; m.powerMW += e.powerMW; });
+    plan.raw.forEach(e => {
+      if (e.item !== 'Desc_Water_C') { const m = mods[homeOf[e.item]] || mods.hub; (m.extractors = m.extractors || []).push(e); m.machines += e.stack.machines; m.powerMW += e.powerMW; return; }
+      const gross = Object.values(waterUse).reduce((a, b) => a + b, 0) || 1; // shortcut: tarifler suyu geri de üretir; net çıkarma brüt kullanıma orantılı bölünür, modüller arası su ticareti yok
+      Object.entries(waterUse).forEach(([id, g0]) => { const u = e.rate * g0 / gross; // su: her modül kendi payını kendi çıkarır
+        const m = mods[id], ex = { ...e, rate: u, stack: { ...e.stack, exact: u / e.perExtractor, machines: Math.ceil(u / e.perExtractor - 1e-9) }, powerMW: e.powerMW * u / e.rate };
+        (m.extractors = m.extractors || []).push(ex); m.machines += ex.stack.machines; m.powerMW += ex.powerMW;
+        // shortcut: 250% saat ve Mk.2 boru 600 m³/dk üst sınırı Docs/oyuncu değeri; göl çıkarıcı sınırı ve 9 m derinlik şartı doğrulanmadı
+        m.water = { perMin: u, extractors100: ex.stack.machines, extractors250: Math.ceil(u / (e.perExtractor * 2.5) - 1e-9), pipes: Math.ceil(u / 600 - 1e-9) };
+      });
+    });
     Object.values(mods).forEach(m => { if (m.id !== 'hub' && !m.rows.length && !(m.extractors || []).length) delete mods[m.id]; });
     const place = modules => {
       const by = Object.fromEntries(modules.map(m => [m.id, m]));
       modules.forEach(m => {
-        const c = m._cell; delete m._cell; m.extraCells = []; m.shortfall = false; m.outsideRegion = false;
+        const c = m._cell; delete m._cell; if (m.water) m.water.distKm = Math.round(X.wKm(c || S.hub) * 100) / 100; m.extraCells = []; m.shortfall = false; m.outsideRegion = false;
         if (m.id === 'hub') { const h = S.hub, cc = W.cellOf(h.x, h.y); m.placement = { cell: cc.label, biomes: W.biomesOf(cc.gx, cc.gy), x: h.x, y: h.y, why: 'Fabrikalardan gelen ürün akışına göre ağırlıklı merkez (toplam taşıma yükünü en aza indirir).' }; return; }
         const own = m.raw.filter(r => (c.caps[r] || 0) > 0), far = m.raw.filter(r => !(c.caps[r] > 0) || c.caps[r] < rate[r]);
         const sh = far.filter(r => (c.caps[r] || 0) < rate[r]);
