@@ -2,7 +2,7 @@
 // hesap her değişiklikte yeniden yapılır, fark (ChangeSet) döner. Hesap hatasında önceki geçerli plan korunur.
 (function (g) {
   const C = g.SFCore || {};
-  const P = C.planner || require('./planner.js'), WD = C.world || require('./world.js'), M = C.modules || require('./modules.js'), R = C.roadmap || require('./roadmap.js');
+  const P = C.planner || require('./planner.js'), WD = C.world || require('./world.js'), M = C.modules || require('./modules.js'), SI = C.sites || require('./sites.js'), R = C.roadmap || require('./roadmap.js');
   const SCHEMA = 1, KEY = 'sf_planner_state_v1'; // eski uygulamaların anahtarlarından ayrı
   const blank = () => ({ schemaVersion: SCHEMA, targets: [], objective: 'scarce', weights: {}, region: null, collected: {}, standardOnly: false, locks: {}, forbid: [], have: {}, unlockedAlt: null,
     unlockedSchematics: null, node: { purity: 'pure', clock: 1 }, clock: 1, powerMult: 1, generators: {}, reserve: 0, budget: { mode: 'proportional', order: [] }, scenarios: {}, sloops: {}, built: {}, depot: {}, elevator: { phases: [], delivered: {} }, combined: false, groups: [], maxFactories: 0, depotExtra: {}, placement: {}, rejected: [], done: [], notes: '' });
@@ -12,11 +12,11 @@
     return Object.assign(blank(), JSON.parse(JSON.stringify(s)), { schemaVersion: SCHEMA });
   };
 
-  let agKey = '', agVal = null; // son otomatik gruplama önbelleği (plan değişmedikçe yeniden hesaplanmaz)
-  function autoGroups(plan, st) {
-    const key = JSON.stringify([st.groups, st.maxFactories, st.region, st.combined, plan.raw.map(r => [r.item, Math.round(r.rate)]), plan.rows.map(r => [r.id, Math.round(r.exact * 100)])]);
-    if (key !== agKey) { agVal = M.autoGroups(plan, { groups: st.groups, maxFactories: st.maxFactories, region: st.region, combined: st.combined }); agKey = key; }
-    return agVal;
+  let slKey = '', slVal = null; // son yerleşim önbelleği (plan değişmedikçe yeniden hesaplanmaz)
+  function siteLayout(plan, st) {
+    const key = JSON.stringify([st.groups, st.maxFactories, st.region, plan.raw.map(r => [r.item, Math.round(r.rate)]), plan.rows.map(r => [r.id, Math.round(r.exact * 100)])]);
+    if (key !== slKey) { slVal = SI.layout(plan, { groups: st.groups, maxFactories: st.maxFactories, region: st.region }); slKey = key; }
+    return JSON.parse(JSON.stringify(slVal)); // relocate sonucu değiştirir; önbellek bozulmasın
   }
   function compute(state) {
     const st = migrate(state);
@@ -28,7 +28,7 @@
     for (let pass = 0; pass < 3; pass++) {
       plan = P.plan(Object.assign(base(), { have }));
       if (!plan.ok) return plan;
-      res = M.split(plan, { combined: st.combined, region: st.region, groups: autoGroups(plan, st) });
+      res = st.maxFactories > 0 ? siteLayout(plan, st) : M.split(plan, { combined: st.combined, region: st.region, groups: st.groups });
       const rej = res.modules.filter(m => st.rejected.includes(m.id));
       if (!rej.length) break;
       // reddedilen modül dışarıdan (zaten var) sağlanır: ihracatı "bende var" olur

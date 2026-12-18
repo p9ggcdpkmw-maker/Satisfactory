@@ -40,13 +40,17 @@
       const m = mods[keyOf(r.item)] || mods.hub || (mods.hub = { id: 'hub', name: 'Montaj merkezi', raw: [], rows: [], machines: 0, powerMW: 0 });
       (m.extractors = m.extractors || []).push(r); m.machines += r.stack.machines; m.powerMW += r.powerMW;
     });
+    return assemble(plan, mods, Object.fromEntries(plan.rows.map(r => [r.id, modOf[r.id]])), i => (mods[keyOf(i)] || {}).id, modOf, opts, optimize);
+  }
+  // Modüller kurulduktan sonra: modüller arası akış bağlantıları, yerleşim (place) ve taşıma önerisi. homeOf(hammadde) = o hammaddenin çıkarıldığı modül kimliği.
+  function assemble(plan, mods, rowMod, homeOf, modOf, opts, place) {
+    const rawSet = new Set(plan.raw.map(r => r.item)), producerOf = {}; plan.rows.forEach(r => r.outputs.forEach(o => { (producerOf[o.item] = producerOf[o.item] || []).push(r); }));
     // modül arası akış: bir modülün ürettiği, başka modülün tükettiği eşya
     const links = {};
-    const rowMod = Object.fromEntries(plan.rows.map(r => [r.id, modOf[r.id]]));
     plan.rows.forEach(c => c.inputs.forEach(i => {
       if (rawSet.has(i.item)) { // ham madde başka modülde çıkarılıp bu tarifin modülüne taşınıyorsa akış bağlantısı
-        const h = mods[keyOf(i.item)], b = rowMod[c.id]; if (i.item === 'Desc_Water_C' || !h || h.id === b) return;
-        const k = h.id + '>' + b + '>' + i.item; links[k] = links[k] || { from: h.id, to: b, item: i.item, name: i.name, rate: 0 }; links[k].rate += i.rate; return;
+        const hid = homeOf(i.item), b = rowMod[c.id]; if (i.item === 'Desc_Water_C' || !hid || hid === b) return;
+        const k = hid + '>' + b + '>' + i.item; links[k] = links[k] || { from: hid, to: b, item: i.item, name: i.name, rate: 0 }; links[k].rate += i.rate; return;
       }
       const ps = producerOf[i.item] || []; const tot = ps.reduce((s, p) => s + p.outputs.find(o => o.item === i.item).rate, 0) || 1;
       ps.forEach(p => { const a = rowMod[p.id], b = rowMod[c.id]; if (a === b) return; const share = i.rate * p.outputs.find(o => o.item === i.item).rate / tot; const k = a + '>' + b + '>' + i.item; links[k] = links[k] || { from: a, to: b, item: i.item, name: i.name, rate: 0 }; links[k].rate += share; });
@@ -54,7 +58,7 @@
     const modules = Object.values(mods);
     // Yer seçimi ağırlığı: bant/boru yolunun km başına malzemesi (gerçek taşıma bedeli); hız yerine bunu en aza indirir.
     Object.values(links).forEach(l => { const c = L.pathCost(l.item, l.rate, 1000); l.w = c ? c.perKm : l.rate; });
-    optimize(modules, Object.values(links), opts.region);
+    place(modules, Object.values(links), opts.region);
     const lk = Object.values(links).map(l => {
       const a = mods[l.from], b = mods[l.to];
       const distanceM = a.placement && b.placement ? W.dist(a.placement, b.placement) : 0;
@@ -142,7 +146,7 @@
     }
     return groups;
   }
-  const api = { split, relocate, optimize, autoGroups, FAM };
+  const api = { split, assemble, relocate, optimize, autoGroups, FAM };
   g.SFCore = g.SFCore || {}; g.SFCore.modules = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

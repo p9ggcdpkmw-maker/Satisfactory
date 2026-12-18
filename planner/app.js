@@ -331,7 +331,7 @@
   function modTools() { // kullanıcı grupları + en fazla fabrika sayısı
     const raws = cur.plan.raw.map(r => r.item).filter(i => i !== 'Desc_Water_C'), opt = x => raws.map(i => `<option value="${i}" ${x === i ? 'selected' : ''}>${esc(FAMN(i))}</option>`).join('');
     return `<div class="card"><b>Fabrika gruplama</b> <span class="muted adv">Hammaddeleri tek bölgede birleştir (ör. demir + bakır). Otomatik kural, toplam taşıma yükünü (ham madde dahil) en az artıran çifti birleştirir; senin grupların korunur.</span>
-      <div class="acts"><label>En fazla fabrika (merkez hariç; 0 = otomatik birleştirme kapalı) <input type="number" id="maxFac" min="0" max="20" step="1" value="${state.maxFactories || 0}" style="width:4em"></label></div>
+      <div class="acts"><label>En fazla fabrika (merkez hariç; 0 = eski kural: hammadde ailesine göre) <input type="number" id="maxFac" min="0" max="20" step="1" value="${state.maxFactories || 0}" style="width:4em"></label></div>
       <div class="acts"><select id="gA" style="width:auto" aria-label="Birinci hammadde">${opt()}</select> + <select id="gB" style="width:auto" aria-label="İkinci hammadde">${opt(raws[1])}</select> <button type="button" data-gadd>Aynı bölgede olsun</button>
       ${(state.groups || []).map((g, i) => `<span class="tag">${esc(g.map(FAMN).join(' + '))} <button type="button" data-grm="${i}" aria-label="Grubu kaldır">✕</button></span>`).join(' ')}</div></div>`;
   }
@@ -343,8 +343,8 @@
   }
   function vMods() {
     const rej = state.rejected, ld = cur.modules.load, gain = ld && ld.kmPerMinNaive > 0 ? (1 - ld.kmPerMin / ld.kmPerMinNaive) * 100 : 0;
-    const bad = cur.modules.links.filter(l => !l.transport.options.some(o => o.feasible)), nf = cur.modules.modules.filter(m => m.id !== 'hub').length;
-    return `<p><b>${nf}</b> fabrika + merkez (montaj${Object.keys(state.depotExtra || {}).length ? ' + Depot' : ''}) · ${cur.modules.links.length} bağlantı ${bad.length ? `<span class="tag err">${bad.length} bağlantıda uygun taşıma yok (darboğaz)</span>` : '<span class="tag ok">her bağlantıda yeterli taşıma seçeneği var</span>'}</p>${modTools()}${depotBlock()}${ld && ld.kmPerMinNaive > 0 ? `<p class="info adv">Yer önerisi toplam taşıma yükünü (akış /dk × yatay mesafe km) ${f1(ld.kmPerMinNaive)} → ${f1(ld.kmPerMin)} düşürüyor (%${f1(gain)}), her modülü en yüksek kapasiteli bölgeye koymaya göre. Yalnız yatay mesafe; arazi ve gerçek taşıma bedeli hesaba katılmadı. <span class="tag est">calculated</span></p>` : ''}<div class="cards">${cur.modules.modules.map(m => {
+    const bad = cur.modules.links.filter(l => !l.transport.options.some(o => o.feasible)), nf = cur.modules.modules.filter(m => m.id !== 'hub' && !m.id.startsWith('mine:')).length;
+    return `<p><b>${nf}</b> fabrika + merkez (montaj${Object.keys(state.depotExtra || {}).length ? ' + Depot' : ''}) · ${cur.modules.links.length} bağlantı ${bad.length ? `<span class="tag err">${bad.length} bağlantıda uygun taşıma yok (darboğaz)</span>` : '<span class="tag ok">her bağlantıda yeterli taşıma seçeneği var</span>'}</p>${modTools()}${depotBlock()}${ld && ld.kmPerMinNaive > 0 ? `<p class="info adv">Toplam taşıma yükü (akış /dk × yatay mesafe km): ${f1(ld.kmPerMin)}; her modülü en yüksek kapasiteli bölgeye koymakla ${f1(ld.kmPerMinNaive)} ${gain >= 0 ? `(öneri %${f1(gain)} düşürüyor)` : `(öneri %${f1(-gain)} artırıyor: dengeli ve kaynağa yakın fabrikalar için taşıma pahasına)`}. Yalnız yatay mesafe; arazi ve gerçek taşıma bedeli hesaba katılmadı. <span class="tag est">calculated</span></p>` : ''}<div class="cards">${cur.modules.modules.map(m => {
       const pl = m.placement, off = rej.includes(m.id);
       return `<div class="card" style="${off ? 'opacity:.55' : ''}"><h3>${esc(m.id === 'hub' && Object.keys(state.depotExtra || {}).length ? 'Merkez (montaj + Depot)' : m.name)} ${off ? '<span class="tag">reddedildi / bende var</span>' : ''}</h3>
       <div>${m.machines} yapı · ${f1(m.powerMW)} MW</div>
