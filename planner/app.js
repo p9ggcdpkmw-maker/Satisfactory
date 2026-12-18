@@ -310,7 +310,7 @@
     const sel = G.modules.find(g => g.id === guideSel) || null;
     const head = `<p>${G.modules.filter(g => g.kind !== 'Merkez').length} yer + merkez. Bir yere tıklayınca şeması ve bağlantıları açılır. <span class="tag est">calculated / estimated</span></p>`;
     const list = G.modules.map(g => `<div class="card" style="${sel && sel.id === g.id ? 'outline:2px solid #F28C28' : ''}"><h3><button type="button" data-guide="${esc(g.id)}">${esc(g.label)}</button> ${g.raws.length ? '· ' + esc(g.raws.join(' + ')) : ''}</h3>
-      <p><b>${esc(g.where)}</b>. ${g.machines} makine · ${f1(g.powerMW)} MW.</p><p class="note">${esc(g.why)}</p>
+      <p><b>${esc(g.where)}</b>. ${g.machines} makine · ${f1(g.powerMW)} MW.${g.kind !== 'Merkez' ? ` <span class="tag est">Tier ${g.start}'de başla, Tier ${g.need}'de tamamla</span>` : ''}</p><p class="note">${esc(g.why)}</p>
       ${g.outs.length ? linkGroups(g.outs, () => g.label, a => a.toLabel, 'to') : ''}</div>`).join('');
     if (!sel) return head + `<div class="cards">${list}</div>`;
     const m = by[sel.id], inc = {}, outg = {};
@@ -323,6 +323,7 @@
       ${sel.ins.length ? `<h4>Buraya gelenler</h4>${linkGroups(sel.ins, a => a.fromLabel, () => sel.label, 'from')}` : ''}
       ${sel.outs.length ? `<h4>Buradan gidenler</h4>${linkGroups(sel.outs, () => sel.label, a => a.toLabel, 'to')}` : ''}
       ${m.depotExtra ? `<p>Depot'a bırakılan: ${Object.entries(m.depotExtra).map(([i, r]) => esc(nm(i)) + ' ' + f1(r) + '/dk').join(', ')}</p>` : ''}${m.surplus && m.surplus.sinks ? `<p>Fazla üretim ${f1(m.surplus.solidPerMin)}/dk: ${m.surplus.sinks} Sink.</p>` : ''}
+      <h4>Kurulum aşamaları (oyundaki ilerlemene göre)</h4><ol>${sel.stages.map(st => `<li><b>Tier ${st.tier}</b>${st.tier === sel.start ? ' (buradan başla)' : ''}: ${st.items.map(x => esc(L(x))).join(', ')}</li>`).join('')}</ol>${sel.special.length ? `<p class="note">Tier'ı olmayan açılışlar: ${esc(sel.special.join(', '))} (MAM araştırması ya da Hard Drive alternatifi; bu tarifler yerine standart tarif kullanılabilir).</p>` : ''}
       <h4>Kurulacak makineler</h4><table><thead><tr><th>Tarif</th><th>Makine</th><th class="n">Adet</th><th class="n">Tam (kesirli)</th></tr></thead><tbody>${mach}</tbody></table>`;
   }
   function shardLine() {

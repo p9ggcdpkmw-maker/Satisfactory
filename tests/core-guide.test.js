@@ -11,3 +11,11 @@ test('rehber: her modül harf alır, her bağlantı iki uçta cümle olarak gör
   assert.equal(g.modules.reduce((a, m) => a + m.ins.length, 0), r.modules.links.length);
   assert.ok(g.modules.every(m => m.where.startsWith('harita üzerinde')));
 });
+
+test('sıra: erken başlanabilen önce, harfler başlangıç Tier\'ına göre artar, merkez sonda', () => {
+  const st = F.blank(); st.targets = E.remaining({ fromPhase: 1, horizonMin: 600 }).targets; st.maxFactories = 6;
+  const g = G.build(F.compute(st).modules), f = g.modules.filter(m => m.kind !== 'Merkez');
+  for (let i = 1; i < f.length; i++) assert.ok(f[i - 1].start <= f[i].start);
+  assert.equal(g.modules[g.modules.length - 1].letter, 'M');
+  assert.ok(f.every(m => m.stages.length && m.start <= m.need));
+});

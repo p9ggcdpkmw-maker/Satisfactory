@@ -355,3 +355,7 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 - `shared/core/guide.js` `build(res, nm)`: modülleri A, B, C... (merkez M) harflendirir; yön ızgara hücresinden ("sağ üst"); her bağlantı için "eşya X/dk: araç ile, km. neden" cümlesi.
 - Yeni sekme "Kurulum Rehberi" (`rehber`, oyun sonu tek tuşu buraya açar): yer listesi, tıklayınca o yerin şeması (`flowSvg(sub)`, gelen eşyalar "gelir:", giden "gider:"), gelen/giden bağlantılar (karşı uca göre gruplu), Depot/Sink, makine listesi.
 - Yön: sabit 7x6 ızgara, üçte bir eşikleri. Taşıma kuralı logistics.recommend (hız >= 240/dk ya da >2,5 km tren) olduğu gibi; kısa mesafede tren önermesi bu kuraldan gelir.
+
+## Kurulum sırası = oyun ilerlemesi (18 Aralık)
+- `guide.build`: her tarif ve bina için açılış Tier'ı (Milestone tier; Tutorial/Custom = 0; MAM ve Hard Drive alternatifi Tier'sız, not düşülür). Modül `start` (ilk aşama) ve `need` (son aşama) Tier'ı; harfler `start`'a göre artar (A = en erken kurulabilen), merkez M sonda.
+- Rehber detayında "Kurulum aşamaları": hangi Tier'da hangi tarif/makine eklenir. Kapsam: Tier'a bakar; faz/Space Elevator ve oyuncunun gerçek açılmış şematikleri (save) sıralamaya girmiyor.

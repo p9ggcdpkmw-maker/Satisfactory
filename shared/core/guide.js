@@ -10,10 +10,26 @@
     const h = third(+m[1], GX, 'sol', 'orta', 'sağ'), v = third(+m[2], GY, 'alt', 'orta', 'üst');
     return h === 'orta' && v === 'orta' ? 'harita ortası' : [h, v].filter(x => x !== 'orta').join(' ');
   }
+  // Kilit açılışı: tarif/bina için en düşük Milestone Tier (Tutorial/Custom = 0). Tier'ı olmayanlar (MAM, Hard Drive alternatifi) ayrı etiketlenir.
+  const UNL = {}; D.schematics.forEach(sc => sc.rec.forEach(r => {
+    const t = sc.t === 'Milestone' && sc.tier != null ? sc.tier : (sc.t === 'Tutorial' || sc.t === 'Custom') ? 0 : null, o = UNL[r] || (UNL[r] = { tier: null, kind: null });
+    if (t != null) o.tier = o.tier == null ? t : Math.min(o.tier, t); else if (!o.kind) o.kind = sc.t === 'MAM' ? 'MAM' : sc.t === 'HardDrive' || sc.t === 'Alternate' ? 'Hard Drive/alternatif' : sc.t;
+  }));
+  const unlockOf = id => UNL[id] || { tier: null, kind: 'bilinmiyor' }, bRec = b => 'Recipe_' + b.replace(/^Build_/, '');
   const nameOf = i => (D.items[i] ? D.items[i].n : i);
   function build(res, nm) {
     nm = nm || nameOf;
-    const mods = res.modules, fac = mods.filter(m => m.id !== 'hub'), letters = {};
+    const mods = res.modules, letters = {};
+    // gereken en yüksek Tier ve aşamalar: satırlar tarif ve makinenin açıldığı Tier'a göre
+    const info = {}; mods.forEach(m => {
+      const stages = {}, special = new Set(); let need = 0;
+      const add = (label, ids) => { const u = ids.map(unlockOf), num = u.filter(x => x.tier != null).map(x => x.tier), t = num.length ? Math.max(...num) : 0; u.filter(x => x.tier == null).forEach(x => special.add(x.kind)); (stages[t] = stages[t] || []).push(label); need = Math.max(need, t); };
+      m.rows.forEach(r => add(r.name + ' (' + r.machineName + ')', [r.id, bRec(r.machine)]));
+      (m.extractors || []).forEach(e => add(e.name + ' (' + e.extractorName + ')', [bRec(e.extractor)]));
+      info[m.id] = { start: Object.keys(stages).map(Number).sort((a, b) => a - b)[0] || 0, need, special: [...special], stages: Object.keys(stages).map(Number).sort((a, b) => a - b).map(t => ({ tier: t, items: stages[t] })) };
+    });
+    // kurulum sırası (harf): en erken başlanabilen (ilk aşamanın Tier'ı küçük) önce; eşitse tamamlanması daha erken olan, sonra küçük olan; merkez (M) her zaman sonda
+    const fac = mods.filter(m => m.id !== 'hub').sort((a, b) => info[a.id].start - info[b.id].start || info[a.id].need - info[b.id].need || a.machines - b.machines); // ilk başlanabilen önce
     fac.forEach((m, i) => { letters[m.id] = String.fromCharCode(65 + i); }); letters.hub = 'M';
     const kind = m => (m.id === 'hub' ? 'Merkez' : m.id.startsWith('mine:') ? 'Maden noktası' : 'Fabrika');
     const label = m => `${kind(m)} ${letters[m.id]}`;
@@ -25,10 +41,12 @@
     const out = mods.map(m => {
       const p = m.placement || {}, cell = p.cell, ins = res.links.filter(l => l.to === m.id).map(sentence), outs = res.links.filter(l => l.from === m.id).map(sentence);
       const raws = (m.extractors || []).map(e => nm(e.item));
-      return { id: m.id, letter: letters[m.id], kind: kind(m), label: label(m), cell, direction: direction(cell), biomes: p.biomes || [], raws, machines: m.machines, powerMW: m.powerMW, why: p.why || '', ins, outs, rows: m.rows.length,
+      const inf = info[m.id];
+      return { start: inf.start, need: inf.need, special: inf.special, stages: inf.stages, id: m.id, letter: letters[m.id], kind: kind(m), label: label(m), cell, direction: direction(cell), biomes: p.biomes || [], raws, machines: m.machines, powerMW: m.powerMW, why: p.why || '', ins, outs, rows: m.rows.length,
         where: `harita üzerinde ${direction(cell)} (${cell || '?'}${p.biomes && p.biomes.length ? ', ' + p.biomes.join('/') : ''})` };
     });
     out.forEach(o => { o.outs.forEach(s => { s.toLabel = label(mods.find(m => m.id === s.to) || { id: s.to }); }); o.ins.forEach(s => { s.fromLabel = label(mods.find(m => m.id === s.from) || { id: s.from }); }); });
+    out.sort((a, b) => (a.id === 'hub') - (b.id === 'hub') || a.letter.localeCompare(b.letter));
     return { letters, modules: out };
   }
   const api = { build, direction };
