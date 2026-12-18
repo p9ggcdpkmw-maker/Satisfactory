@@ -1,8 +1,8 @@
 // Harita simgeleri: kendi çizdiğimiz vektör şekiller (oyunun resmi ikonları DEĞİL).
-// Gerçek oyun ikonları eklenirse REAL'e anahtar -> dosya yolu yazın (örn. 'Desc_OreIron_C': 'assets/ikon/iron-ore.png');
+// Gerçek oyun ikonları eklenirse REAL'e anahtar -> dosya yolu yazın (örn. 'Desc_OreIron_C': '../assets/ikon/iron-ore.png');
 // o anahtar için resim kullanılır, yoksa vektör şekil. Oyun dosyası ikonları gizli repoda değil, kullanıcının izniyle eklenir.
 (function (g) {
-  const REAL = {};
+  const REAL = { Desc_Coal_C: '../assets/ikon/coal.png', harddrive: '../assets/ikon/harddrive.png', Desc_LiquidOil_C: '../assets/ikon/liquidoil.png', mercer: '../assets/ikon/mercer.png', Desc_NitrogenGas_C: '../assets/ikon/nitrogengas.png', Desc_OreBauxite_C: '../assets/ikon/orebauxite.png', Desc_OreCopper_C: '../assets/ikon/orecopper.png', Desc_OreGold_C: '../assets/ikon/oregold.png', Desc_OreIron_C: '../assets/ikon/oreiron.png', Desc_OreUranium_C: '../assets/ikon/oreuranium.png', Desc_RawQuartz_C: '../assets/ikon/rawquartz.png', Desc_SAM_C: '../assets/ikon/sam.png', sloop: '../assets/ikon/sloop.png', slug_blue: '../assets/ikon/slug_blue.png', slug_purple: '../assets/ikon/slug_purple.png', slug_yellow: '../assets/ikon/slug_yellow.png', Desc_Stone_C: '../assets/ikon/stone.png', Desc_Sulfur_C: '../assets/ikon/sulfur.png', Desc_Water_C: '../assets/ikon/water.png' }; // satisfactory.wiki.gg ikonları (CC BY-SA, Coffee Stain oyun görselleri); atıf README/HANDOFF'ta
   const poly = p => `<polygon points="${p}"/>`;
   const DROP = '<path d="M0 -1C.9 .1 .8 .9 0 .9C-.8 .9 -.9 .1 0 -1Z"/>';
   const SHAPE = {

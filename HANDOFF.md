@@ -8,6 +8,9 @@ Son güncelleme: 18 Aralık 2026 (en üstteki "YENİ SOHBET: BURADAN BAŞLA" bö
 ## Otomatik fabrika sayısı
 `sites.autoK(plan, opts, limit)`: en küçük uygun K'dan 4 değer dener, fabrika başına makine sınırını (`#qMaxPer`, 300) aşmayanlar arasında en düşük km/dk'yı seçer. `#qAutoFac` (varsayılan açık) hem `elevPlan` hem `scenRun`'da `qMaxFac`'ın yerine geçer. Senaryo paneli artık ~45 sn sürer (her senaryo kendi planı için K seçer). Konum zaten `placement` (hücre+x,y) ile haritada gösteriliyor; arazi/yükseklik yok.
 
+## Harita ikonları
+`assets/ikon/*.png` (19 adet) satisfactory.wiki.gg'den (CC BY-SA 4.0, oyun sanatı Coffee Stain Studios) indirildi; `shared/data/map-icons.js` `REAL` tablosuna bağlı (yol `../assets/ikon/`). Kullanıcı onayıyla main'e gönderildi. FModel kullanıcıda çalışmadı (MainWindow NullReferenceException); yalnız 14 çözülemeyen Hard Drive konumu için gerekir.
+
 ## YENİ SOHBET: BURADAN BAŞLA (18 Aralık 2026, en güncel; diğer bölümlerden önce bunu uygula)
 
 **Kullanıcının en son isteği (KISMEN YAPILDI, bkz. aşağıdaki "Save'i hesaba katma" notu):** Oyun sonu boyutlandırması save'i hesaba katsın. Kullanıcının sözleri: save'deki oynama süresi (~207 saat) ve toplanmış eşyalar ve yapılmış binalar hesaba katılsın; makine kurulumu uzun sürmez, blueprint var, hızlı kurulur. Önceki varsayım ("saatte 30 makine", `#qBuildPace`) çok yavaş ve yanlış bulundu.
