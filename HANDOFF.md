@@ -368,3 +368,8 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 - `guide.build(res, nm, unlockedList, playerTier)` → `program`: Tier Tier adımlar; her adımda önce açılacak Milestone'lar (`toUnlock`, maliyetiyle), o anda kurulabilecek yapılar (modül başına), eklenen MW ve santral önerisi. Açık/kapalı: save'den açık şematikler varsa onlar, yoksa `state.playerTier` (kullanıcı seçer, varsayılan 0).
 - Hard Drive/MAM tarifleri satırda ⚠ ile işaretlenir (save varsa açık/kapalı). Bilinen sorun: planlayıcı varsayılan olarak alternatif tarifleri açık sayıyor, bu yüzden erken Tier'larda çok alternatif çıkabilir; "yalnız standart tarif" ya da save yükleme bunu kısıtlar.
 - Hesaba KATILMAYAN: eldeki envanter/stok (inşaat malzemesi), oyuncunun mevcut fabrikaları, Space Elevator fazı.
+
+## Oyun sonu hedefleri mantığı (18 Aralık)
+- Hedef = Uzay Asansörü kalan parçaları (`endgame.remaining`: çalışılan fazdan faz 5'e, teslim edilenler düşülür) ÷ süre (dk) + isteğe bağlı kalan Milestone maliyetleri (`endgame.milestones`: açık olmayan Milestone şematiklerinin maliyeti; save varsa açık şematikler, yoksa oyuncunun Tier'ı). Hız = adet ÷ süre (kullanıcı tercihi). Depot ekstra yalnız asansör parçalarına uygulanır.
+- Seçilen faz yükseldikçe hedef türü azalır (Faz 4-5 = 7 parça türü, Faz 5 = 4). Oyuncunun Tier'ı seçildiyse (save yoksa) çalışılan faz en az o Tier'ın fazı olur.
+- Kapsam dışı: MAM araştırma maliyetleri, Depot yükseltmeleri (Mercer/SAM), santral/bina inşaat malzemesi, stok hedefleri.

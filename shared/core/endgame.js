@@ -16,7 +16,16 @@
     const remaining = Object.fromEntries(Object.entries(left).filter(([, n]) => n > EPS));
     return { fromPhase: from, toPhase: to, mult: o.mult, horizonMin: o.horizonMin, total, remaining, targets: Object.entries(remaining).map(([item, n]) => ({ item, rate: n / o.horizonMin })), status: SE.status === 'manual' ? 'manual' : 'calculated' };
   }
-  const api = { remaining };
+  // Kalan Milestone maliyetleri (HUB): açık olmayan Milestone şematiklerinin maliyeti. unlocked: save'den açık şematikler (Set/dizi) ya da null; playerTier: save yoksa bu Tier'a kadar açık sayılır.
+  // Yalnız planlayıcının üretebildiği eşyalar hedefe girer; üretilemeyenler `skipped` olarak döner. Hız = adet / horizonMin (kullanıcı tercihi).
+  function milestones(opts) {
+    const D = g.SFData || require('../data/gamedata.js'), o = Object.assign({ unlocked: null, playerTier: 0, horizonMin: 120 }, opts), open = o.unlocked ? new Set(o.unlocked) : null;
+    const made = new Set(); D.recipes.forEach(r => r.o.forEach(([i]) => made.add(i)));
+    const total = {}, skipped = {};
+    D.schematics.filter(x => x.t === 'Milestone' && x.tier != null && !(open ? open.has(x.id) : x.tier <= o.playerTier)).forEach(x => x.cost.forEach(([i, n]) => { const t = made.has(i) ? total : skipped; t[i] = (t[i] || 0) + n; }));
+    return { total, skipped, targets: Object.entries(total).map(([item, n]) => ({ item, rate: n / o.horizonMin })) };
+  }
+  const api = { remaining, milestones };
   g.SFCore = g.SFCore || {}; g.SFCore.endgame = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

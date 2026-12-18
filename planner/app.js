@@ -582,15 +582,17 @@ ${nodeInfo()}</aside></div>`;
   }
   $('btnAdd').onclick = addTarget;
   const elevPlan = full => {
-    const sd = saveData && saveData.ex, from = sd && sd.phase && sd.phase.target ? sd.phase.target : +$('qElevFrom').value;
+    const sd = saveData && saveData.ex, pt = state.playerTier || 0, from = sd && sd.phase && sd.phase.target ? sd.phase.target : Math.max(+$('qElevFrom').value, !sd && pt ? (pt <= 2 ? 1 : pt <= 4 ? 2 : pt <= 6 ? 3 : pt <= 8 ? 4 : 5) : 1);
     if (sd && sd.phase && sd.phase.target) $('qElevFrom').value = Math.min(5, from);
     try {
       const r = C.endgame.remaining({ fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, horizonMin: +$('qElevMin').value || 180 });
       const e = full ? Math.max(0, +$('qDepotX').value || 0) / 100 : 0;
-      state.targets = r.targets.map(t => ({ item: t.item, rate: t.rate * (1 + e) })); state.depotWhere = $('qDepotWhere').value; state.depotExtra = e ? Object.fromEntries(r.targets.map(t => [t.item, t.rate * e])) : {};
+      const ml = full && $('qMile').checked ? C.endgame.milestones({ unlocked: state.unlockedSchematics, playerTier: pt, horizonMin: r.horizonMin }) : { targets: [] }, tg = {};
+      r.targets.forEach(t => { tg[t.item] = t.rate * (1 + e); }); ml.targets.forEach(t => { tg[t.item] = (tg[t.item] || 0) + t.rate; });
+      state.targets = Object.entries(tg).map(([item, rate]) => ({ item, rate })); state.depotWhere = $('qDepotWhere').value; state.depotExtra = e ? Object.fromEntries(r.targets.map(t => [t.item, t.rate * e])) : {};
       if (full) { state.maxFactories = Math.max(0, Math.floor(+$('qMaxFac').value || 0)); tab = 'rehber'; } else if (tab === 'ana') tab = 'plan';
       recalc();
-      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} parça türü${e ? `, Depot'a +%${Math.round(e * 100)}` : ''} (maliyetler manual).</div>`;
+      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} Uzay Asansörü parça türü${ml.targets.length ? ' + ' + ml.targets.length + ' Milestone malzemesi' : ''}${e ? `, Depot'a +%${Math.round(e * 100)}` : ''} (maliyetler manual).</div>`;
     } catch (err) { $('warn').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
   };
   $('btnElev').onclick = () => elevPlan(false); $('btnEnd').onclick = () => elevPlan(true);

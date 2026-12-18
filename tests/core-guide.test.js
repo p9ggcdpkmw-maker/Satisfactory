@@ -36,3 +36,11 @@ test('program: oyuncunun Tier\'ı arttıkça hazır adım sayısı azalmaz, kapa
   assert.ok(p.toUnlock.length && p.toUnlock.every(x => x.cost.length));
   const sv = G.build(r.modules, undefined, ['Schematic_3-1_C'], 0).program; assert.ok(sv.find(x => x.tier === 3).milestones.some(m => m.open));
 });
+
+test('milestone hedefleri: yüksek Tier\'dan başlayan oyuncuda daha az malzeme, hepsi üretilebilir eşya', () => {
+  const m0 = E.milestones({ playerTier: 0, horizonMin: 600 }), m5 = E.milestones({ playerTier: 5, horizonMin: 600 });
+  assert.ok(Object.keys(m0.total).length >= Object.keys(m5.total).length && Object.keys(m5.total).length > 0);
+  assert.ok(Object.values(m0.total).reduce((a, b) => a + b, 0) > Object.values(m5.total).reduce((a, b) => a + b, 0));
+  assert.equal(E.milestones({ playerTier: 9, horizonMin: 600 }).targets.length, 0);
+  const sv = E.milestones({ unlocked: ['Schematic_3-1_C'], playerTier: 0, horizonMin: 600 }); assert.ok(sv.total.Desc_IronPlateReinforced_C <= m0.total.Desc_IronPlateReinforced_C - 150);
+});
