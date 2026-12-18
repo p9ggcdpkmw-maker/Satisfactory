@@ -60,3 +60,5 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C
 .nolab .fe text{display:none!important}
 .flowstat{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:8px 10px;background:#171A1D;border:1px solid #333;border-top:0}
 .flowstat .warnalt{color:#ffd9a8}
+
+.simple .adv{display:none}

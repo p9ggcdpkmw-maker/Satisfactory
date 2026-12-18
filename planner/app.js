@@ -15,6 +15,7 @@
   const collOn = new Set(COLLS.map(c => c[0])); let selColl = -1;
   let flowLabels = true, flowHist = [], flowFut = [], flowPos = (() => { try { return JSON.parse(localStorage.getItem('sf-flowpos')) || {}; } catch (e) { return {}; } })(), nodeDrag = null, flowMoved = false, flowSel = null, flowT = { x: 0, y: 0, k: 1, auto: true }, recOpen = {}, recCache = {}, mapQ = '', encQ = '', lastAnalysis = null, saveInfo = null, measuring = false, mpts = [], picking = false;
   let mapImg = true, mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
+  let simple = localStorage.getItem('sf-simple') !== '0';
   let state = F.blank(), cur = null, tab = 'ana', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
 
   // ---- veri/biçim ----
@@ -290,8 +291,8 @@
     const rows = p.rows.map(r => {
       const main = r.outputs[0].item, opts = alts(main), locked = state.locks[main];
       const sel = opts.length > 1 ? `<select data-lock="${main}" aria-label="${esc(nm(main))} tarifi"><option value="">Otomatik (en iyi)</option>${opts.map(o => `<option value="${o.id}" ${locked === o.id ? 'selected' : ''}>${esc(o.n)} (${esc(L(D.machines[o.m].n))})</option>`).join('')}</select>` : '';
-      return `<tr><td>${esc(nm(main))}</td><td>${esc(L(r.name))}${r.alt ? '<span class="tag alt">alternatif</span>' : ''}${locked ? '<span class="tag">kilitli</span>' : ''}${opts.length > 1 ? recBadge(r, main, locked) : ''}${opts.length > 1 ? ` <button type="button" data-rec="${main}" data-rate="${r.outputs[0].rate}">${recOpen[main] ? 'seçenekleri gizle' : 'tarif seçenekleri'}</button>` : ''}${recOpen[main] ? recPanel(main, r.outputs[0].rate) : ''}<div class="muted">${esc(r.reason || (explaining ? 'gerekçe hesaplanıyor…' : ''))}</div><details class="trace"><summary>nasıl hesaplandı?</summary>${C.ops.trace(p, r).map(x => `<div><b>${esc(x.label)}:</b> ${esc(x.formula)} = <b>${f3(x.value)}</b> <span class="tag ${x.status === 'estimated' ? 'est' : 'ok'}">${esc(x.status)}</span></div>`).join('')}</details>${sel}</td>
-      <td>${esc(r.machineName)}</td><td class="n">${f3(r.exact)}<div class="muted">${stackTxt(r.stack, r.clock)} = ${r.stack.machines} yapı</div></td><td class="n">${f1(r.powerMW)}${r.powerVariable ? '<span class="tag est">ort.</span>' : ''}</td>
+      return `<tr><td>${esc(nm(main))}</td><td>${esc(L(r.name))}${r.alt ? '<span class="tag alt">alternatif</span>' : ''}${locked ? '<span class="tag">kilitli</span>' : ''}${opts.length > 1 ? recBadge(r, main, locked) : ''}${opts.length > 1 ? ` <button type="button" data-rec="${main}" data-rate="${r.outputs[0].rate}">${recOpen[main] ? 'seçenekleri gizle' : 'tarif seçenekleri'}</button>` : ''}${recOpen[main] ? recPanel(main, r.outputs[0].rate) : ''}<div class="muted adv">${esc(r.reason || (explaining ? 'gerekçe hesaplanıyor…' : ''))}</div><details class="trace adv"><summary>nasıl hesaplandı?</summary>${C.ops.trace(p, r).map(x => `<div><b>${esc(x.label)}:</b> ${esc(x.formula)} = <b>${f3(x.value)}</b> <span class="tag ${x.status === 'estimated' ? 'est' : 'ok'}">${esc(x.status)}</span></div>`).join('')}</details>${sel}</td>
+      <td>${esc(r.machineName)}</td><td class="n">${f3(r.exact)}<div class="muted adv">${stackTxt(r.stack, r.clock)} = ${r.stack.machines} yapı</div></td><td class="n">${f1(r.powerMW)}${r.powerVariable ? '<span class="tag est">ort.</span>' : ''}</td>
       <td>${r.inputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td><td>${r.outputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td>
       <td><button type="button" data-forbid="${r.id}">Yasakla</button></td></tr>`;
     }).join('');
@@ -302,19 +303,19 @@
     ${p.fromStock.length ? `<h3>Eldeki stoktan</h3><p>${p.fromStock.map(s => `${esc(s.name)} ${f1(s.rate)}/dk`).join(', ')}</p>` : ''}`;
   }
   function vRaw() {
-    return `<table><thead><tr><th>Hammadde</th><th class="n">/dk</th><th>Çıkarıcı</th><th class="n">Adet</th><th class="n">MW</th><th>En iyi bölgeler (hücre · biyom adayı · kapasite)</th></tr></thead><tbody>${cur.plan.raw.map(r => {
+    return `<table><thead><tr><th>Hammadde</th><th class="n">/dk</th><th>Çıkarıcı</th><th class="n">Adet</th><th class="n">MW</th><th class="adv">En iyi bölgeler (hücre · biyom adayı · kapasite)</th></tr></thead><tbody>${cur.plan.raw.map(r => {
       const s = W.sites(r.item, { clock: state.node.clock }).slice(0, 3);
-      return `<tr><td>${esc(r.name)}</td><td class="n">${f1(r.rate)}</td><td>${esc(r.extractorName)}<div class="muted">${esc(r.basis || '')}${r.note ? '<br>' + esc(r.note) : ''}</div></td><td class="n">${f3(r.stack.exact)}<div class="muted">${stackTxt(r.stack, state.node.clock)}</div></td><td class="n">${f1(r.powerMW)}</td>
-      <td>${s.map(x => `${x.label} · ${esc(x.biomes.join('/') || 'biyom adayı yok')} · ${f1(x.capacityPerMin)}/dk (${x.count} düğüm)`).join('<br>')}</td></tr>`;
-    }).join('')}</tbody></table><p class="note">Biyom adı wiki ızgara tablosundan, hücre düzeyinde yaklaşık; düğüm koordinatları ve sayıları oyun verisinden.</p>`;
+      return `<tr><td>${esc(r.name)}</td><td class="n">${f1(r.rate)}</td><td>${esc(r.extractorName)}<div class="muted adv">${esc(r.basis || '')}${r.note ? '<br>' + esc(r.note) : ''}</div></td><td class="n">${f3(r.stack.exact)}<div class="muted">${stackTxt(r.stack, state.node.clock)}</div></td><td class="n">${f1(r.powerMW)}</td>
+      <td class="adv">${s.map(x => `${x.label} · ${esc(x.biomes.join('/') || 'biyom adayı yok')} · ${f1(x.capacityPerMin)}/dk (${x.count} düğüm)`).join('<br>')}</td></tr>`;
+    }).join('')}</tbody></table><p class="note adv">Biyom adı wiki ızgara tablosundan, hücre düzeyinde yaklaşık; düğüm koordinatları ve sayıları oyun verisinden.</p>`;
   }
   function vMods() {
     const rej = state.rejected, ld = cur.modules.load, gain = ld && ld.kmPerMinNaive > 0 ? (1 - ld.kmPerMin / ld.kmPerMinNaive) * 100 : 0;
-    return `${ld && ld.kmPerMinNaive > 0 ? `<p class="info">Yer önerisi toplam taşıma yükünü (akış /dk × yatay mesafe km) ${f1(ld.kmPerMinNaive)} → ${f1(ld.kmPerMin)} düşürüyor (%${f1(gain)}), her modülü en yüksek kapasiteli bölgeye koymaya göre. Yalnız yatay mesafe; arazi ve gerçek taşıma bedeli hesaba katılmadı. <span class="tag est">calculated</span></p>` : ''}<div class="cards">${cur.modules.modules.map(m => {
+    return `${ld && ld.kmPerMinNaive > 0 ? `<p class="info adv">Yer önerisi toplam taşıma yükünü (akış /dk × yatay mesafe km) ${f1(ld.kmPerMinNaive)} → ${f1(ld.kmPerMin)} düşürüyor (%${f1(gain)}), her modülü en yüksek kapasiteli bölgeye koymaya göre. Yalnız yatay mesafe; arazi ve gerçek taşıma bedeli hesaba katılmadı. <span class="tag est">calculated</span></p>` : ''}<div class="cards">${cur.modules.modules.map(m => {
       const pl = m.placement, off = rej.includes(m.id);
       return `<div class="card" style="${off ? 'opacity:.55' : ''}"><h3>${esc(m.name)} ${off ? '<span class="tag">reddedildi / bende var</span>' : ''}</h3>
       <div>${m.machines} yapı · ${f1(m.powerMW)} MW</div>
-      ${pl ? `<div>Yer: <b>${esc(pl.cell)}</b> ${esc((pl.biomes || []).join(', ') || '(biyom adayı yok)')} ${pl.manual ? '<span class="tag">elle</span>' : '<span class="tag est">öneri</span>'}<div class="muted">${esc(pl.why)}</div></div>` : ''}
+      ${pl ? `<div>Yer: <b>${esc(pl.cell)}</b> ${esc((pl.biomes || []).join(', ') || '(biyom adayı yok)')} ${pl.manual ? '<span class="tag">elle</span>' : '<span class="tag est">öneri</span>'}<div class="muted adv">${esc(pl.why)}</div></div>` : ''}
       <ul>${m.rows.map(r => `<li>${esc(r.name)} × ${f3(r.exact)} (${esc(r.machineName)})</li>`).join('')}${(m.extractors || []).map(e => `<li>${esc(e.extractorName)} × ${f3(e.stack.exact)} → ${esc(e.name)}</li>`).join('')}</ul>
       <div class="acts"><button type="button" data-reject="${m.id}">${off ? 'Geri al' : 'Kurmayacağım / bende var'}</button><button type="button" data-move="${m.id}">Haritada taşı</button></div></div>`;
     }).join('')}</div>`;
@@ -403,7 +404,7 @@ ${nodeInfo()}</aside></div>`;
     const opt = o => `${esc(o.mode)}: ${o.feasible ? esc(o.detail) : 'yetmez'}${o.mode === 'bant' || o.mode === 'boru' ? (o.cost && o.cost.lines ? ` · ${o.cost.lines} hat, ${o.cost.pieces} parça: ${Object.entries(o.cost.items).map(([i, n]) => nm(i) + ' ' + n).join(', ')}` : '') : ` ×${o.count}`}`;
     return `${sum}<table><thead><tr><th>Bağlantı</th><th>Eşya</th><th class="n">/dk</th><th class="n">Mesafe</th><th>Öneri</th></tr></thead><tbody>${L.map(l => `<tr><td>${esc(name(l.from))} → ${esc(name(l.to))}</td><td>${esc(l.name)}</td><td class="n">${f1(l.rate)}</td><td class="n">${Math.round(l.distanceM)} m</td>
       <td><b>${esc(l.transport.pick)}</b> <span class="tag ${l.transport.status === 'estimated' ? 'est' : 'ok'}">${l.transport.status === 'estimated' ? 'tahmin' : 'hesap'}</span><details><summary class="muted">neden / seçenekler</summary><div class="muted">${esc(l.transport.why)}</div>${l.transport.options.map(opt).join('<br>')}</details></td></tr>`).join('')}</tbody></table>
-      <p class="note">Araç sonuçları tahmindir (yükleme süresi, yol/ray uzunluğu bilinmez; değerler wiki.gg). Bant ve boru hızları oyun verisinden.</p>`;
+      <p class="note adv">Araç sonuçları tahmindir (yükleme süresi, yol/ray uzunluğu bilinmez; değerler wiki.gg). Bant ve boru hızları oyun verisinden.</p>`;
   }
   function vRoad() {
     const s = cur.roadmap.steps;
@@ -602,6 +603,8 @@ ${nodeInfo()}</aside></div>`;
     const sv = document.querySelector('#flowbox svg'), gg = $('fg'); if (!sv || !gg) return; const bb = gg.getBBox(), k = Math.min(1, (innerWidth - 70) / (bb.width + 40), (innerHeight - 40) / (bb.height + 40));
     flowT = { x: 0, y: 0, k, auto: true }; sv.setAttribute('height', innerHeight - 20); gg.setAttribute('transform', `scale(${k})`); });
   $('langBar').onclick = e => { const b = e.target.closest('[data-lang]'); if (!b) return; lang = b.dataset.lang; localStorage.setItem('sf-lang', lang); recCache = {}; syncLang(); recalc(); };
+  const syncSimple = () => { document.body.classList.toggle('simple', simple); $('btnSimple').textContent = simple ? '☰ Basit görünüm' : '☷ Ayrıntılı görünüm'; $('btnSimple').setAttribute('aria-pressed', String(!simple)); };
+  $('btnSimple').onclick = () => { simple = !simple; localStorage.setItem('sf-simple', simple ? '1' : '0'); syncSimple(); }; syncSimple();
   const syncLang = () => document.querySelectorAll('#langBar [data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang)); syncLang();
   $('btnExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([F.exportState(state)], { type: 'application/json' })); a.download = 'Satisfactory_Planlayici_Plan.json'; a.click(); URL.revokeObjectURL(a.href); };
   $('fileImport').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { state = F.importState(await f.text()); writeForm(); recalc(); } catch (err) { $('warn').innerHTML = `<div class="err">Plan yüklenemedi: ${esc(err.message)}. Mevcut plan değişmedi.</div>`; } e.target.value = ''; };
