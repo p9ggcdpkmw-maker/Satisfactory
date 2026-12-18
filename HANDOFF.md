@@ -436,3 +436,8 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 - Eski Oto-Pilot/Kokpit sekmeleri gizli (`hidden`), `autopilot/` ve `cockpit/` yalnız `tests/core-vs-old` karşılaştırması için duruyor. Kök dizindeki 3 eski tek-dosya HTML silindi.
 - Çift başlık ve "çekirdek" yazıları kaldırıldı; kabuk sekme çubuğu gizli, planlayıcı doğrudan açılır.
 - Fabrika adları kısa: "Demir fabrikası · X5Y3".
+
+## Tam sekme taraması (save'li/save'siz, plan, TR/EN/Basit)
+- 16 sekme x 5 senaryo: NaN/undefined/boş sayfa/JS hatası yok.
+- Düzeltilenler: Hard Drive sekmesi save varken "bilinmiyor" diyordu (artık save'den); Fabrika Yerleşimi uydu zeminli; "veri bekliyor" rozeti artık plan/save varken kalkar; denetim etiketleri Türkçe (Uygun/Uyarı/Eksik); harita notu güncel; Ana Panel başlığı save'den + elle.
+- Bilinen: "HARD DRİVE" büyük harf noktası (lang=tr CSS), kozmetik.
