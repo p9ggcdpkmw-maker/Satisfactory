@@ -67,7 +67,7 @@
 
   // ---- sekmeler ----
   // 15 maddelik menü. Gerçek içerik: real. Veri bekleyenler (save/oyun dosyası): soon. Eski sekme kimlikleri (plan, hammadde, moduller, harita, tasima, yol, isletme, kaynak) aynı.
-  const NAV = [['ana', 'Ana Panel', '⌂'], ['plan', 'Üretim Planlayıcı', '⚙'], ['moduller', 'Fabrika Genel Bakış', '▦'], ['akis', 'Üretim Akışı', '⇉', 1], ['harita', 'Dünya Haritası', '◍'], ['yerlesim', 'Fabrika Yerleşimi', '▣', 1], ['tasima', 'Lojistik Ağı', '⇄'],
+  const NAV = [['ana', 'Ana Panel', '⌂'], ['plan', 'Üretim Planlayıcı', '⚙'], ['rehber', 'Kurulum Rehberi', '✦'], ['moduller', 'Fabrika Genel Bakış', '▦'], ['akis', 'Üretim Akışı', '⇉', 1], ['harita', 'Dünya Haritası', '◍'], ['yerlesim', 'Fabrika Yerleşimi', '▣', 1], ['tasima', 'Lojistik Ağı', '⇄'],
     ['ansiklopedi', 'Tarif Ansiklopedisi', '☰'], ['alt', 'Alternatif Tarifler', '✦'], ['harddrive', 'Hard Drive', '◈'], ['isletme', 'Enerji ve İşletme', '⚡'], ['hammadde', 'Kaynak Analizi', '◉'], ['yol', 'Araştırmalar / Yol haritası', '✎'], ['kayit', 'Kayıtlar ve Planlar', '▤'], ['kaynak', 'Ayarlar ve Kaynak', '☼']];
   const NOPLAN = new Set(['ana', 'harita', 'akis', 'yerlesim', 'ansiklopedi', 'alt', 'harddrive', 'kayit', 'kaynak']); // hedef olmadan da açılan sekmeler
   function renderTabs() { $('tabs').innerHTML = NAV.map(([k, t, ic, soon]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}${soon ? ' soon' : ''}" data-tab="${k}"><span class="ic" aria-hidden="true">${ic}</span>${t}${soon ? '<span class="badge">veri bekliyor</span>' : ''}</button>`).join(''); }
@@ -79,7 +79,7 @@
   }
   function viewNow() {
     renderTabs(); renderTargets();
-    const v = $('view'), fn = { ana: vHome, plan: vPlan, hammadde: vRaw, moduller: vMods, harita: vMap, tasima: vLinks, yol: vRoad, isletme: vOps, kaynak: vSrc, akis: vAkis, yerlesim: vYerlesim, ansiklopedi: vEnc, alt: vAlt, harddrive: vHd, kayit: vRec }[tab];
+    const v = $('view'), fn = { ana: vHome, plan: vPlan, hammadde: vRaw, rehber: vGuide, moduller: vMods, harita: vMap, tasima: vLinks, yol: vRoad, isletme: vOps, kaynak: vSrc, akis: vAkis, yerlesim: vYerlesim, ansiklopedi: vEnc, alt: vAlt, harddrive: vHd, kayit: vRec }[tab];
     if (!cur && !NOPLAN.has(tab)) v.innerHTML = '<p class="muted">Bir hedef eşya ve hız ekleyin (sağdaki panel). Plan otomatik hesaplanır.</p>'; else v.innerHTML = fn();
     renderStatus(); renderBottom();
     if (tab === 'harita') bindMap();
@@ -280,11 +280,11 @@
     return up;
   }
   const focusBar = () => state.targets.length > 1 ? `<div class="focusbar" role="group" aria-label="Hedefe odaklan"><span class="muted">Göster:</span><button type="button" data-focus="" class="${flowOnly && state.targets.some(t => t.item === flowOnly) ? '' : 'on'}">Hepsi</button>${state.targets.map(t => `<button type="button" data-focus="${t.item}" class="${flowOnly === t.item ? 'on' : ''}">${esc(nm(t.item))}</button>`).join('')}</div>` : '';
-  function flowSvg() {
-    const g = SFCore.diagram.build(cur.plan, state.targets), fs0 = focusSet(g);
+  function flowSvg(sub) { // sub: {plan, targets} verilirse yalnız o modülün şeması (konum/odak ayarları yok sayılır)
+    const g = sub ? SFCore.diagram.build(sub.plan, sub.targets) : SFCore.diagram.build(cur.plan, state.targets), fs0 = sub ? null : focusSet(g);
     if (fs0) { g.nodes = g.nodes.filter(n => fs0.has(n.id)); g.edges = g.edges.filter(e => fs0.has(e.from) && fs0.has(e.to)); const byc = {}; g.nodes.forEach(n => (byc[n.col] = byc[n.col] || []).push(n)); Object.values(byc).forEach(a => a.sort((x, y) => x.row - y.row).forEach((n, i) => (n.row = i))); }
     const NW = 210, NH = 78, CX = 300, RY = 112, COL = { raw: '#5b7a99', stock: '#8a7a3a', rec: '#3a4a56', out: '#2f7d4f', sur: '#6b4a4a' };
-    const pos = n => flowPos[n.id] || { x: 20 + n.col * CX, y: 44 + n.row * RY }, W = 40 + Math.max(g.cols * CX, ...g.nodes.map(n => pos(n).x + NW + 20)), H = 64 + Math.max(g.nodes.length ? Math.max(...g.nodes.map(n => n.row + 1)) * RY : 0, ...g.nodes.map(n => pos(n).y - 44 + NH));
+    const pos = n => (sub ? null : flowPos[n.id]) || { x: 20 + n.col * CX, y: 44 + n.row * RY }, W = 40 + Math.max(g.cols * CX, ...g.nodes.map(n => pos(n).x + NW + 20)), H = 64 + Math.max(g.nodes.length ? Math.max(...g.nodes.map(n => n.row + 1)) * RY : 0, ...g.nodes.map(n => pos(n).y - 44 + NH));
     if (flowT.auto) { const fs = !!document.fullscreenElement, cw = Math.max(300, (fs ? innerWidth : $('view').clientWidth || 900) - 70), k = Math.min(1, cw / W, (fs ? innerHeight - 40 : 520) / H); flowT = { x: 0, y: 0, k, auto: true }; }
     const mx = Math.max(...g.edges.map(e => e.rate), 1), byId = {}; g.nodes.forEach(n => (byId[n.id] = n));
     // bağlantı noktalarını kutu kenarında dağıt (üst üste binmeyi azaltır)
@@ -295,7 +295,35 @@
       return `<g class="fe${e.rate >= bigT ? ' big' : ''}${flowSel && (e.from === flowSel || e.to === flowSel) ? ' hl' : ''}" data-from="${e.from}" data-to="${e.to}"><path d="M${x1} ${y1}C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}" fill="none" stroke="#F28C28" stroke-width="${lw.toFixed(1)}" ${e.back ? 'stroke-dasharray="6 4"' : ''} marker-end="url(#ah)"><title>${esc(byId[e.from].title)} → ${esc(byId[e.to].title)}: ${esc(e.name)} ${f1(e.rate)}/dk</title></path><text x="${x2 - 8}" y="${y2 - 3}" text-anchor="end" font-size="10" fill="#ddd" paint-order="stroke" stroke="#171A1D" stroke-width="3">${esc(e.name)} ${f1(e.rate)}</text></g>`; }).join('');
     const hd = Array.from({ length: g.cols }, (_, c) => `<text x="${20 + c * CX}" y="28" font-size="11" letter-spacing="1" fill="#9aa7b0">${c === 0 ? 'HAMMADDE' : c === g.cols - 1 ? 'HEDEF' : 'AŞAMA ' + c}</text>`).join('');
     const nd = g.nodes.map(n => { const q = pos(n); return `<g class="fn${flowSel === n.id ? ' sel' : ''}" data-fn="${n.id}" style="cursor:pointer"><rect x="${q.x}" y="${q.y}" width="${NW}" height="${NH}" rx="4" fill="${COL[n.kind]}" stroke="#F28C28" stroke-opacity=".5"/><text x="${q.x + 8}" y="${q.y + 20}" font-size="13" font-weight="700" fill="#fff">${esc(n.title.length > 27 ? n.title.slice(0, 26) + '…' : n.title)}<title>${esc(n.title)}</title></text><text x="${q.x + 8}" y="${q.y + 38}" font-size="12" fill="#ffd9a8">${esc(n.sub.length > 33 ? n.sub.slice(0, 32) + '…' : n.sub)}<title>${esc(n.sub)}</title></text>${n.clockTxt ? `<text x="${q.x + 8}" y="${q.y + 54}" font-size="11" fill="#fff">${esc(n.clockTxt)}</text>` : ''}${n.recipe ? `<text x="${q.x + 8}" y="${q.y + 70}" font-size="10" fill="#cfd8dc">${esc(n.recipe.slice(0, 34))}${n.alt ? ' ★' : ''}</text>` : ''}</g>`; }).join('');
-    return `<details open class="flowdet"><summary><b>Üretim akış şeması</b> <span class="muted">(ok = eşya ve /dk; kutu = makine adedi · saat; kesikli ok = geri dönen yan ürün; hesaplanan değerler)</span></summary>${focusBar()}<div id="flowbox" class="${flowLabels ? '' : 'nolab'}" style="display:flex;overflow:hidden;background:#111;border:1px solid #333"><div class="flowtools" role="toolbar" aria-label="Şema araçları"><button type="button" data-flowundo ${flowHist.length ? '' : 'disabled'} title="Geri al" aria-label="Geri al">↶</button><button type="button" data-flowredo ${flowFut.length ? '' : 'disabled'} title="Yinele" aria-label="Yinele">↷</button><button type="button" data-flowfit title="Sığdır" aria-label="Sığdır">⤢</button><button type="button" data-flowfs title="Tam ekran" aria-label="Tam ekran">⛶</button><button type="button" data-flowlab class="${flowLabels ? 'on' : ''}" aria-pressed="${flowLabels}" title="Ok etiketleri" aria-label="Ok etiketlerini göster veya gizle">Aa</button><button type="button" data-flowreset title="Düzeni sıfırla" aria-label="Düzeni sıfırla">⟲</button><button type="button" data-flowpng title="PNG indir" aria-label="PNG indir">⬇</button></div><div class="flowcanvas"><svg width="100%" height="${Math.round(document.fullscreenElement ? innerHeight - 20 : Math.min(560, Math.max(260, H * flowT.k + 20)))}" role="img" aria-label="Üretim akış şeması"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#F28C28"/></marker></defs><g id="fg" class="${flowSel ? 'hasSel' : ''}" transform="translate(${flowT.x} ${flowT.y}) scale(${flowT.k})">${hd}${ed}${nd}</g></svg></div></div>${flowStat()}<div class="muted">Kutuyu sürükle: taşı · boşluğu sürükle: kaydır · tekerlek: yakınlaştır · kutuya tık: okları vurgula · çift tık: sığdır</div></details>`;
+    return `<details open class="flowdet"><summary><b>${sub ? esc(sub.title) : 'Üretim akış şeması'}</b> <span class="muted">(ok = eşya ve /dk; kutu = makine adedi · saat; kesikli ok = geri dönen yan ürün; hesaplanan değerler)</span></summary>${sub ? '' : focusBar()}<div id="flowbox" class="${flowLabels ? '' : 'nolab'}" style="display:flex;overflow:hidden;background:#111;border:1px solid #333"><div class="flowtools" role="toolbar" aria-label="Şema araçları"><button type="button" data-flowundo ${flowHist.length ? '' : 'disabled'} title="Geri al" aria-label="Geri al">↶</button><button type="button" data-flowredo ${flowFut.length ? '' : 'disabled'} title="Yinele" aria-label="Yinele">↷</button><button type="button" data-flowfit title="Sığdır" aria-label="Sığdır">⤢</button><button type="button" data-flowfs title="Tam ekran" aria-label="Tam ekran">⛶</button><button type="button" data-flowlab class="${flowLabels ? 'on' : ''}" aria-pressed="${flowLabels}" title="Ok etiketleri" aria-label="Ok etiketlerini göster veya gizle">Aa</button><button type="button" data-flowreset title="Düzeni sıfırla" aria-label="Düzeni sıfırla">⟲</button><button type="button" data-flowpng title="PNG indir" aria-label="PNG indir">⬇</button></div><div class="flowcanvas"><svg width="100%" height="${Math.round(document.fullscreenElement ? innerHeight - 20 : Math.min(560, Math.max(260, H * flowT.k + 20)))}" role="img" aria-label="Üretim akış şeması"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#F28C28"/></marker></defs><g id="fg" class="${flowSel ? 'hasSel' : ''}" transform="translate(${flowT.x} ${flowT.y}) scale(${flowT.k})">${hd}${ed}${nd}</g></svg></div></div>${flowStat()}<div class="muted">Kutuyu sürükle: taşı · boşluğu sürükle: kaydır · tekerlek: yakınlaştır · kutuya tık: okları vurgula · çift tık: sığdır</div></details>`;
+  }
+
+  let guideSel = '';
+  const DIRN = { bant: 'bant', boru: 'boru hattı', truck: 'kamyon', train: 'tren', drone: 'drone' };
+  const grp = (arr, key) => { const m = {}; arr.forEach(s => (m[s[key]] = m[s[key]] || []).push(s)); return Object.values(m); }; // bağlantıları karşı uca göre grupla
+  function linkGroups(arr, fromLbl, toLbl, otherKey) {
+    return `<ul>${grp(arr, otherKey).map(g => { const a = g[0], modes = [...new Set(g.map(x => DIRN[x.mode] || x.mode))].join(' / '), km = g.reduce((x, y) => Math.max(x, y.km || 0), 0);
+      return `<li>${esc(fromLbl(a))} → ${esc(toLbl(a))}: <b>${g.length} eşya</b> (${modes}; ${km} km) <details><summary class="muted">hangi eşya, ne kadar, neyle</summary><ul>${g.map(x => `<li>${esc(x.text)}</li>`).join('')}</ul></details></li>`; }).join('')}</ul>`;
+  }
+  function vGuide() {
+    const res = cur.modules, G = C.guide.build(res, nm), by = Object.fromEntries(res.modules.map(m => [m.id, m]));
+    const sel = G.modules.find(g => g.id === guideSel) || null;
+    const head = `<p>${G.modules.filter(g => g.kind !== 'Merkez').length} yer + merkez. Bir yere tıklayınca şeması ve bağlantıları açılır. <span class="tag est">calculated / estimated</span></p>`;
+    const list = G.modules.map(g => `<div class="card" style="${sel && sel.id === g.id ? 'outline:2px solid #F28C28' : ''}"><h3><button type="button" data-guide="${esc(g.id)}">${esc(g.label)}</button> ${g.raws.length ? '· ' + esc(g.raws.join(' + ')) : ''}</h3>
+      <p><b>${esc(g.where)}</b>. ${g.machines} makine · ${f1(g.powerMW)} MW.</p><p class="note">${esc(g.why)}</p>
+      ${g.outs.length ? linkGroups(g.outs, () => g.label, a => a.toLabel, 'to') : ''}</div>`).join('');
+    if (!sel) return head + `<div class="cards">${list}</div>`;
+    const m = by[sel.id], inc = {}, outg = {};
+    sel.ins.forEach(s => { const k = s.item; (inc[k] = inc[k] || { item: k, rate: 0, names: [] }); inc[k].rate += s.rate; inc[k].names.push(s.fromLabel + ' (' + (DIRN[s.mode] || s.mode) + ')'); });
+    sel.outs.forEach(s => { const k = s.item; (outg[k] = outg[k] || { item: k, rate: 0, names: [] }); outg[k].rate += s.rate; outg[k].names.push(s.toLabel + ' (' + (DIRN[s.mode] || s.mode) + ')'); });
+    const sub = { title: sel.label + ' şeması', plan: { ...cur.plan, rows: m.rows, raw: m.extractors || [], fromStock: Object.values(inc).map(x => ({ item: x.item, name: nm(x.item), rate: x.rate, sub: 'gelir: ' + x.names.join(', ') })), surplus: [] }, targets: Object.values(outg).map(x => ({ item: x.item, rate: x.rate, sub: 'gider: ' + x.names.join(', ') })) };
+    const mach = m.rows.map(r => `<tr><td>${esc(L(r.name))}</td><td>${esc(L(r.machineName))}</td><td class="n">${r.stack.machines}</td><td class="n">${f1(r.exact)}</td></tr>`).join('');
+    return head + `<p><button type="button" data-guide="">← Tüm yerler</button></p><h3>${esc(sel.label)}: ${esc(sel.where)}</h3><p class="note">${esc(sel.why)}</p>
+      ${flowSvg(sub)}
+      ${sel.ins.length ? `<h4>Buraya gelenler</h4>${linkGroups(sel.ins, a => a.fromLabel, () => sel.label, 'from')}` : ''}
+      ${sel.outs.length ? `<h4>Buradan gidenler</h4>${linkGroups(sel.outs, () => sel.label, a => a.toLabel, 'to')}` : ''}
+      ${m.depotExtra ? `<p>Depot'a bırakılan: ${Object.entries(m.depotExtra).map(([i, r]) => esc(nm(i)) + ' ' + f1(r) + '/dk').join(', ')}</p>` : ''}${m.surplus && m.surplus.sinks ? `<p>Fazla üretim ${f1(m.surplus.solidPerMin)}/dk: ${m.surplus.sinks} Sink.</p>` : ''}
+      <h4>Kurulacak makineler</h4><table><thead><tr><th>Tarif</th><th>Makine</th><th class="n">Adet</th><th class="n">Tam (kesirli)</th></tr></thead><tbody>${mach}</tbody></table>`;
   }
   function shardLine() {
     const n = C.shards.need(cur.plan); if (!n.total) return '';
@@ -550,7 +578,7 @@ ${nodeInfo()}</aside></div>`;
       const r = C.endgame.remaining({ fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, horizonMin: +$('qElevMin').value || 180 });
       const e = full ? Math.max(0, +$('qDepotX').value || 0) / 100 : 0;
       state.targets = r.targets.map(t => ({ item: t.item, rate: t.rate * (1 + e) })); state.depotWhere = $('qDepotWhere').value; state.depotExtra = e ? Object.fromEntries(r.targets.map(t => [t.item, t.rate * e])) : {};
-      if (full) { state.maxFactories = Math.max(0, Math.floor(+$('qMaxFac').value || 0)); tab = 'moduller'; } else if (tab === 'ana') tab = 'plan';
+      if (full) { state.maxFactories = Math.max(0, Math.floor(+$('qMaxFac').value || 0)); tab = 'rehber'; } else if (tab === 'ana') tab = 'plan';
       recalc();
       $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} parça türü${e ? `, Depot'a +%${Math.round(e * 100)}` : ''} (maliyetler manual).</div>`;
     } catch (err) { $('warn').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
@@ -599,6 +627,7 @@ ${nodeInfo()}</aside></div>`;
     const fnode = e.target.closest('g[data-fn]'); if (fnode || e.target.closest('svg[aria-label="Üretim akış şeması"]')) { flowSel = fnode && fnode.dataset.fn !== flowSel ? fnode.dataset.fn : null; const gg = $('fg'); if (gg) { gg.classList.toggle('hasSel', !!flowSel); gg.querySelectorAll('.fe').forEach(x => x.classList.toggle('hl', !!flowSel && (x.dataset.from === flowSel || x.dataset.to === flowSel))); gg.querySelectorAll('.fn').forEach(x => x.classList.toggle('sel', x.dataset.fn === flowSel)); } return; }
     if (e.target.closest('[data-flowundo]')) { if (flowHist.length) { flowFut.push(JSON.stringify(flowPos)); flowPos = JSON.parse(flowHist.pop()); localStorage.setItem('sf-flowpos', JSON.stringify(flowPos)); view(); } return; }
     if (e.target.closest('[data-flowredo]')) { if (flowFut.length) { flowHist.push(JSON.stringify(flowPos)); flowPos = JSON.parse(flowFut.pop()); localStorage.setItem('sf-flowpos', JSON.stringify(flowPos)); view(); } return; }
+    const gu = e.target.closest('[data-guide]'); if (gu) { guideSel = gu.dataset.guide; flowT.auto = true; view(); return; }
     const fo = e.target.closest('[data-focus]'); if (fo) { flowOnly = fo.dataset.focus; flowT.auto = true; view(); return; }
     if (e.target.closest('[data-flowlab]')) { flowLabels = !flowLabels; view(); return; }
     if (e.target.closest('[data-flowpng]')) { flowPng(); return; }

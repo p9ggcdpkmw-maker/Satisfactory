@@ -350,3 +350,8 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 - `state.depotWhere` ('hub' | 'factory'): `overflow.depotWhere` Depot'a ayrılan ekstra üretimi merkezde ya da üreten fabrikada yükler (`m.depotExtra`); 'factory'de merkeze giden bağlantı o kadar azalır ve taşıma önerisi yeniden hesaplanır. Merkez yoksa en çok üreten modül.
 - Modüller sekmesinde "Kurulum özeti" tablosu: yer, hücre, makine, MW, ne nereye (km, taşıma), Depot, Sink.
 - Düzeltildi: `sites.js` best hücresi `caps` taşımıyordu; save ile bir hammaddenin seçili olmayan hücreden taşınması hesabı çökertiyordu (UI testi bunu eski/stale görünümle gizlemişti, test artık `#depotWhere` bekliyor).
+
+## Kurulum Rehberi (18 Aralık)
+- `shared/core/guide.js` `build(res, nm)`: modülleri A, B, C... (merkez M) harflendirir; yön ızgara hücresinden ("sağ üst"); her bağlantı için "eşya X/dk: araç ile, km. neden" cümlesi.
+- Yeni sekme "Kurulum Rehberi" (`rehber`, oyun sonu tek tuşu buraya açar): yer listesi, tıklayınca o yerin şeması (`flowSvg(sub)`, gelen eşyalar "gelir:", giden "gider:"), gelen/giden bağlantılar (karşı uca göre gruplu), Depot/Sink, makine listesi.
+- Yön: sabit 7x6 ızgara, üçte bir eşikleri. Taşıma kuralı logistics.recommend (hız >= 240/dk ya da >2,5 km tren) olduğu gibi; kısa mesafede tren önermesi bu kuraldan gelir.
