@@ -363,3 +363,8 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 ## Enerji takvimi (18 Aralık)
 - `guide.build().power`: Tier Tier eklenen MW (aşama MW'si = tarif+çıkarıcı powerMW), kümülatif MW, o Tier'da açık santrallerden öneri (kural manual: >2500 MW ve Nükleer açıksa Nükleer, yoksa Fuel, Kömür, Biomass), adet, yakıt/dk, yakıtın çıkarıldığı fabrika.
 - Bilinen sınır: santral yakıtı planın hammaddesine EKLENMİYOR (ayrıca çıkarılmalı); Fuel/Nükleer yakıtı planda üretilmiyorsa "ayrı kurulmalı" yazar; nükleer atık yok; santral yeri yalnız yakıt hammaddesinin çıkarıldığı fabrika.
+
+## Kurulum programı (oyuncunun durumuna göre) (18 Aralık)
+- `guide.build(res, nm, unlockedList, playerTier)` → `program`: Tier Tier adımlar; her adımda önce açılacak Milestone'lar (`toUnlock`, maliyetiyle), o anda kurulabilecek yapılar (modül başına), eklenen MW ve santral önerisi. Açık/kapalı: save'den açık şematikler varsa onlar, yoksa `state.playerTier` (kullanıcı seçer, varsayılan 0).
+- Hard Drive/MAM tarifleri satırda ⚠ ile işaretlenir (save varsa açık/kapalı). Bilinen sorun: planlayıcı varsayılan olarak alternatif tarifleri açık sayıyor, bu yüzden erken Tier'larda çok alternatif çıkabilir; "yalnız standart tarif" ya da save yükleme bunu kısıtlar.
+- Hesaba KATILMAYAN: eldeki envanter/stok (inşaat malzemesi), oyuncunun mevcut fabrikaları, Space Elevator fazı.

@@ -13,7 +13,7 @@
   // Kilit açılışı: tarif/bina için en düşük Milestone Tier (Tutorial/Custom = 0). Tier'ı olmayanlar (MAM, Hard Drive alternatifi) ayrı etiketlenir.
   const UNL = {}; D.schematics.forEach(sc => sc.rec.forEach(r => {
     const t = sc.t === 'Milestone' && sc.tier != null ? sc.tier : (sc.t === 'Tutorial' || sc.t === 'Custom') ? 0 : null, o = UNL[r] || (UNL[r] = { tier: null, kind: null });
-    if (t != null) { if (o.tier == null || t < o.tier) { o.tier = t; o.sch = sc.id; o.schN = sc.n; } } else if (!o.kind) o.kind = sc.t === 'MAM' ? 'MAM' : sc.t === 'HardDrive' || sc.t === 'Alternate' ? 'Hard Drive/alternatif' : sc.t;
+    if (t != null) { if (o.tier == null || t < o.tier) { o.tier = t; o.sch = sc.id; o.schN = sc.n; } } else if (!o.kind) { o.kindSch = sc.id; o.kind = sc.t === 'MAM' ? 'MAM' : sc.t === 'HardDrive' || sc.t === 'Alternate' ? 'Hard Drive/alternatif' : sc.t; };
   }));
   const unlockOf = id => UNL[id] || { tier: null, kind: 'bilinmiyor' }, bRec = b => 'Recipe_' + b.replace(/^Build_/, '');
   const nameOf = i => (D.items[i] ? D.items[i].n : i);
@@ -33,18 +33,19 @@
     });
     return rows;
   }
-  function build(res, nm, unlockedList) {
+  function build(res, nm, unlockedList, playerTier) {
     const unlocked = unlockedList ? new Set(unlockedList) : null; // save'den açık şematikler (varsa)
     nm = nm || nameOf;
     const mods = res.modules, letters = {};
     // gereken en yüksek Tier ve aşamalar: satırlar tarif ve makinenin açıldığı Tier'a göre
     const info = {}; mods.forEach(m => {
-      const stages = {}, special = new Set(), stMW = {}; let need = 0;
-      const add = (label, ids, mw) => { const u = ids.map(unlockOf), top = u.filter(x => x.tier != null).sort((a, b) => b.tier - a.tier)[0], open = unlocked && top ? unlocked.has(top.sch) : null; if (top && top.tier > 0) label += ' [' + top.schN + (open == null ? '' : open ? ' ✓ açık' : ' ✗ kapalı') + ']'; num = u.filter(x => x.tier != null).map(x => x.tier), t = num.length ? Math.max(...num) : 0; u.filter(x => x.tier == null).forEach(x => special.add(x.kind)); (stages[t] = stages[t] || []).push(label); stMW[t] = (stMW[t] || 0) + (mw || 0); need = Math.max(need, t); };
+      const stages = {}, special = new Set(), stMW = {}, stMiles = {}; let need = 0;
+      const add = (label, ids, mw) => { const u = ids.map(unlockOf), top = u.filter(x => x.tier != null).sort((a, b) => b.tier - a.tier)[0], open = top ? (top.tier === 0 ? true : unlocked ? unlocked.has(top.sch) : playerTier != null ? top.tier <= playerTier : null) : null; if (top && top.tier > 0) (stMiles[top.tier] = stMiles[top.tier] || {})[top.sch] = { id: top.sch, n: top.schN, tier: top.tier, open }; if (top && top.tier > 0) label += ' [' + top.schN + (open == null ? '' : open ? ' ✓ açık' : ' ✗ kapalı') + ']'; num = u.filter(x => x.tier != null).map(x => x.tier), t = num.length ? Math.max(...num) : 0; u.filter(x => x.tier == null).forEach(x => special.add(x.kind)); const sp = u.find(x => x.tier == null && x.kindSch); if (sp) label += ' ⚠ ' + sp.kind + (unlocked ? (unlocked.has(sp.kindSch) ? ' ✓ açık' : ' ✗ kapalı') + ' (kapalıysa standart tarif)' : ' gerekir (yoksa standart tarif)'); (stages[t] = stages[t] || []).push(label); stMW[t] = (stMW[t] || 0) + (mw || 0); need = Math.max(need, t); };
       m.rows.forEach(r => add(r.name + ' (' + r.machineName + ')', [r.id, bRec(r.machine)], r.powerMW));
       (m.extractors || []).forEach(e => add(e.name + ' (' + e.extractorName + ')', [bRec(e.extractor)], e.powerMW));
-      info[m.id] = { start: Object.keys(stages).map(Number).sort((a, b) => a - b)[0] || 0, need, special: [...special], stages: Object.keys(stages).map(Number).sort((a, b) => a - b).map(t => ({ tier: t, items: stages[t], mw: stMW[t] })) };
+      info[m.id] = { start: Object.keys(stages).map(Number).sort((a, b) => a - b)[0] || 0, need, special: [...special], stages: Object.keys(stages).map(Number).sort((a, b) => a - b).map(t => ({ tier: t, items: stages[t], mw: stMW[t], miles: Object.values(stMiles[t] || {}) })) };
     });
+
     // kurulum sırası (harf): en erken başlanabilen (ilk aşamanın Tier'ı küçük) önce; eşitse tamamlanması daha erken olan, sonra küçük olan; merkez (M) her zaman sonda
     const fac = mods.filter(m => m.id !== 'hub').sort((a, b) => info[a.id].start - info[b.id].start || info[a.id].need - info[b.id].need || a.machines - b.machines); // ilk başlanabilen önce
     fac.forEach((m, i) => { letters[m.id] = String.fromCharCode(65 + i); }); letters.hub = 'M';
@@ -64,9 +65,21 @@
     });
     out.forEach(o => { o.outs.forEach(s => { s.toLabel = label(mods.find(m => m.id === s.to) || { id: s.to }); }); o.ins.forEach(s => { s.fromLabel = label(mods.find(m => m.id === s.from) || { id: s.from }); }); });
     out.sort((a, b) => (a.id === 'hub') - (b.id === 'hub') || a.letter.localeCompare(b.letter));
+    // Kurulum programı: Tier Tier adımlar. Her adımda önce açılması gereken Milestone'lar (maliyetiyle), sonra o an kurulabilecek yapılar ve eklenen MW.
+    // Açık/kapalı: save'den açık şematikler varsa onlara, yoksa oyuncunun söylediği Tier'a (playerTier) göre. İkisi de yoksa hepsi kapalı sayılır.
+    const SCH = Object.fromEntries(D.schematics.map(x => [x.id, x]));
+    const prog = {}; mods.forEach(m => info[m.id].stages.forEach(st => {
+      const p = prog[st.tier] || (prog[st.tier] = { tier: st.tier, miles: {}, builds: [], mw: 0 });
+      st.miles.forEach(x => { p.miles[x.id] = x; }); p.builds.push({ module: letters[m.id] ? label(m) : m.id, id: m.id, items: st.items, mw: st.mw || 0 }); p.mw += st.mw || 0;
+    }));
+    const program = Object.keys(prog).map(Number).sort((a, b) => a - b).map(t => {
+      const p = prog[t], miles = Object.values(p.miles).map(x => ({ ...x, cost: ((SCH[x.id] || {}).cost || []).map(([i, a]) => ({ item: i, name: nm(i), amount: a })) })), toUnlock = miles.filter(x => x.open !== true);
+      return { tier: t, milestones: miles, toUnlock, ready: toUnlock.length === 0, builds: p.builds.sort((a, b) => a.module.localeCompare(b.module)), mw: p.mw };
+    });
     const pt = powerTimeline(res, info, nm), lab = id => (letters[id] ? label(mods.find(m => m.id === id)) : null);
     pt.forEach(r => { if (r.pick && r.pick.home) r.pick.homeLabel = lab(r.pick.home); });
-    return { letters, modules: out, power: pt };
+    pt.forEach(r => { const st = program.find(x => x.tier === r.tier); if (st) st.power = r; });
+    return { letters, modules: out, power: pt, program };
   }
   const api = { build, direction };
   g.SFCore = g.SFCore || {}; g.SFCore.guide = api;

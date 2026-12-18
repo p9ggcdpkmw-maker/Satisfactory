@@ -306,14 +306,22 @@
       return `<li>${esc(fromLbl(a))} → ${esc(toLbl(a))}: <b>${g.length} eşya</b> (${modes}; ${km} km) <details><summary class="muted">hangi eşya, ne kadar, neyle</summary><ul>${g.map(x => `<li>${esc(x.text)}</li>`).join('')}</ul></details></li>`; }).join('')}</ul>`;
   }
   function vGuide() {
-    const res = cur.modules, G = C.guide.build(res, nm, state.unlockedSchematics), by = Object.fromEntries(res.modules.map(m => [m.id, m]));
+    const res = cur.modules, G = C.guide.build(res, nm, state.unlockedSchematics, state.playerTier || 0), by = Object.fromEntries(res.modules.map(m => [m.id, m]));
     const sel = G.modules.find(g => g.id === guideSel) || null;
     const head = `<p>${G.modules.filter(g => g.kind !== 'Merkez').length} yer + merkez. Bir yere tıklayınca şeması ve bağlantıları açılır. <span class="tag est">calculated / estimated</span></p>`;
+    let firstLocked = true;
+    const prg = `<h3>Kurulum programı <span class="muted">(oyundaki durumuna göre)</span></h3>
+      <p><label>Oyundaki durumum <select id="pTier">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(t => `<option value="${t}"${(state.playerTier || 0) === t ? ' selected' : ''}>Tier ${t} Milestone'larına kadar açık</option>`).join('')}</select></label> ${state.unlockedSchematics ? `<span class="tag ok">save yüklü: açık şematikler save'den okunuyor, bu seçim yok sayılır</span>` : '<span class="muted">Save yüklersen açık şematikler kendiliğinden okunur.</span>'}</p>
+      <ol>${G.program.map(p => { const next = !p.ready && firstLocked; if (!p.ready) firstLocked = false;
+        return `<li><b>Tier ${p.tier}</b> · +${f1(p.mw)} MW · ${p.ready ? '<span class="tag ok">şimdi kurulabilir</span>' : next ? '<span class="tag err">sıradaki: önce Milestone aç</span>' : '<span class="tag">sonra</span>'}
+          ${p.toUnlock.length ? `<div class="note">Önce aç: ${p.toUnlock.map(x => esc(x.n) + ' (' + x.cost.map(c => c.amount + ' ' + esc(L(c.name))).join(', ') + ')').join(' · ')}</div>` : ''}
+          ${p.power && p.power.pick ? `<div class="note">Enerji: toplam ${f1(p.power.cumMW)} MW → ${esc(L(p.power.pick.name))} × ${p.power.pick.count}</div>` : ''}
+          <ul>${p.builds.map(b => `<li>${esc(b.module)} (+${f1(b.mw)} MW): ${b.items.map(x => esc(L(x))).join(', ')}</li>`).join('')}</ul></li>`; }).join('')}</ol>`;
     const pwr = G.power.length ? `<details open><summary><b>Enerji takvimi</b> <span class="muted">(Tier Tier eklenen yük, o Tier'da açık santrallerden öneri)</span></summary><table><thead><tr><th>Tier</th><th class="n">Eklenen MW</th><th class="n">Toplam MW</th><th>Önerilen santral</th><th class="n">Adet</th><th>Yakıt /dk (su)</th><th>Nereye kur</th></tr></thead><tbody>${G.power.map(r => `<tr><td>${r.tier}</td><td class="n">${f1(r.addMW)}</td><td class="n">${f1(r.cumMW)}</td><td>${r.pick ? esc(L(r.pick.name)) : '-'}</td><td class="n">${r.pick ? r.pick.count : '-'}</td><td>${r.pick ? esc(L(r.pick.fuel)) + ' ' + f1(r.pick.fuelPerMin) + (r.pick.water ? ' (+su ' + f1(r.pick.water) + ')' : '') : '-'}</td><td>${r.pick ? esc(r.pick.homeLabel || 'yakıt planda üretilmiyor: ayrı kurulmalı') : '-'}</td></tr>`).join('')}</tbody></table><p class="note">Santral yakıtı plandaki hammaddeye dahil değil: ayrıca çıkarılmalı. Önerilen santral kuralı: 2500 MW üstü ve Nükleer açıksa Nükleer, yoksa Fuel, Kömür, Biomass (manual). Nükleer atık hesaba katılmadı. Önce santrali kur, sonra o Tier'ın fabrikasını aç: yük ancak santral yetiyorsa çalışır. <span class="tag est">calculated</span></p></details>` : '';
     const list = G.modules.map(g => `<div class="card" style="${sel && sel.id === g.id ? 'outline:2px solid #F28C28' : ''}"><h3><button type="button" data-guide="${esc(g.id)}">${esc(g.label)}</button> ${g.raws.length ? '· ' + esc(g.raws.join(' + ')) : ''}</h3>
       <p><b>${esc(g.where)}</b>. ${g.machines} makine · ${f1(g.powerMW)} MW.${g.kind !== 'Merkez' ? ` <span class="tag est">Tier ${g.start}'de başla, Tier ${g.need}'de tamamla</span>` : ''}</p><p class="note">${esc(g.why)}</p>
       ${g.outs.length ? linkGroups(g.outs, () => g.label, a => a.toLabel, 'to') : ''}</div>`).join('');
-    if (!sel) return head + pwr + `<div class="cards">${list}</div>`;
+    if (!sel) return head + prg + pwr + `<div class="cards">${list}</div>`;
     const m = by[sel.id], inc = {}, outg = {};
     sel.ins.forEach(s => { const k = s.item; (inc[k] = inc[k] || { item: k, rate: 0, names: [] }); inc[k].rate += s.rate; inc[k].names.push(s.fromLabel + ' (' + (DIRN[s.mode] || s.mode) + ')'); });
     sel.outs.forEach(s => { const k = s.item; (outg[k] = outg[k] || { item: k, rate: 0, names: [] }); outg[k].rate += s.rate; outg[k].names.push(s.toLabel + ' (' + (DIRN[s.mode] || s.mode) + ')'); });
@@ -593,6 +601,7 @@ ${nodeInfo()}</aside></div>`;
   $('targets').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { state.targets.splice(+b.dataset.rm, 1); recalc(); } };
   $('view').addEventListener('change', e => {
     const t = e.target;
+    if (t.id === 'pTier') { state.playerTier = +t.value; recalc(); view(); }
     if (t.id === 'depotWhere') { state.depotWhere = t.value; recalc(); }
     if (t.id === 'siteCap') { state.siteCap = Math.min(10, Math.max(1, num(t.value) || 3)); recalc(); }
     if (t.id === 'beltPct') { state.beltPct = Math.min(100, Math.max(50, Math.round(num(t.value)) || 100)); recalc(); }

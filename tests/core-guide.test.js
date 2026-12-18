@@ -27,3 +27,12 @@ test('enerji takvimi: toplam MW artar, son satır planın MW toplamına eşit, h
   assert.ok(Math.abs(g.power[g.power.length - 1].cumMW - tot) < 1e-6);
   assert.ok(g.power.every(p => p.pick && p.pick.count >= 1));
 });
+
+test('program: oyuncunun Tier\'ı arttıkça hazır adım sayısı azalmaz, kapalı adımlar Milestone maliyeti taşır', () => {
+  const st = F.blank(); st.targets = E.remaining({ fromPhase: 1, horizonMin: 600 }).targets; st.maxFactories = 6;
+  const r = F.compute(st), ready = t => G.build(r.modules, undefined, null, t).program.filter(p => p.ready).length;
+  assert.ok(ready(0) <= ready(3) && ready(3) <= ready(9)); assert.equal(G.build(r.modules, undefined, null, 9).program.every(p => p.ready), true);
+  const p = G.build(r.modules, undefined, null, 0).program.find(x => !x.ready);
+  assert.ok(p.toUnlock.length && p.toUnlock.every(x => x.cost.length));
+  const sv = G.build(r.modules, undefined, ['Schematic_3-1_C'], 0).program; assert.ok(sv.find(x => x.tier === 3).milestones.some(m => m.open));
+});
