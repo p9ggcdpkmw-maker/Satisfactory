@@ -620,7 +620,38 @@ ${nodeInfo()}</aside></div>`;
       $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${full ? `aşama başına ${r.horizonMin} dk, ${r.sizingCount} eşya (Asansör + Milestone + Depot 5 stack); ${r.machines1 || '?'} makine (inşaat malzemesi hıza katılmadı, toplam adet olarak aşağıda)${r.sloopPick ? `; Somersloop en çok ${r.sloopPick.used} adet, en pahalı ${r.sloopPick.rows.length} tarife: ${r.sloopPick.rows.slice(0, 4).map(x => esc(nm(x.item))).join(', ')}…` : ''}${sd && sd.playSeconds ? ` (kayıtta ${Object.values(sd.machineCounts).reduce((a, b) => a + b, 0)} üretim makinesi kurulu, ${Math.round(sd.playSeconds / 3600)} saat oynanmış; kurulu olanlar yeniden sayılmadı, Depot + envanter stoktan düşüldü)` : ''}${r.dropped && r.dropped.length ? '; üretilemediği için çıkarıldı: ' + r.dropped.map(i => esc(nm(i))).join(', ') : ''}` : `${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} Uzay Asansörü parça türü`} (maliyetler manual).</div>`;
     } catch (err) { $('warn').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
   };
-  $('btnElev').onclick = () => elevPlan(false); $('btnEnd').onclick = () => elevPlan(true);
+  // Oyun sonu senaryoları: aynı hedefler için hazır seçenekler ayrı ayrı hesaplanır, kullanıcı karşılaştırıp birini uygular.
+  const SCEN = [
+    { n: 'Hızlı', d: 'aşama süresi 120 dk', min: 120, sl: 0, mc: 1 },
+    { n: 'Dengeli', d: '340 dk', min: 340, sl: 0, mc: 1 },
+    { n: 'Dengeli + madenciler %250', d: '340 dk, madencilere Power Shard', min: 340, sl: 0, mc: 2.5 },
+    { n: 'Dengeli + Somersloop', d: '340 dk, en pahalı eşyalara 64 Somersloop', min: 340, sl: 64, mc: 1 },
+    { n: 'Dengeli + Somersloop + madenciler %250', d: '340 dk, 64 Somersloop, madencilere Power Shard', min: 340, sl: 64, mc: 2.5 },
+    { n: 'Rahat', d: '480 dk', min: 480, sl: 0, mc: 1 }];
+  const scenRun = sc => {
+    const sd = saveData && saveData.ex, pt = state.playerTier || 0, from = sd && sd.phase && sd.phase.target ? sd.phase.target : Math.max(+$('qElevFrom').value, !sd && pt ? (pt <= 2 ? 1 : pt <= 4 ? 2 : pt <= 6 ? 3 : pt <= 8 ? 4 : 5) : 1);
+    const b = { fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, stageMin: sc.min, buildMin: 600, unlocked: state.unlockedSchematics, playerTier: pt, milestones: $('qMile').checked, depotStock: stockOf(sd) };
+    const feas = t => F.compute(Object.assign({}, state, { targets: t, maxFactories: 0, depotExtra: {}, sloops: {} }));
+    let z = C.endgame.sizing(b), c1 = feas(z.targets);
+    for (let k = 0; k < 3 && !c1.ok; k++) { const bad = z.targets.filter(t => !feas([t]).ok).map(t => t.item); if (!bad.length) break; b.exclude = [...new Set([...(b.exclude || []), ...bad])]; z = C.endgame.sizing(b); c1 = feas(z.targets); }
+    if (!c1.ok) return { err: 'hedefler üretilemiyor' };
+    const K = Math.max(0, Math.floor(+$('qMaxFac').value || 0)), mk = sl => F.compute(Object.assign({}, state, { targets: z.targets.map(t => ({ item: t.item, rate: t.rate })), depotExtra: z.depotExtra, maxFactories: K, minerClock: sc.mc, sloops: sl }));
+    let c = mk({}); if (sc.sl > 0 && c.ok) c = mk(C.endgame.sloopPick(c1.plan, sc.sl).sloops);
+    if (!c.ok) return { err: 'plan kurulamadı' };
+    const md = c.modules.modules, ex = md.flatMap(m => m.extractors || []), ore = ex.filter(e => e.item !== 'Desc_Water_C'), bc = C.endgame.buildCosts({ rows: md.flatMap(m => m.rows), raw: ex }, Math.max(0, +$('qBuildX').value || 0), sd ? sd.machineCounts : null);
+    return { machines: md.reduce((a, m) => a + m.machines, 0), mw: md.reduce((a, m) => a + m.powerMW, 0), miners: ore.reduce((a, e) => a + e.stack.machines, 0), shards: ore.reduce((a, e) => a + (e.shards || 0), 0), sloops: md.reduce((a, m) => a + m.rows.reduce((b2, r) => b2 + (r.sloops || 0) * r.stack.machines, 0), 0), build: Object.values(bc).reduce((a, o) => a + Object.values(o).reduce((x, y) => x + y, 0), 0) };
+  };
+  const showScenarios = () => {
+    const out = []; let i = 0;
+    const step = () => {
+      if (i < SCEN.length) { $('warn').innerHTML = `<div class="note">Senaryolar hesaplanıyor: ${i + 1}/${SCEN.length} (${esc(SCEN[i].n)})…</div>`; setTimeout(() => { try { out.push(scenRun(SCEN[i])); } catch (err) { out.push({ err: err.message }); } i++; step(); }, 20); return; }
+      const f0 = v => Math.round(v).toLocaleString('tr-TR');
+      $('warn').innerHTML = `<div class="note"><b>Oyun sonu senaryoları</b> (aynı hedefler, farklı seçimler; sayılar hesaplanan, güç verideki MW değerlerinden): birini seçince plan kurulur.<table><thead><tr><th>Senaryo</th><th class="n">Makine</th><th class="n">Güç (MW)</th><th class="n">Madenci</th><th class="n">Somersloop</th><th class="n">Power Shard</th><th class="n">Yapı malzemesi (adet)</th><th></th></tr></thead><tbody>${SCEN.map((sc, k) => { const r = out[k]; return r.err ? `<tr><td>${esc(sc.n)}</td><td colspan="7">${esc(r.err)}</td></tr>` : `<tr><td><b>${esc(sc.n)}</b><br><span class="muted">${esc(sc.d)}</span></td><td class="n">${f0(r.machines)}</td><td class="n">${f0(r.mw)}</td><td class="n">${r.miners}</td><td class="n">${r.sloops}</td><td class="n">${r.shards}</td><td class="n">${f0(r.build)}</td><td><button type="button" data-scen="${k}">Bu senaryoyu kur</button></td></tr>`; }).join('')}</tbody></table><span class="muted">Madenciler gerçek düğüm saflığıyla; üretim makineleri %100; yapı malzemesi yalnız makineler (bant, boru, santral yok).</span></div>`;
+    };
+    step();
+  };
+  $('warn').addEventListener('click', e => { const b = e.target.closest('[data-scen]'); if (!b) return; const sc = SCEN[+b.dataset.scen]; $('qElevMin').value = sc.min; $('qSloop').value = sc.sl; $('qMinerClock').value = String(sc.mc); elevPlan(true); });
+  $('btnElev').onclick = () => elevPlan(false); $('btnEnd').onclick = showScenarios;
   $('qItem').onkeydown = e => { if (e.key === 'Enter') addTarget(); };
   $('qPick').onchange = () => { $('qItem').value = ''; };
   ['oObj', 'oStd', 'oAlt', 'oPur', 'oClk', 'oMClk', 'oPow', 'oEven', 'oComb'].forEach(id => $(id).addEventListener('change', () => recalc()));

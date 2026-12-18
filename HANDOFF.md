@@ -2,6 +2,9 @@
 
 Son güncelleme: 18 Aralık 2026 (en üstteki "YENİ SOHBET: BURADAN BAŞLA" bölümü en güncel). **"devam" yazılırsa: en alttaki "SOHBET TEMİZLENDİ → DEVAM TALİMATI" bölümünü uygula.** Önce bu dosyayı, sonra `YOL-HARITASI.md`'yi oku. Başka bir şeyi baştan keşfetme.
 
+## Oyun sonu senaryo paneli
+`#btnEnd` artık tek plan kurmaz: `showScenarios` (planner/app.js) 6 senaryoyu (`SCEN`: Hızlı, Dengeli, +madenci %250, +Somersloop, +ikisi, Rahat) `scenRun` ile ayrı hesaplar, `#warn` içinde tablo (makine, MW, madenci, Somersloop, Power Shard, yapı malzemesi) gösterir. `[data-scen]` düğmesi `qElevMin/qSloop/qMinerClock` yazıp `elevPlan(true)` çağırır. UI testi 6 senaryoyu bekler.
+
 ## YENİ SOHBET: BURADAN BAŞLA (18 Aralık 2026, en güncel; diğer bölümlerden önce bunu uygula)
 
 **Kullanıcının en son isteği (KISMEN YAPILDI, bkz. aşağıdaki "Save'i hesaba katma" notu):** Oyun sonu boyutlandırması save'i hesaba katsın. Kullanıcının sözleri: save'deki oynama süresi (~207 saat) ve toplanmış eşyalar ve yapılmış binalar hesaba katılsın; makine kurulumu uzun sürmez, blueprint var, hızlı kurulur. Önceki varsayım ("saatte 30 makine", `#qBuildPace`) çok yavaş ve yanlış bulundu.
