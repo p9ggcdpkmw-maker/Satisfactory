@@ -85,7 +85,8 @@
     return {
       altOpen: altOpenIds, altClosed: alts.filter(r => !open.has(r.id)).map(r => r.id),
       depot: DP.fromSchematics(ex.schematics), collected, collectedByType: byType,
-      sloops: { inventory: (ex.player && ex.player.inventory.Desc_WAT1_C) || 0, depot: ex.depotStock.Desc_WAT1_C || 0 }
+      sloops: { inventory: (ex.player && ex.player.inventory.Desc_WAT1_C) || 0, depot: ex.depotStock.Desc_WAT1_C || 0 },
+      shards: (() => { const inv = (ex.player && ex.player.inventory) || {}, at = k => (inv[k] || 0) + (ex.depotStock[k] || 0); return { have: at('Desc_CrystalShard_C'), slugs: { Desc_Crystal_C: at('Desc_Crystal_C'), Desc_Crystal_mk2_C: at('Desc_Crystal_mk2_C'), Desc_Crystal_mk3_C: at('Desc_Crystal_mk3_C') } }; })()
     };
   }
 

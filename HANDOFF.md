@@ -37,6 +37,9 @@ Kullanıcı `tr.json`, `en-US.json`, `.sav` verdi (üçü `veri-ham/oyun/` altı
 - Tarayıcı belleği: yalnız headless Chromium'da ölçüldü; düşük RAM'li telefonda denenmedi.
 - Alt Tarifler: "Açık mı" sütunu save'den gelir; Hard Drive araştırması sürerken kaydedilmiş yeni kayıtla yenilenmesi gerekir.
 
+## Power Shard (18 Aralık)
+`shared/core/shards.js`: plan için gereken shard (saat hızı >%100: %150/200/250 = 1/2/3 shard, makine ve madenci başına; Resource Well baskılayıcı hariç) + save'deki shard/slug (envanter + Depot) ile karşılaştırma; slug -> shard Docs Constructor tarifleri (mavi 1, sarı 2, mor 5), Constructor'a 1 Somersloop = x2. Planlayıcı'da Plan sekmesinde satır + Kayıtlar'da save satırı. Varsayılan çıkarıcı saat hızı %100 KALIR (kullanıcı kararı; elle ayarlanır). Kullanıcı beyanı (manual): Mk.3 saf düğüm %250 = 1200/dk = Mk6 bant üst sınırı.
+
 ## Kullanıcı ve çalışma biçimi
 - Türkçe konuşur. Token tasarrufu ister: caveman + ponytail eklentileri kurulu (`claude plugin marketplace add /home/user/caveman`, `.../ponytail`, sonra `claude plugin install caveman@caveman ponytail@ponytail`; yeni oturumda `Skill` ile `caveman:caveman` ve `ponytail:ponytail` çağırılır).
 - Kısa, doğru, dürüst yanıt. Doğrulanmamış şeyi "doğrulandı" diye yazma. "%100 birebir" iddiası kurma.
