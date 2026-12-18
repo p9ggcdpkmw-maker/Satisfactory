@@ -44,3 +44,17 @@ test('milestone hedefleri: yüksek Tier\'dan başlayan oyuncuda daha az malzeme,
   assert.equal(E.milestones({ playerTier: 9, horizonMin: 600 }).targets.length, 0);
   const sv = E.milestones({ unlocked: ['Schematic_3-1_C'], playerTier: 0, horizonMin: 600 }); assert.ok(sv.total.Desc_IronPlateReinforced_C <= m0.total.Desc_IronPlateReinforced_C - 150);
 });
+
+test('boyutlandırma: BWD hızı en büyük aşama / süre + Depot dolumu; inşaat Tier\'a göre; aşama süresi büyüdükçe hız düşer', () => {
+  const r = E.sizing({ stageMin: 120 }), b = r.rows.find(x => x.item === 'Desc_SpaceElevatorPart_11_C');
+  assert.equal(b.stage, 'Faz 5'); assert.ok(Math.abs(b.rate - 200 / 120) < 1e-9); assert.ok(Math.abs(b.depotFill - 250) < 1e-9);
+  const np = r.rows.find(x => x.item === 'Desc_SpaceElevatorPart_9_C'); assert.equal(np.q, 1000); // 100 (Faz 4) ve 1000 (Faz 5): en büyük aşama
+  const r2 = E.sizing({ stageMin: 240 }); assert.ok(r2.rows.find(x => x.item === 'Desc_SpaceElevatorPart_11_C').rate < b.rate);
+  const st = F.blank(); st.targets = r.targets.map(t => ({ item: t.item, rate: t.rate })); st.maxFactories = 0;
+  const c = F.compute(st), bc = E.buildCosts(c.plan, 0), bc2 = E.buildCosts(c.plan, 100);
+  const sum = o => Object.values(o).reduce((a, t) => a + Object.values(t).reduce((x, y) => x + y, 0), 0);
+  assert.ok(sum(bc) > 0 && Math.abs(sum(bc2) - 2 * sum(bc)) < 1e-6);
+  const r3 = E.sizing({ stageMin: 120, build: bc }); assert.ok(r3.stages.some(s => s.kind === 'inşaat'));
+  const x = Object.keys(bc)[0], it = Object.keys(bc[x])[0], a = E.sizing({ stageMin: 120, buildMin: 600, build: { [x]: { [it]: 6000 } } }).rows.find(q => q.item === it), b2 = E.sizing({ stageMin: 120, buildMin: 1200, build: { [x]: { [it]: 6000 } } }).rows.find(q => q.item === it);
+  assert.ok(Math.abs(a.rate - 6000 / 600) < 1e-9 || a.kind !== 'inşaat'); assert.ok(b2.rate <= a.rate);
+});

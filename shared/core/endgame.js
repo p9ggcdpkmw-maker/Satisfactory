@@ -25,7 +25,37 @@
     D.schematics.filter(x => x.t === 'Milestone' && x.tier != null && !(open ? open.has(x.id) : x.tier <= o.playerTier)).forEach(x => x.cost.forEach(([i, n]) => { const t = made.has(i) ? total : skipped; t[i] = (t[i] || 0) + n; }));
     return { total, skipped, targets: Object.entries(total).map(([item, n]) => ({ item, rate: n / o.horizonMin })) };
   }
-  const api = { remaining, milestones };
+  // Aşama aşama boyutlandırma (oyun sonu): her eşya için her aşamanın (Asansör fazı, HUB Tier'ı, inşaat Tier'ı) ihtiyacı aşama süresine bölünür,
+  // fabrika EN BÜYÜK aşamanın hızına göre kurulur (aşamalar ardışık, üst üste binmez). Üstüne Depot dolumu (eşya başına 5 stack - eldeki) / süre eklenir.
+  // Süre (stageMin, varsayılan 120 dk) kullanıcı tercihi; ideal değer oyuncudan oyuncuya değişir. Dönüş: targets, depotExtra, rows (kırılım).
+  function sizing(opts) {
+    const D = g.SFData || require('../data/gamedata.js'), ST = g.SFStacks || require('../data/stacks.js');
+    const o = Object.assign({ fromPhase: 1, mult: 1, delivered: {}, stageMin: 120, unlocked: null, playerTier: 0, milestones: true, build: {}, depotStacks: 5, depotStock: {}, exclude: [], buildMin: 600 }, opts), skip = new Set(o.exclude || []);
+    if (!(o.stageMin > 0)) throw new Error('süre > 0 olmalı');
+    const stages = [], from = Math.max(1, Math.min(o.fromPhase, 5));
+    for (let p = from; p <= 5; p++) { const c = Object.assign({}, SE.cost(p, o.mult)); if (p === from) for (const [i, have] of Object.entries(o.delivered || {})) if (c[i] != null) c[i] = Math.max(0, c[i] - have); stages.push({ id: 'Faz ' + p, kind: 'asansör', items: c }); }
+    if (o.milestones) { const open = o.unlocked ? new Set(o.unlocked) : null, made = new Set(); D.recipes.forEach(r => r.o.forEach(([i]) => made.add(i)));
+      const byT = {}; D.schematics.filter(x => x.t === 'Milestone' && x.tier != null && !(open ? open.has(x.id) : x.tier <= o.playerTier)).forEach(x => x.cost.forEach(([i, n]) => { if (made.has(i)) { const t = byT[x.tier] || (byT[x.tier] = {}); t[i] = (t[i] || 0) + n; } }));
+      Object.keys(byT).forEach(t => stages.push({ id: 'Tier ' + t + ' Milestone', kind: 'milestone', items: byT[t] })); }
+    const madeB = new Set(); D.recipes.forEach(r => r.o.forEach(([i]) => madeB.add(i))); // üretilemeyen (ham/özel) eşya hedef olamaz
+    Object.keys(o.build || {}).forEach(t => stages.push({ id: 'Tier ' + t + ' inşaat', kind: 'inşaat', items: Object.fromEntries(Object.entries(o.build[t]).filter(([i]) => madeB.has(i))) }));
+    const peak = {};
+    const win = k => (k === 'inşaat' ? o.buildMin : o.stageMin); // inşaat: kurmak oyuncu zamanı alır, ayrı (daha uzun) pencere
+    stages.forEach(s => Object.entries(s.items).forEach(([i, n]) => { if (n > EPS && (!peak[i] || n / win(s.kind) > peak[i].rate)) peak[i] = { stage: s.id, kind: s.kind, q: n, rate: n / win(s.kind) }; }));
+    const rows = Object.entries(peak).filter(([i]) => !skip.has(i)).map(([item, pk]) => {
+      const stack = (ST.stacks[item] || 100), fill = Math.max(0, stack * o.depotStacks - ((o.depotStock || {})[item] || 0)), it = D.items[item], solid = !it || it.f === 'Solid';
+      return { item, stage: pk.stage, kind: pk.kind, q: pk.q, rate: pk.rate, depotFill: solid ? fill : 0, depotRate: solid ? fill / o.stageMin : 0 };
+    }).sort((a, b) => b.rate - a.rate);
+    return { stageMin: o.stageMin, buildMin: o.buildMin, stages: stages.map(s => ({ id: s.id, kind: s.kind, items: Object.keys(s.items).length })), rows, targets: rows.map(r => ({ item: r.item, rate: r.rate + r.depotRate })), depotExtra: Object.fromEntries(rows.filter(r => r.depotRate > EPS).map(r => [r.item, r.depotRate])), status: SE.status === 'manual' ? 'manual' : 'calculated' };
+  }
+  // Planlanan makinelerin yapım malzemesi, makinenin açıldığı Tier'a göre: {tier: {eşya: adet}}. extraPct: kendi ekstra yapıların için yüzde. Bant/boru/santral/direk dahil değil.
+  function buildCosts(plan, extraPct) {
+    const D = g.SFData || require('../data/gamedata.js'), G = g.SFCore && g.SFCore.guide || require('./guide.js'), k = 1 + (extraPct || 0) / 100, out = {};
+    const add = (bid, n) => { const m = D.machines[bid]; if (!m || !m.cost) return; const t = G.unlockOf(G.bRec(bid)).tier || 0, o = out[t] || (out[t] = {}); m.cost.forEach(([i, a]) => { o[i] = (o[i] || 0) + a * n * k; }); };
+    plan.rows.forEach(r => add(r.machine, r.stack.machines)); plan.raw.forEach(e => add(e.extractor, e.stack.machines));
+    return out;
+  }
+  const api = { remaining, milestones, sizing, buildCosts };
   g.SFCore = g.SFCore || {}; g.SFCore.endgame = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

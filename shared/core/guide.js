@@ -81,7 +81,7 @@
     pt.forEach(r => { const st = program.find(x => x.tier === r.tier); if (st) st.power = r; });
     return { letters, modules: out, power: pt, program };
   }
-  const api = { build, direction };
+  const api = { build, direction, unlockOf, bRec };
   g.SFCore = g.SFCore || {}; g.SFCore.guide = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

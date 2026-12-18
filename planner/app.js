@@ -309,6 +309,7 @@
     const res = cur.modules, G = C.guide.build(res, nm, state.unlockedSchematics, state.playerTier || 0), by = Object.fromEntries(res.modules.map(m => [m.id, m]));
     const sel = G.modules.find(g => g.id === guideSel) || null;
     const head = `<p>${G.modules.filter(g => g.kind !== 'Merkez').length} yer + merkez. Bir yere tıklayınca şeması ve bağlantıları açılır. <span class="tag est">calculated / estimated</span></p>`;
+    const szT = state.sizing && state.sizing.length ? `<details><summary><b>Üretim hızları nereden geliyor?</b> <span class="muted">(eşya başına en büyük aşama ÷ süre: Asansör/Milestone ${state.sizingMin || 120} dk, inşaat ${state.sizingBuildMin || 600} dk + Depot dolumu)</span></summary><table><thead><tr><th>Eşya</th><th>En büyük aşama</th><th class="n">İhtiyaç</th><th class="n">Hız /dk</th><th class="n">Depot dolumu /dk</th><th class="n">Toplam /dk</th></tr></thead><tbody>${state.sizing.map(r => `<tr><td>${esc(nm(r.item))}</td><td>${esc(r.stage)}</td><td class="n">${f1(r.q)}</td><td class="n">${f1(r.rate)}</td><td class="n">${f1(r.depotRate)}</td><td class="n">${f1(r.rate + r.depotRate)}</td></tr>`).join('')}</tbody></table><p class="note">Aşamalar ardışık sayıldı, fabrika en büyük aşamaya göre boyutlanır. İnşaat: yalnız planlanan makineler (bant, boru, santral ve direk dahil değil) + senin ekstra payın. <span class="tag est">calculated</span></p></details>` : '';
     let firstLocked = true;
     const prg = `<h3>Kurulum programı <span class="muted">(oyundaki durumuna göre)</span></h3>
       <p><label>Oyundaki durumum <select id="pTier">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(t => `<option value="${t}"${(state.playerTier || 0) === t ? ' selected' : ''}>Tier ${t} Milestone'larına kadar açık</option>`).join('')}</select></label> ${state.unlockedSchematics ? `<span class="tag ok">save yüklü: açık şematikler save'den okunuyor, bu seçim yok sayılır</span>` : '<span class="muted">Save yüklersen açık şematikler kendiliğinden okunur.</span>'}</p>
@@ -321,7 +322,7 @@
     const list = G.modules.map(g => `<div class="card" style="${sel && sel.id === g.id ? 'outline:2px solid #F28C28' : ''}"><h3><button type="button" data-guide="${esc(g.id)}">${esc(g.label)}</button> ${g.raws.length ? '· ' + esc(g.raws.join(' + ')) : ''}</h3>
       <p><b>${esc(g.where)}</b>. ${g.machines} makine · ${f1(g.powerMW)} MW.${g.kind !== 'Merkez' ? ` <span class="tag est">Tier ${g.start}'de başla, Tier ${g.need}'de tamamla</span>` : ''}</p><p class="note">${esc(g.why)}</p>
       ${g.outs.length ? linkGroups(g.outs, () => g.label, a => a.toLabel, 'to') : ''}</div>`).join('');
-    if (!sel) return head + prg + pwr + `<div class="cards">${list}</div>`;
+    if (!sel) return head + szT + prg + pwr + `<div class="cards">${list}</div>`;
     const m = by[sel.id], inc = {}, outg = {};
     sel.ins.forEach(s => { const k = s.item; (inc[k] = inc[k] || { item: k, rate: 0, names: [] }); inc[k].rate += s.rate; inc[k].names.push(s.fromLabel + ' (' + (DIRN[s.mode] || s.mode) + ')'); });
     sel.outs.forEach(s => { const k = s.item; (outg[k] = outg[k] || { item: k, rate: 0, names: [] }); outg[k].rate += s.rate; outg[k].names.push(s.toLabel + ' (' + (DIRN[s.mode] || s.mode) + ')'); });
@@ -586,13 +587,27 @@ ${nodeInfo()}</aside></div>`;
     if (sd && sd.phase && sd.phase.target) $('qElevFrom').value = Math.min(5, from);
     try {
       const r = C.endgame.remaining({ fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, horizonMin: +$('qElevMin').value || 180 });
-      const e = full ? Math.max(0, +$('qDepotX').value || 0) / 100 : 0;
-      const ml = full && $('qMile').checked ? C.endgame.milestones({ unlocked: state.unlockedSchematics, playerTier: pt, horizonMin: r.horizonMin }) : { targets: [] }, tg = {};
-      r.targets.forEach(t => { tg[t.item] = t.rate * (1 + e); }); ml.targets.forEach(t => { tg[t.item] = (tg[t.item] || 0) + t.rate; });
-      state.targets = Object.entries(tg).map(([item, rate]) => ({ item, rate })); state.depotWhere = $('qDepotWhere').value; state.depotExtra = e ? Object.fromEntries(r.targets.map(t => [t.item, t.rate * e])) : {};
+      const e = full ? 1 : 0;
+      if (full) { // aşama aşama boyutlandırma: eşya başına en büyük aşamanın hızı + Depot dolumu (5 stack)
+        const base = { fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, stageMin: +$('qElevMin').value || 120, buildMin: Math.max(1, +$('qBuildMin').value || 600), unlocked: state.unlockedSchematics, playerTier: pt, milestones: $('qMile').checked, depotStock: sd ? sd.depotStock || {} : {} };
+        const feas = t => F.compute(Object.assign({}, state, { targets: t, maxFactories: 0, depotExtra: {} }));
+        const fit = b2 => { // seçili tariflerle üretilemeyen hedefleri ayıkla (örn. kilidi açık alternatifsiz üretilemeyen eşya) ve bildir
+          let z = C.endgame.sizing(b2), c = feas(z.targets);
+          for (let k = 0; k < 3 && !c.ok; k++) { const bad = z.targets.filter(t => !feas([t]).ok).map(t => t.item); if (!bad.length) break; b2.exclude = [...new Set([...(b2.exclude || []), ...bad])]; z = C.endgame.sizing(b2); c = feas(z.targets); }
+          return { z, c };
+        };
+        let { z: sz, c: c1 } = fit(base);
+        let fin = base;
+        if (c1.ok) { fin = Object.assign({}, base, { build: C.endgame.buildCosts(c1.plan, Math.max(0, +$('qBuildX').value || 0)) }); ({ z: sz } = fit(fin)); }
+        r.dropped = fin.exclude;
+        state.targets = sz.targets.map(t => ({ item: t.item, rate: t.rate })); state.depotWhere = $('qDepotWhere').value; state.depotExtra = sz.depotExtra; state.sizing = sz.rows; state.sizingMin = sz.stageMin; state.sizingBuildMin = sz.buildMin;
+        r.sizingCount = sz.rows.length;
+      } else {
+        state.targets = r.targets.map(t => ({ item: t.item, rate: t.rate })); state.depotExtra = {}; state.sizing = null;
+      }
       if (full) { state.maxFactories = Math.max(0, Math.floor(+$('qMaxFac').value || 0)); tab = 'rehber'; } else if (tab === 'ana') tab = 'plan';
       recalc();
-      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} Uzay Asansörü parça türü${ml.targets.length ? ' + ' + ml.targets.length + ' Milestone malzemesi' : ''}${e ? `, Depot'a +%${Math.round(e * 100)}` : ''} (maliyetler manual).</div>`;
+      $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${full ? `aşama başına ${r.horizonMin} dk, ${r.sizingCount} eşya (Asansör + Milestone + inşaat + Depot 5 stack)${r.dropped && r.dropped.length ? '; üretilemediği için çıkarıldı: ' + r.dropped.map(i => esc(nm(i))).join(', ') : ''}` : `${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} Uzay Asansörü parça türü`} (maliyetler manual).</div>`;
     } catch (err) { $('warn').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
   };
   $('btnElev').onclick = () => elevPlan(false); $('btnEnd').onclick = () => elevPlan(true);
