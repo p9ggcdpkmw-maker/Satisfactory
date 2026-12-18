@@ -132,7 +132,7 @@
         m.alternatives = (X.alts[c.label] || []).map(a => ({ ...a, dPct: Math.round(a.dPct * 10) / 10 })); // toplam taşıma yükü farkı; arazi/yükseklik hesaba katılmadı
         m.headroom = own.map(r => ({ item: r, spare: Math.max(0, Math.round((c.caps[r] || 0) - rate[r])) })); // genişleme payı: %250 hızda yerel kapasite - plan ihtiyacı
         m.hauls = sh.map(r => ({ item: r, rate: rate[r] - (c.caps[r] || 0), km: W.dist(c, best[r]) / 1000 })).filter(h => h.km > 0.05);
-        m.name = (m.id.startsWith('mine:') ? 'Maden noktası ' : 'Fabrika ') + c.label + ' (' + (m.raw.length ? m.raw.map(fam).join(' + ') : 'montaj') + ')';
+        const fr = m.raw.filter(r => r !== 'Desc_Water_C').slice(0, 3).map(r => fam(r).replace(/ \(.*\)$/, '')); m.name = (fr.length ? fr.join(' + ') + (m.id.startsWith('mine:') ? ' madeni' : ' fabrikası') : 'Montaj fabrikası') + ' · ' + c.label;
         m.placement = { cell: c.label, biomes: c.biomes, x: c.x, y: c.y, why: `${m.rows.length} tarif${own.length ? '; bu bölgedeki hammadde: ' + own.map(r => fam(r) + ' (%250 hızda ' + Math.round(c.caps[r]) + '/dk)').join(', ') : ''}${m.hauls.length ? '; taşınan hammadde: ' + m.hauls.map(h => fam(h.item) + ' ' + Math.round(h.rate) + '/dk ≈ ' + Math.round(h.km * 10) / 10 + ' km').join(', ') : ''}.${region ? ' Seçili bölge içinde.' : ''}` };
       });
       modules.loadKmPerMin = Math.round(S.cost * 10) / 10; modules.loadKmPerMinNaive = X.naive;
