@@ -4,7 +4,7 @@ Canlı site: https://p9ggcdpkmw-maker.github.io/Satisfactory/ (GitHub Pages, `ma
 
 Üç çalışma alanı tek sitede:
 - **Yeni Planlayıcı (çekirdek)** (`planner/`): oyun sonu eşyası ve hız seç, tarif seçimini doğrusal programla yapar, nedenini yazar; makine sayısı (%100), güç, hammadde, modüller, harita (düğümler ve ızgara), taşıma önerisi, sıralı kurulum yol haritası. Her karar değiştirilebilir (tarif kilidi, yasak, "bende var", modül reddi/taşıma).
-- **Akıllı Oto-Pilot** (`autopilot/`) ve **Endüstriyel Kokpit** (`cockpit/`): eski motorlar, yedek olarak yan yanadır, silinmedi.
+- **Akıllı Oto-Pilot** (`autopilot/`) ve **Endüstriyel Kokpit** (`cockpit/`): eski motorlar; sitede görünmez, yalnız karşılaştırma testleri için tutulur.
 
 ## Doğruluk
 - Her sayı kaynak ve durumla gelir (`calculated`, `estimated`). **Hiçbiri "doğrulandı" değildir**: oyun içi ölçümle doğrulanmadı.

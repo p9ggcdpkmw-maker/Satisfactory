@@ -8,7 +8,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand">FICSIT INDUSTRIES <span style="color:var(--cyan)">/</span> SATISFACTORY 1.2.5.3<small>Birleşik Fabrika Planlayıcısı · Oto-Pilot + Endüstriyel Kokpit</small></div>
+  <div class="brand">FICSIT INDUSTRIES <span style="color:var(--cyan)">/</span> SATISFACTORY 1.2.5.3<small>Fabrika Planlayıcısı</small></div>
   <div class="actions">
     <button onclick="backupAll()">⬇ Tüm Planı Yedekle</button>
     <label class="filebtn">⬆ Yedek Yükle<input id="restoreFile" type="file" accept="application/json"></label>
@@ -16,11 +16,11 @@
 </header>
 <div class="bar">
   <div class="tabs">
-    <button id="tab-auto" class="active" onclick="showApp('auto')">⚙ Akıllı Oto-Pilot</button>
-    <button id="tab-cockpit" onclick="showApp('cockpit')">▦ Endüstriyel Kokpit</button>
-    <button id="tab-planner" onclick="showApp('planner')">★ Yeni Planlayıcı (çekirdek)</button>
+    <button id="tab-auto" hidden onclick="showApp('auto')">⚙ Akıllı Oto-Pilot</button>
+    <button id="tab-cockpit" hidden onclick="showApp('cockpit')">▦ Endüstriyel Kokpit</button>
+    <button id="tab-planner" class="active" onclick="showApp('planner')">★ Planlayıcı</button>
   </div>
-  <div class="hint">Üç çalışma alanı tek sitede. Her alan kendi planını otomatik kaydeder. Yeni Planlayıcı, eski ikisinin yerine geçmez: yan yana çalışır.</div>
+  <div class="hint">Plan otomatik kaydedilir.</div>
 </div>
 <main class="framewrap">
   <iframe id="app" title="Satisfactory planner" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"></iframe>
