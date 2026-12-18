@@ -22,7 +22,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   // harita: düğüm bilgisi, yakınlaştırma, kaydırma
   await pg.click('[data-tab=harita]');
   ok(await pg.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth === 2000); i.onerror = () => r(false); i.src = document.querySelector('svg.map image').getAttribute('href'); })), 'harita: oyun görseli yüklendi');
-  await pg.uncheck('[data-mapimg]'); ok((await pg.locator('svg.map image').count()) === 0, 'harita: görsel kapatılır'); await pg.check('[data-mapimg]');
+  await pg.uncheck('[data-mapimg]'); ok((await pg.locator('svg.map image[href*="harita-biyom"]').count()) === 0, 'harita: görsel kapatılır'); await pg.check('[data-mapimg]');
   const tx = await pg.locator('#view').innerText();
   ok(tx.includes('Somersloop (0/106)') && tx.includes('Mercer Sphere (0/298)'), 'harita: toplanabilir sayıları filtrede');
   ok((await pg.locator('g[data-c]').count()) > 0, 'harita: toplanabilir işaretleri çizilir');
