@@ -397,9 +397,12 @@ ${nodeInfo()}</aside></div>`;
   function vLinks() {
     if (!cur.modules.links.length) return '<p class="muted">Modüller arası taşıma yok (tek modül).</p>';
     const name = id => (cur.modules.modules.find(m => m.id === id) || {}).name;
-    return `<table><thead><tr><th>Bağlantı</th><th>Eşya</th><th class="n">/dk</th><th class="n">Mesafe</th><th>Öneri ve neden</th><th>Seçenekler</th></tr></thead><tbody>${cur.modules.links.map(l => `<tr><td>${esc(name(l.from))} → ${esc(name(l.to))}</td><td>${esc(l.name)}</td><td class="n">${f1(l.rate)}</td><td class="n">${Math.round(l.distanceM)} m</td>
-      <td><b>${esc(l.transport.pick)}</b> <span class="tag ${l.transport.status === 'estimated' ? 'est' : 'ok'}">${l.transport.status === 'estimated' ? 'tahmin' : 'hesap'}</span><div class="muted">${esc(l.transport.why)}</div></td>
-      <td>${l.transport.options.map(o => `${esc(o.mode)}: ${o.feasible ? esc(o.detail) : 'yetmez'}${o.mode === 'bant' || o.mode === 'boru' ? (o.cost && o.cost.lines ? ` · ${o.cost.lines} hat, ${o.cost.pieces} parça: ${Object.entries(o.cost.items).map(([i, n]) => nm(i) + ' ' + n).join(', ')}` : '') : ` ×${o.count}`}`).join('<br>')}</td></tr>`).join('')}</tbody></table>
+    const L = cur.modules.links, cnt = {};
+    L.forEach(l => { cnt[l.transport.pick] = (cnt[l.transport.pick] || 0) + 1; });
+    const sum = `<div class="card"><b>${L.length} bağlantı:</b> ${Object.entries(cnt).map(([k, n]) => n + ' ' + esc(k)).join(', ')}</div>`;
+    const opt = o => `${esc(o.mode)}: ${o.feasible ? esc(o.detail) : 'yetmez'}${o.mode === 'bant' || o.mode === 'boru' ? (o.cost && o.cost.lines ? ` · ${o.cost.lines} hat, ${o.cost.pieces} parça: ${Object.entries(o.cost.items).map(([i, n]) => nm(i) + ' ' + n).join(', ')}` : '') : ` ×${o.count}`}`;
+    return `${sum}<table><thead><tr><th>Bağlantı</th><th>Eşya</th><th class="n">/dk</th><th class="n">Mesafe</th><th>Öneri</th></tr></thead><tbody>${L.map(l => `<tr><td>${esc(name(l.from))} → ${esc(name(l.to))}</td><td>${esc(l.name)}</td><td class="n">${f1(l.rate)}</td><td class="n">${Math.round(l.distanceM)} m</td>
+      <td><b>${esc(l.transport.pick)}</b> <span class="tag ${l.transport.status === 'estimated' ? 'est' : 'ok'}">${l.transport.status === 'estimated' ? 'tahmin' : 'hesap'}</span><details><summary class="muted">neden / seçenekler</summary><div class="muted">${esc(l.transport.why)}</div>${l.transport.options.map(opt).join('<br>')}</details></td></tr>`).join('')}</tbody></table>
       <p class="note">Araç sonuçları tahmindir (yükleme süresi, yol/ray uzunluğu bilinmez; değerler wiki.gg). Bant ve boru hızları oyun verisinden.</p>`;
   }
   function vRoad() {
