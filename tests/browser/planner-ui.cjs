@@ -127,7 +127,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   ok((await pg.locator('#tabs button').count()) === 15, 'kabuk: 15 gezinme öğesi');
   await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button');
   for (const t of ['ana', 'harita', 'akis', 'yerlesim', 'ansiklopedi', 'alt', 'harddrive', 'kayit', 'kaynak']) { await pg.click(`[data-tab=${t}]`); ok((await pg.locator('#view').innerText()).length > 30, 'plansız sekme ' + t); }
-  await pg.click('[data-tab=kayit]'); ok((await pg.locator('#view').innerText()).toLowerCase().includes('save'), 'kayıt: save kutusu görünür');
+  await pg.click('[data-tab=kayit]'); ok(await pg.locator('#saveDrop').isVisible(), 'kayıt: save kutusu görünür');
   await pg.click('[data-tab=harita]'); await pg.locator('g[data-c]').first().dispatchEvent('click'); await pg.check('[data-got]');
   ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı sayacı 1 artar');
   await pg.reload(); await pg.waitForSelector('#tabs button'); await pg.click('[data-tab=harita]'); ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı kalıcı');
