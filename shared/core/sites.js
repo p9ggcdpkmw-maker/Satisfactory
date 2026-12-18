@@ -31,7 +31,7 @@
     const cells = {}, best = {};
     rawSet.forEach(r => {
       let cs = W.sites(r, { clock: 2.5 }); if (region) { const inR = cs.filter(c => W.dist(c, region) <= region.km * 1000); if (inR.length) cs = inR; }
-      cs.slice(0, 8).forEach(c => { const o = cells[c.label] || (cells[c.label] = { ...c, caps: {} }); o.caps[r] = c.capacityPerMin; }); best[r] = cs[0];
+      cs.slice(0, 8).forEach(c => { const o = cells[c.label] || (cells[c.label] = { ...c, caps: {} }); o.caps[r] = c.capacityPerMin; }); best[r] = cells[cs[0].label]; // caps taşıyan hücre nesnesi
     });
     const rawW = {}; edges.forEach(e => { if (e.a.k === 'raw') rawW[e.a.id] = (rawW[e.a.id] || 0) + e.w * e.f; });
     const score = c => [...rawSet].reduce((a, r) => a + (rawW[r] || 0) * Math.min(1, (c.caps[r] || 0) / Math.max(1e-9, rate[r])), 0);

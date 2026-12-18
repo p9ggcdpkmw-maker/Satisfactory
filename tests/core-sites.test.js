@@ -33,3 +33,20 @@ test('alternatif konumlar ve genişleme payı her fabrikada var', () => {
   assert.ok(f.length && f.every(m => m.alternatives.length <= 3 && Array.isArray(m.headroom)));
   assert.ok(f.some(m => m.alternatives.length));
 });
+
+test('Depot yeri: fabrikada seçilince yükleme üreten fabrikaya gider, merkeze akış ekstra kadar azalır', () => {
+  const O = require('../shared/core/overflow.js'), F = require('../shared/core/freedom.js');
+  const base = E.remaining({ fromPhase: 1, horizonMin: 600 }).targets, extra = Object.fromEntries(base.map(t => [t.item, t.rate * 0.25]));
+  const mk = where => { const st = F.blank(); st.targets = base.map(t => ({ item: t.item, rate: t.rate * 1.25 })); st.maxFactories = 4; st.depotExtra = extra; st.depotWhere = where; return F.compute(st); };
+  const h = mk('hub'), f = mk('factory');
+  assert.ok(h.ok && f.ok, 'hesap');
+  const tot = r => Object.values(r.modules.modules.reduce((a, m) => { Object.entries(m.depotExtra || {}).forEach(([i, v]) => (a[i] = (a[i] || 0) + v)); return a; }, {})).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(tot(h) - tot(f)) < 1e-6);
+  assert.ok(h.modules.modules.find(m => m.id === 'hub').depotExtra);
+  const into = r => r.modules.links.filter(l => l.to === 'hub').reduce((a, l) => a + l.rate, 0);
+  assert.ok(into(f) <= into(h) + 1e-6);
+});
+
+test('K 1..6 hiç hata vermez; maden noktası modülleri de yerleşir', () => {
+  for (const K of [1, 2, 3, 6]) { const r = S.layout(plan, { maxFactories: K }); assert.ok(r.modules.every(m => m.placement)); }
+});

@@ -335,17 +335,29 @@
       <div class="acts"><select id="gA" style="width:auto" aria-label="Birinci hammadde">${opt()}</select> + <select id="gB" style="width:auto" aria-label="İkinci hammadde">${opt(raws[1])}</select> <button type="button" data-gadd>Aynı bölgede olsun</button>
       ${(state.groups || []).map((g, i) => `<span class="tag">${esc(g.map(FAMN).join(' + '))} <button type="button" data-grm="${i}" aria-label="Grubu kaldır">✕</button></span>`).join(' ')}</div></div>`;
   }
-  function depotBlock() { // oyun sonu planı: Depot'a ayrılan ekstra üretim
-    const ex = state.depotExtra || {}; if (!Object.keys(ex).length) return '';
-    const dp = saveData ? saveData.sum.depot : { uploadPerMin: 240, stacks: 5 }, dm = C.depotmode.plan(ex, dp, saveData ? saveData.ex.depotStock : {});
-    return `<div class="card"><b>Merkez: Depot'a ayrılan üretim</b> <span class="tag est">hesaplanan</span> <span class="muted">${saveData ? 'Depot kademesi save\'den' : 'varsayım: tam yükseltilmiş Depot (240/dk, 5 stack)'} · toplam ${dm.uploaders} yükleyici</span>
+  function depotBlock() { // Depot'a ayrılan ekstra üretim: yükleyiciler seçilen yerde (merkez ya da üreten fabrika)
+    const mods = cur.modules.modules.filter(m => m.depotExtra); if (!mods.length) return '';
+    const dp = saveData ? saveData.sum.depot : { uploadPerMin: 240, stacks: 5 }, st = saveData ? saveData.ex.depotStock : {};
+    const where = `<label>Depot yükleyicileri <select id="depotWhere"><option value="hub"${state.depotWhere !== 'factory' ? ' selected' : ''}>merkezde</option><option value="factory"${state.depotWhere === 'factory' ? ' selected' : ''}>üretildiği fabrikada</option></select></label>`;
+    return `<div class="card"><b>Depot'a ayrılan üretim</b> <span class="tag est">hesaplanan</span> ${where} <span class="muted">${saveData ? 'Depot kademesi save\'den' : 'varsayım: tam yükseltilmiş Depot (240/dk, 5 stack)'}</span></div>` + mods.map(m => {
+      const dm = C.depotmode.plan(m.depotExtra, dp, st);
+      return `<div class="card"><b>${esc(m.id === 'hub' ? 'Merkez' : m.name)}: Depot'a bırakılan</b> <span class="muted">toplam ${dm.uploaders} yükleyici</span>
       <table><thead><tr><th>Eşya</th><th class="n">/dk</th><th class="n">Yükleyici</th><th class="n">Depot kapasitesi</th><th class="n">Dolma (saat)</th></tr></thead><tbody>${dm.rows.map(r => `<tr><td>${esc(nm(r.item))}</td><td class="n">${f1(r.rate)}</td><td class="n">${r.uploaders}</td><td class="n">${r.capacity}</td><td class="n">${r.fullInMin == null ? '-' : f1(r.fullInMin / 60)}</td></tr>`).join('')}</tbody></table></div>`;
+    }).join('');
+  }
+  function setupSummary() { // tek bakışta: nerede, kaç makine, güç, nereye ne taşınıyor ve neyle, Depot, fazla
+    const ms = cur.modules.modules, lk = cur.modules.links;
+    return `<table><thead><tr><th>Yer</th><th>Hücre</th><th class="n">Makine</th><th class="n">MW</th><th>Gönderir</th><th>Depot</th><th>Fazla → Sink</th></tr></thead><tbody>${ms.map(m => {
+      const out = lk.filter(l => l.from === m.id).map(l => `${esc(nm(l.item))} ${f1(l.rate)}/dk → ${esc((cur.modules.modules.find(x => x.id === l.to) || {}).name || l.to)} (${l.distanceM != null ? f1(l.distanceM / 1000) + ' km' : '?'}, ${esc(l.transport.pick)})`).join('<br>');
+      const dpt = m.depotExtra ? Object.entries(m.depotExtra).map(([i, r]) => esc(nm(i)) + ' ' + f1(r) + '/dk').join('<br>') : '-';
+      return `<tr><td>${esc(m.name)}</td><td>${esc(m.placement ? m.placement.cell : '-')}</td><td class="n">${m.machines}</td><td class="n">${f1(m.powerMW)}</td><td>${out || '-'}</td><td>${dpt}</td><td>${m.surplus && m.surplus.sinks ? m.surplus.sinks + ' Sink' : '-'}</td></tr>`;
+    }).join('')}</tbody></table>`;
   }
   function vMods() {
     const rej = state.rejected, ld = cur.modules.load, gain = ld && ld.kmPerMinNaive > 0 ? (1 - ld.kmPerMin / ld.kmPerMinNaive) * 100 : 0;
     try { C.overflow.assign(cur.plan, cur.modules.modules, saveData ? saveData.sum.depot : { uploadPerMin: 240, stacks: 5 }, saveData ? saveData.ex.depotStock : {}); } catch (e) { /* fazla üretim satırı yoksa kart yine görünür */ }
     const bad = cur.modules.links.filter(l => !l.transport.options.some(o => o.feasible)), nf = cur.modules.modules.filter(m => m.id !== 'hub' && !m.id.startsWith('mine:')).length;
-    return `<p><b>${nf}</b> fabrika + merkez (montaj${Object.keys(state.depotExtra || {}).length ? ' + Depot' : ''}) · ${cur.modules.links.length} bağlantı ${bad.length ? `<span class="tag err">${bad.length} bağlantıda uygun taşıma yok (darboğaz)</span>` : '<span class="tag ok">her bağlantıda yeterli taşıma seçeneği var</span>'}</p>${modTools()}${depotBlock()}${ld && ld.kmPerMinNaive > 0 ? `<p class="info adv">Toplam taşıma yükü (akış /dk × yatay mesafe km): ${f1(ld.kmPerMin)}; her modülü en yüksek kapasiteli bölgeye koymakla ${f1(ld.kmPerMinNaive)} ${gain >= 0 ? `(öneri %${f1(gain)} düşürüyor)` : `(öneri %${f1(-gain)} artırıyor: dengeli ve kaynağa yakın fabrikalar için taşıma pahasına)`}. Yalnız yatay mesafe; arazi ve gerçek taşıma bedeli hesaba katılmadı. <span class="tag est">calculated</span></p>` : ''}<div class="cards">${cur.modules.modules.map(m => {
+    return `<p><b>${nf}</b> fabrika + merkez (montaj${Object.keys(state.depotExtra || {}).length ? ' + Depot' : ''}) · ${cur.modules.links.length} bağlantı ${bad.length ? `<span class="tag err">${bad.length} bağlantıda uygun taşıma yok (darboğaz)</span>` : '<span class="tag ok">her bağlantıda yeterli taşıma seçeneği var</span>'}</p>${modTools()}<h3>Kurulum özeti</h3>${setupSummary()}${depotBlock()}${ld && ld.kmPerMinNaive > 0 ? `<p class="info adv">Toplam taşıma yükü (akış /dk × yatay mesafe km): ${f1(ld.kmPerMin)}; her modülü en yüksek kapasiteli bölgeye koymakla ${f1(ld.kmPerMinNaive)} ${gain >= 0 ? `(öneri %${f1(gain)} düşürüyor)` : `(öneri %${f1(-gain)} artırıyor: dengeli ve kaynağa yakın fabrikalar için taşıma pahasına)`}. Yalnız yatay mesafe; arazi ve gerçek taşıma bedeli hesaba katılmadı. <span class="tag est">calculated</span></p>` : ''}<div class="cards">${cur.modules.modules.map(m => {
       const pl = m.placement, off = rej.includes(m.id);
       return `<div class="card" style="${off ? 'opacity:.55' : ''}"><h3>${esc(m.id === 'hub' && Object.keys(state.depotExtra || {}).length ? 'Merkez (montaj + Depot)' : m.name)} ${off ? '<span class="tag">reddedildi / bende var</span>' : ''}</h3>
       <div>${m.machines} yapı · ${f1(m.powerMW)} MW</div>
@@ -537,7 +549,7 @@ ${nodeInfo()}</aside></div>`;
     try {
       const r = C.endgame.remaining({ fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, horizonMin: +$('qElevMin').value || 180 });
       const e = full ? Math.max(0, +$('qDepotX').value || 0) / 100 : 0;
-      state.targets = r.targets.map(t => ({ item: t.item, rate: t.rate * (1 + e) })); state.depotExtra = e ? Object.fromEntries(r.targets.map(t => [t.item, t.rate * e])) : {};
+      state.targets = r.targets.map(t => ({ item: t.item, rate: t.rate * (1 + e) })); state.depotWhere = $('qDepotWhere').value; state.depotExtra = e ? Object.fromEntries(r.targets.map(t => [t.item, t.rate * e])) : {};
       if (full) { state.maxFactories = Math.max(0, Math.floor(+$('qMaxFac').value || 0)); tab = 'moduller'; } else if (tab === 'ana') tab = 'plan';
       recalc();
       $('warn').innerHTML = `<div class="note">Hedefler: faz ${r.fromPhase}-${r.toPhase}, ${r.horizonMin} dk içinde, ${Object.keys(r.remaining).length} parça türü${e ? `, Depot'a +%${Math.round(e * 100)}` : ''} (maliyetler manual).</div>`;
@@ -551,6 +563,7 @@ ${nodeInfo()}</aside></div>`;
   $('targets').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { state.targets.splice(+b.dataset.rm, 1); recalc(); } };
   $('view').addEventListener('change', e => {
     const t = e.target;
+    if (t.id === 'depotWhere') { state.depotWhere = t.value; recalc(); }
     if (t.id === 'siteCap') { state.siteCap = Math.min(10, Math.max(1, num(t.value) || 3)); recalc(); }
     if (t.id === 'beltPct') { state.beltPct = Math.min(100, Math.max(50, Math.round(num(t.value)) || 100)); recalc(); }
     if (t.id === 'maxFac') { state.maxFactories = Math.max(0, Math.floor(num(t.value))); recalc(); }

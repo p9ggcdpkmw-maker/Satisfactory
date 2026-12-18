@@ -345,3 +345,8 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 ## Şartname karşılaştırması (18 Aralık)
 - Eklendi: fabrika başına 3 alternatif konum (toplam taşıma yükü farkı % + su uzaklığı), genişleme payı (%250 yerel kapasite - ihtiyaç).
 - Yok / yapılamıyor: arazi-yükseklik-inşaat alanı (veri yok), pompa/yükseklik sınırı, ara depo/tampon boyutu, tren istasyon süreleri gerçek ölçüm, per-ürün stok hedefi ve geri doldurma süresi, save'den mevcut fabrika/makine/tarif okuma (yalnız şematik, envanter, Depot, faz okunuyor; tarayıcıda denenmedi).
+
+## Depot yeri + kurulum özeti (18 Aralık)
+- `state.depotWhere` ('hub' | 'factory'): `overflow.depotWhere` Depot'a ayrılan ekstra üretimi merkezde ya da üreten fabrikada yükler (`m.depotExtra`); 'factory'de merkeze giden bağlantı o kadar azalır ve taşıma önerisi yeniden hesaplanır. Merkez yoksa en çok üreten modül.
+- Modüller sekmesinde "Kurulum özeti" tablosu: yer, hücre, makine, MW, ne nereye (km, taşıma), Depot, Sink.
+- Düzeltildi: `sites.js` best hücresi `caps` taşımıyordu; save ile bir hammaddenin seçili olmayan hücreden taşınması hesabı çökertiyordu (UI testi bunu eski/stale görünümle gizlemişti, test artık `#depotWhere` bekliyor).
