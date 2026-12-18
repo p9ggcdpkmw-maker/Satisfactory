@@ -14,7 +14,7 @@
   const MAPS = 800; const COLLS = [['sloop', 'Somersloop', '#ff7043'], ['mercer', 'Mercer Sphere', '#cfd8dc'], ['slug_blue', 'Power Slug (mavi)', '#4aa3ff'], ['slug_yellow', 'Power Slug (sarı)', '#ffd60a'], ['slug_purple', 'Power Slug (mor)', '#b266ff'], ['harddrive', 'Hard Drive', '#7cffb2']];
   const collOn = new Set(COLLS.map(c => c[0])); let selColl = -1;
   let flowLabels = true, flowHist = [], flowFut = [], flowPos = (() => { try { return JSON.parse(localStorage.getItem('sf-flowpos')) || {}; } catch (e) { return {}; } })(), nodeDrag = null, flowMoved = false, flowSel = null, flowT = { x: 0, y: 0, k: 1, auto: true }, recOpen = {}, recCache = {}, mapQ = '', encQ = '', lastAnalysis = null, saveInfo = null, measuring = false, mpts = [], picking = false;
-  let mapImg = true, mapKind = 'biyom', mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
+  let mapImg = true, mapKind = 'uydu', mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
   let simple = localStorage.getItem('sf-simple') !== '0';
   let state = F.blank(), cur = null, tab = 'ana', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
 

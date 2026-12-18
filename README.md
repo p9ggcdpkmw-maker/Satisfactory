@@ -26,3 +26,4 @@ npm run data:build  # veriyi yeniden üret (önce tools/gamedata/fetch-sources.s
 - Veri türevi: [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics) (MIT, © Leonardo Ascione).
 - Yığın boyutları, araç değerleri, biyom ızgarası: [satisfactory.wiki.gg](https://satisfactory.wiki.gg) (CC BY-SA 4.0).
 - Harita ve lejant ikonları (`assets/ikon/`): [satisfactory.wiki.gg](https://satisfactory.wiki.gg) dosya sayfalarından (CC BY-SA 4.0); oyun sanatı Coffee Stain Studios'a aittir, resmî oyun görselleridir, ticari kullanım değildir.
+- Uydu harita katmanı (`assets/harita-uydu.jpg`): oyundan alınmış görsel (kullanıcı sağladı), biyom haritasına hizalandı; oyun sanatı Coffee Stain Studios'a aittir. Sade katman: satisfactory.wiki.gg `Map.jpg` (CC BY-SA 4.0).
