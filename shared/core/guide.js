@@ -17,16 +17,32 @@
   }));
   const unlockOf = id => UNL[id] || { tier: null, kind: 'bilinmiyor' }, bRec = b => 'Recipe_' + b.replace(/^Build_/, '');
   const nameOf = i => (D.items[i] ? D.items[i].n : i);
+
+  // Enerji takvimi: Tier Tier eklenen yük (kümülatif MW) ve o Tier'da açık santrallerden öneri. Öneri kuralı manual: 2500 MW üstü ve Nükleer açıksa nükleer, yoksa Fuel, yoksa Kömür, yoksa Biomass.
+  const GENS = ['Build_GeneratorBiomass_Automated_C', 'Build_GeneratorCoal_C', 'Build_GeneratorFuel_C', 'Build_GeneratorNuclear_C'];
+  function powerTimeline(res, info, nm) {
+    const byTier = {}; res.modules.forEach(m => info[m.id].stages.forEach(st => { byTier[st.tier] = (byTier[st.tier] || 0) + (st.mw || 0); }));
+    const fuelHome = {}; res.modules.forEach(m => (m.extractors || []).forEach(e => { fuelHome[e.item] = fuelHome[e.item] || m.id; }));
+    let cum = 0; const rows = [];
+    Object.keys(byTier).map(Number).sort((a, b) => a - b).forEach(tier => {
+      cum += byTier[tier];
+      const avail = GENS.filter(id => D.machines[id] && D.machines[id].gen && unlockOf(bRec(id)).tier != null && unlockOf(bRec(id)).tier <= tier);
+      const pick = cum > 2500 && avail.includes('Build_GeneratorNuclear_C') ? 'Build_GeneratorNuclear_C' : ['Build_GeneratorFuel_C', 'Build_GeneratorCoal_C', 'Build_GeneratorBiomass_Automated_C'].find(id => avail.includes(id));
+      const opt = id => { const m = D.machines[id], f = D.genFuel.find(x => x.gen === id), n = Math.ceil(cum / m.gen.mw - 1e-9); return { id, name: m.n, count: n, mwEach: m.gen.mw, fuel: f ? nm(f.fuel) : '', fuelPerMin: f ? n * f.perMin : 0, water: f && f.water ? n * f.water : 0, home: f ? fuelHome[f.fuel] || null : null }; };
+      rows.push({ tier, addMW: byTier[tier], cumMW: cum, pick: pick ? opt(pick) : null, options: avail.map(opt) });
+    });
+    return rows;
+  }
   function build(res, nm) {
     nm = nm || nameOf;
     const mods = res.modules, letters = {};
     // gereken en yüksek Tier ve aşamalar: satırlar tarif ve makinenin açıldığı Tier'a göre
     const info = {}; mods.forEach(m => {
-      const stages = {}, special = new Set(); let need = 0;
-      const add = (label, ids) => { const u = ids.map(unlockOf), num = u.filter(x => x.tier != null).map(x => x.tier), t = num.length ? Math.max(...num) : 0; u.filter(x => x.tier == null).forEach(x => special.add(x.kind)); (stages[t] = stages[t] || []).push(label); need = Math.max(need, t); };
-      m.rows.forEach(r => add(r.name + ' (' + r.machineName + ')', [r.id, bRec(r.machine)]));
-      (m.extractors || []).forEach(e => add(e.name + ' (' + e.extractorName + ')', [bRec(e.extractor)]));
-      info[m.id] = { start: Object.keys(stages).map(Number).sort((a, b) => a - b)[0] || 0, need, special: [...special], stages: Object.keys(stages).map(Number).sort((a, b) => a - b).map(t => ({ tier: t, items: stages[t] })) };
+      const stages = {}, special = new Set(), stMW = {}; let need = 0;
+      const add = (label, ids, mw) => { const u = ids.map(unlockOf), num = u.filter(x => x.tier != null).map(x => x.tier), t = num.length ? Math.max(...num) : 0; u.filter(x => x.tier == null).forEach(x => special.add(x.kind)); (stages[t] = stages[t] || []).push(label); stMW[t] = (stMW[t] || 0) + (mw || 0); need = Math.max(need, t); };
+      m.rows.forEach(r => add(r.name + ' (' + r.machineName + ')', [r.id, bRec(r.machine)], r.powerMW));
+      (m.extractors || []).forEach(e => add(e.name + ' (' + e.extractorName + ')', [bRec(e.extractor)], e.powerMW));
+      info[m.id] = { start: Object.keys(stages).map(Number).sort((a, b) => a - b)[0] || 0, need, special: [...special], stages: Object.keys(stages).map(Number).sort((a, b) => a - b).map(t => ({ tier: t, items: stages[t], mw: stMW[t] })) };
     });
     // kurulum sırası (harf): en erken başlanabilen (ilk aşamanın Tier'ı küçük) önce; eşitse tamamlanması daha erken olan, sonra küçük olan; merkez (M) her zaman sonda
     const fac = mods.filter(m => m.id !== 'hub').sort((a, b) => info[a.id].start - info[b.id].start || info[a.id].need - info[b.id].need || a.machines - b.machines); // ilk başlanabilen önce
@@ -47,7 +63,9 @@
     });
     out.forEach(o => { o.outs.forEach(s => { s.toLabel = label(mods.find(m => m.id === s.to) || { id: s.to }); }); o.ins.forEach(s => { s.fromLabel = label(mods.find(m => m.id === s.from) || { id: s.from }); }); });
     out.sort((a, b) => (a.id === 'hub') - (b.id === 'hub') || a.letter.localeCompare(b.letter));
-    return { letters, modules: out };
+    const pt = powerTimeline(res, info, nm), lab = id => (letters[id] ? label(mods.find(m => m.id === id)) : null);
+    pt.forEach(r => { if (r.pick && r.pick.home) r.pick.homeLabel = lab(r.pick.home); });
+    return { letters, modules: out, power: pt };
   }
   const api = { build, direction };
   g.SFCore = g.SFCore || {}; g.SFCore.guide = api;

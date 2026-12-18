@@ -19,3 +19,11 @@ test('sıra: erken başlanabilen önce, harfler başlangıç Tier\'ına göre ar
   assert.equal(g.modules[g.modules.length - 1].letter, 'M');
   assert.ok(f.every(m => m.stages.length && m.start <= m.need));
 });
+
+test('enerji takvimi: toplam MW artar, son satır planın MW toplamına eşit, her satırda santral önerisi var', () => {
+  const st = F.blank(); st.targets = E.remaining({ fromPhase: 1, horizonMin: 600 }).targets; st.maxFactories = 6;
+  const r = F.compute(st), g = G.build(r.modules), tot = r.modules.modules.reduce((a, m) => a + m.powerMW, 0);
+  for (let i = 1; i < g.power.length; i++) assert.ok(g.power[i].cumMW >= g.power[i - 1].cumMW);
+  assert.ok(Math.abs(g.power[g.power.length - 1].cumMW - tot) < 1e-6);
+  assert.ok(g.power.every(p => p.pick && p.pick.count >= 1));
+});

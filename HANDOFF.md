@@ -359,3 +359,7 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 ## Kurulum sırası = oyun ilerlemesi (18 Aralık)
 - `guide.build`: her tarif ve bina için açılış Tier'ı (Milestone tier; Tutorial/Custom = 0; MAM ve Hard Drive alternatifi Tier'sız, not düşülür). Modül `start` (ilk aşama) ve `need` (son aşama) Tier'ı; harfler `start`'a göre artar (A = en erken kurulabilen), merkez M sonda.
 - Rehber detayında "Kurulum aşamaları": hangi Tier'da hangi tarif/makine eklenir. Kapsam: Tier'a bakar; faz/Space Elevator ve oyuncunun gerçek açılmış şematikleri (save) sıralamaya girmiyor.
+
+## Enerji takvimi (18 Aralık)
+- `guide.build().power`: Tier Tier eklenen MW (aşama MW'si = tarif+çıkarıcı powerMW), kümülatif MW, o Tier'da açık santrallerden öneri (kural manual: >2500 MW ve Nükleer açıksa Nükleer, yoksa Fuel, Kömür, Biomass), adet, yakıt/dk, yakıtın çıkarıldığı fabrika.
+- Bilinen sınır: santral yakıtı planın hammaddesine EKLENMİYOR (ayrıca çıkarılmalı); Fuel/Nükleer yakıtı planda üretilmiyorsa "ayrı kurulmalı" yazar; nükleer atık yok; santral yeri yalnız yakıt hammaddesinin çıkarıldığı fabrika.
