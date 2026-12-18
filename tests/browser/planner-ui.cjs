@@ -18,10 +18,10 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   for (const t of ['hammadde', 'moduller', 'harita', 'tasima', 'yol', 'kaynak']) { await pg.click(`[data-tab=${t}]`); ok((await pg.locator('#view').innerText()).length > 40, 'sekme ' + t); }
   // modül taşıma: kart düğmesi -> harita hücresi
   await pg.click('[data-tab=moduller]'); const mv = pg.locator('[data-move]').first(); const modId = await mv.getAttribute('data-move'); await mv.click();
-  await pg.locator('[data-cell=X7Y7]').click({ force: true }); await pg.click('[data-tab=moduller]'); ok((await pg.locator('#view').innerText()).includes('X7Y7'), 'modül taşındı X7Y7');
+  await pg.locator('[data-cell=X5Y3]').click({ force: true }); await pg.click('[data-tab=moduller]'); ok((await pg.locator('#view').innerText()).includes('X5Y3'), 'modül taşındı X5Y3');
   // harita: düğüm bilgisi, yakınlaştırma, kaydırma
   await pg.click('[data-tab=harita]');
-  ok(await pg.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth === 2000); i.onerror = () => r(false); i.src = document.querySelector('svg.map image').getAttribute('href'); })), 'harita: oyun görseli yüklendi');
+  ok(await pg.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth >= 2000); i.onerror = () => r(false); i.src = document.querySelector('svg.map image').getAttribute('href'); })), 'harita: oyun görseli yüklendi');
   await pg.uncheck('[data-mapimg]'); ok((await pg.locator('svg.map image[href*="harita-biyom"]').count()) === 0, 'harita: görsel kapatılır'); await pg.check('[data-mapimg]');
   const tx = await pg.locator('#view').innerText();
   ok(tx.includes('Somersloop (0/106)') && tx.includes('Mercer Sphere (0/298)'), 'harita: toplanabilir sayıları filtrede');
@@ -155,7 +155,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.click('#btnEnd'); await pg.waitForSelector('#warn [data-scen]', { timeout: 120000 }); ok((await pg.locator('#warn [data-scen]').count()) === 6, 'oyun sonu: 6 senaryo ayrı ayrı gösterilir'); await pg.locator('#warn [data-scen]').nth(1).click(); await pg.waitForSelector('#view .cards');
   { const gt = await pg.locator('#view').innerText(); ok(gt.includes('harita üzerinde') && /Fabrika A/.test(gt), 'rehber: harf ve harita yönü'); await pg.locator('[data-guide]').first().click(); await pg.waitForSelector('#flowbox svg'); ok((await pg.locator('#view').innerText()).includes('Kurulacak makineler'), 'rehber: fabrika şeması ve makine listesi'); await pg.click('[data-tab=moduller]'); }
   await pg.waitForSelector('#depotWhere'); { const tx = await pg.locator('#view').innerText(); ok(tx.includes("Depot'a ayrılan üretim") && tx.includes('Merkez (montaj + Depot)') && /\d+ fabrika \+ merkez/.test(tx), 'oyun sonu planı: Depot ve merkez'); }
-  { const n = (await pg.locator('#view .cards > .card').allInnerTexts()).filter(t => /^(Fabrika|Merkez)/.test(t.trim())).length; ok(n <= 7, 'oyun sonu planı: en fazla 6 fabrika + merkez (' + n + ')'); }
+  { const n = (await pg.locator('#view .cards > .card').allInnerTexts()).filter(t => /^(Fabrika|Merkez)/.test(t.trim())).length; ok(n >= 2 && n <= 13, 'oyun sonu planı: otomatik fabrika sayısı makul (' + n + ')'); }
   await pg.selectOption('#gA', 'Desc_OreIron_C'); await pg.selectOption('#gB', 'Desc_OreCopper_C'); await pg.click('[data-gadd]'); ok((await pg.locator('[data-grm]').count()) === 1, 'fabrika grubu eklendi');
   const bad = errs.filter(e => !/cdn\.tailwindcss|fonts\.g|ERR_|Failed to load resource/.test(e)); ok(!bad.length, 'JS hatası yok ' + bad.join(' | '));
   await b.close(); srv.close();

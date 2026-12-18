@@ -11,6 +11,9 @@ Son güncelleme: 18 Aralık 2026 (en üstteki "YENİ SOHBET: BURADAN BAŞLA" bö
 ## Harita ikonları
 `assets/ikon/*.png` (19 adet) satisfactory.wiki.gg'den (CC BY-SA 4.0, oyun sanatı Coffee Stain Studios) indirildi; `shared/data/map-icons.js` `REAL` tablosuna bağlı (yol `../assets/ikon/`). Kullanıcı onayıyla main'e gönderildi. FModel kullanıcıda çalışmadı (MainWindow NullReferenceException); yalnız 14 çözülemeyen Hard Drive konumu için gerekir.
 
+## Harita hizası düzeltildi
+Konum verisi doğru (save ile doğrulandı), görsel kaymıştı: `world.js` artık görseli tam harita sınırına oturtuyor, su araması ve ızgara kökü buna göre. Ayrıntı ve sayılar `shared/data/KAYNAKLAR.md` sonunda. Uydu katmanı varsayılan (`mapKind = 'uydu'`). Fabrika sayısı otomatik olduğundan UI testi 6 sınırı yerine 2-13 aralığını bekler.
+
 ## YENİ SOHBET: BURADAN BAŞLA (18 Aralık 2026, en güncel; diğer bölümlerden önce bunu uygula)
 
 **Kullanıcının en son isteği (KISMEN YAPILDI, bkz. aşağıdaki "Save'i hesaba katma" notu):** Oyun sonu boyutlandırması save'i hesaba katsın. Kullanıcının sözleri: save'deki oynama süresi (~207 saat) ve toplanmış eşyalar ve yapılmış binalar hesaba katılsın; makine kurulumu uzun sürmez, blueprint var, hızlı kurulur. Önceki varsayım ("saatte 30 makine", `#qBuildPace`) çok yavaş ve yanlış bulundu.

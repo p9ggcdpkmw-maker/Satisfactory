@@ -455,8 +455,8 @@
     const sr = W.search(mapQ); sr.nodeSet = new Set(sr.nodes); sr.collSet = new Set(sr.coll);
     const B = W.bounds, S = 800, sx = x => (x - B.xMin) / (B.xMax - B.xMin) * S, sy = y => (y - B.yMin) / (B.yMax - B.yMin) * S;
     const cell = W.CELL_M * 100; let g = '';
-    for (let a = 0; a <= 8; a++) { const x = sx(-324600 + a * cell); g += `<line x1="${x}" y1="0" x2="${x}" y2="${S}" stroke="#1d2e3e"/>`; }
-    for (let b = 0; b <= 8; b++) { const y = sy(375000 - b * cell); g += `<line x1="0" y1="${y}" x2="${S}" y2="${y}" stroke="#1d2e3e"/>`; }
+    for (let a = 0; a <= 8; a++) { const x = sx(W.X0_M * 100 + a * cell); g += `<line x1="${x}" y1="0" x2="${x}" y2="${S}" stroke="#1d2e3e"/>`; }
+    for (let b = 0; b <= 8; b++) { const y = sy(W.Y0_M * 100 - b * cell); g += `<line x1="0" y1="${y}" x2="${S}" y2="${y}" stroke="#1d2e3e"/>`; }
     const MI = W.MAPIMG, k = cell / MI.cellPx; // cm / px
     if (mapImg) g += `<image href="${mapKind === 'sade' ? '../assets/harita-sade.jpg' : mapKind === 'uydu' ? '../assets/harita-uydu.jpg' : MI.src}" x="${sx(-324600 - MI.leftPx * k)}" y="${sy(375000 - MI.southPx * k)}" width="${MI.size * k / (B.xMax - B.xMin) * S}" height="${MI.size * k / (B.yMax - B.yMin) * S}" opacity=".75" preserveAspectRatio="none"/>`;
     W.collectibles.forEach((c, ci) => { if (!collOn.has(c.type)) return; const col = (COLLS.find(x => x[0] === c.type) || [0, 0, '#fff'])[2], x = sx(c.x), y = sy(c.y), r = 3.4 * Math.max(0.45, Math.sqrt(mapView.w / MAPS)) * (ci === selColl ? 1.6 : 1);

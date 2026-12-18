@@ -3,7 +3,10 @@
 (function (g) {
   const N = g.SFNodes || require('../data/nodes.js');
   const D = g.SFData || require('../data/gamedata.js'), WT = g.SFWater || require('../data/water.js');
-  const CELL_M = 1024, X0_M = -3246, Y0_M = 3750; // ızgara kökü: güney-batı köşe; y güneye doğru artar
+  // Arka plan görseli oyunun tüm harita sınırını kaplar: 5000 px = x -324698,83..425301,83 cm, y -375000..375000 cm (150 cm/px; y güneye artar). Doğrulama: save'deki 50 madenci düğüm verisine <=1 cm, 667 toplanabilir nesne verideki konuma ortanca 47 cm; düğümlerin 0/460'ı, toplanabilirlerin 18/1764'ü su maskesinde (eski hizada 40 ve 270).
+  // Wiki görselindeki basılı ızgara (X0 sol kenarı px 95, Y0 güney kenarı px 4550, hücre 684,3 px) bu çerçevede metreye çevrilir; hücre adları ve biyom tablosu bu ızgaraya göredir.
+  const IMG_X0_CM = -324698.83, IMG_Y0_CM = -375000, CM_PX = 150;
+  const CELL_M = 684.3 * CM_PX / 100, X0_M = (IMG_X0_CM + 95 * CM_PX) / 100, Y0_M = (IMG_Y0_CM + 4550 * CM_PX) / 100; // ızgara kökü: güney-batı köşe
   // wiki.gg "World#Biome list" ızgara aralıkları [x1,y1,x2,y2]. Belirsiz (çakışan) kayıtlar dahil edilmedi: Northern Forest, Desert Canyons.
   const BIOMES = [
     ['Abyss Cliffs', 5, 1, 5, 1], ['Blue Crater', 4, 0, 4, 1], ['Crater Lakes', 2, 3, 2, 3], ['Dune Desert', 5, 3, 6, 5],
@@ -22,10 +25,10 @@
   const COLL = (g.SFCollect || require('../data/collectibles.js')).items.map(([type, x, y, z]) => ({ type, x, y, z, cell: cellOf(x, y) }));
 
   // Su: görsel maskesinden en yakın göl/deniz bloğu (doluluk >= %50). estimated: renk eşiği; 9 m derinlik ve çıkarıcı sınırı doğrulanmadı.
-  const M_PER_PX = CELL_M / (684.3 * WT.imgPx / 5000), WCACHE = {};
+  const M_PER_PX = CM_PX / 100 * 5000 / WT.imgPx, WCACHE = {};
   const WSET = []; WT.rows.forEach((r, by) => { for (let bx = 0; bx < r.length; bx++) if (+r[bx] >= 5) WSET.push([(bx + 0.5) * WT.block, (by + 0.5) * WT.block]); });
   function waterNear(x, y) { // {distM, nearest:{x,y}} ; x,y oyun koordinatı (cm)
-    const px = (95 + ((x / 100 - X0_M) / CELL_M) * 684.3) * WT.imgPx / 5000, py = (4550 - ((Y0_M - y / 100) / CELL_M) * 684.3) * WT.imgPx / 5000;
+    const px = (x - IMG_X0_CM) / CM_PX * WT.imgPx / 5000, py = (y - IMG_Y0_CM) / CM_PX * WT.imgPx / 5000;
     const k = Math.round(px / 8) + ',' + Math.round(py / 8); if (WCACHE[k]) return WCACHE[k];
     let b = Infinity, bp = null; WSET.forEach(p => { const d = Math.hypot(p[0] - px, p[1] - py); if (d < b) { b = d; bp = p; } });
     return (WCACHE[k] = { distM: Math.max(0, b - WT.block / 2) * M_PER_PX, source: 'estimated' });
@@ -43,7 +46,7 @@
   }
   const worldMax = (res, clock) => nodes.filter(n => n.res === res && n.type === 'node').reduce((s, n) => s + MULT[n.purity], 0) * D.machines.Build_MinerMk3_C.ex.perMin * (clock || 2.5);
   // Arka plan görseli (wiki.gg Biome Map, 5000 px): ızgara çizgilerinden ölçüldü. X0 sol kenarı px 95; Y0 güney kenarı py 4550; hücre 684,3 px = 1,024 km.
-  const MAPIMG = { src: '../assets/harita-biyom.jpg', size: 5000, leftPx: 95, southPx: 4550, cellPx: 684.3 };
+  const MAPIMG = { src: '../assets/harita-biyom.jpg', size: 5000, leftPx: (-324600 - IMG_X0_CM) / CM_PX, southPx: 5000, cellPx: 684.3 }; // leftPx: sınırın -324600'e göre sol kenar payı; southPx: görselin alt kenarı y=+375000
   // Arama: boşlukla ayrılmış her sözcük eşleşmeli (kaynak adı, saflık, tür, hücre X3Y1, biyom). Dönüş: düğüm ve toplanabilir dizinleri.
   const CNAME = { sloop: 'somersloop', mercer: 'mercer sphere', slug_blue: 'power slug mavi blue', slug_yellow: 'power slug sarı yellow', slug_purple: 'power slug mor purple', harddrive: 'hard drive' };
   const hay = (name, purity, type, cell) => [name, purity, type, cell.label, ...biomesOf(cell.gx, cell.gy)].join(' ').toLowerCase().split(/[\s()]+/); // sözcük başı eşleşir: "pure", "impure"i bulmaz
@@ -77,7 +80,7 @@
       return Object.assign(o, { missing: miss && !!region, weight: r === 'Desc_Water_C' ? WATER_W : mw, mapWeight: mw }); }).sort((a, b) => b.cap - a.cap);
   }
   const resourceWeights = region => Object.fromEntries(scarcity(region).map(o => [o.res, o.weight]));
-  const api = { waterNear, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  const api = { waterNear, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
