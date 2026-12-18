@@ -25,3 +25,4 @@ npm run data:build  # veriyi yeniden üret (önce tools/gamedata/fetch-sources.s
 - Oyun: Satisfactory, Coffee Stain Studios. Bu proje resmî değildir.
 - Veri türevi: [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics) (MIT, © Leonardo Ascione).
 - Yığın boyutları, araç değerleri, biyom ızgarası: [satisfactory.wiki.gg](https://satisfactory.wiki.gg) (CC BY-SA 4.0).
+- Harita ve lejant ikonları (`assets/ikon/`): [satisfactory.wiki.gg](https://satisfactory.wiki.gg) dosya sayfalarından (CC BY-SA 4.0); oyun sanatı Coffee Stain Studios'a aittir, resmî oyun görselleridir, ticari kullanım değildir.
