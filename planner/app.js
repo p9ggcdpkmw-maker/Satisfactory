@@ -116,7 +116,7 @@
     return `<h3>Ana Panel</h3>${cur ? `<p><b>${cur.plan.totals.machines}</b> yapı · <b>${f1(cur.plan.totals.powerMW)}</b> MW <span class="tag est">hesaplanan</span> · ${cur.modules.modules.length} modül. Ayrıntı için soldaki bölümleri kullan.</p>` : '<p class="muted">Henüz hedef yok. Sağdaki panelden bir oyun sonu eşyası seç; plan otomatik hesaplanır. Haritayı ve tarifleri hedefsiz de gezebilirsin.</p>'}
       <h3>Toplanabilirler (elle işaretlenen) <span class="tag">save yüklenince otomatik</span></h3><div class="statusbar" style="padding:0">${types}</div>
       <h3>Save dosyası</h3>${saveBox()}
-      <p class="note">Sayıların durumu: <span class="real">gerçek</span> (save'den okunan; şu an yok), <span class="calc">hesaplanan</span> (oyun verisinden hesap), <span class="unk">bilinmiyor</span>. Hiçbir sayı oyunda ölçülmedi.</p>`;
+      <p class="note adv">Sayıların durumu: <span class="real">gerçek</span> (save'den okunan; şu an yok), <span class="calc">hesaplanan</span> (oyun verisinden hesap), <span class="unk">bilinmiyor</span>. Hiçbir sayı oyunda ölçülmedi.</p>`;
   }
   const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
   let saveData = null, saveWorker = null;
@@ -151,7 +151,7 @@
     </tbody></table>
     ${cur ? `<p>Plan ${need} Somersloop ister, sende ${have} var${need > have ? ` → <b>${need - have} eksik</b>` : ' → yeter'}.</p>` : ''}
     ${near.length ? `<p class="note">Oyuncu konumuna en yakın toplanmamış Somersloop (yatay, kuş uçuşu): ${near.map(n => f1(n.dKm) + ' km').join(', ')}. Hard Drive kapsülleri save'de GUID ile saklanır; ${ex.lootedDropPods - (sum.collectedByType.harddrive || 0)} açılmış kapsül konuma eşlenemedi.</p>` : ''}
-    <p class="note">Açık alternatif tarifler plana otomatik uygulandı (Planlayıcı > Açık/kapalı). Kilidi açık olmayan tarifler planda önerilmez; Alt Tarifler sekmesinde kapalılar görünür.</p>`;
+    <p class="note adv">Açık alternatif tarifler plana otomatik uygulandı (Planlayıcı > Açık/kapalı). Kilidi açık olmayan tarifler planda önerilmez; Alt Tarifler sekmesinde kapalılar görünür.</p>`;
   }
   let showInt = false;
   function intPanel(p) {
@@ -197,9 +197,9 @@
     const R = Object.fromEntries(D.recipes.map(r => [r.id, r]));
     const rows = Object.values(by).sort((a, b) => b.n - a.n).map(o => { const r = R[o.recipe], k = r ? 60 / r.t : 0, eff = o.sc; return `<tr><td>${esc(L(r ? r.n : o.recipe))}</td><td>${esc(L(D.machines[o.machine] ? D.machines[o.machine].n : o.machine))}</td><td class="n">${o.n}</td><td class="n">${f1(o.sc / o.n * 100)}%</td><td class="n">${o.sl || 0}</td><td>${r ? r.o.map(([i, n]) => esc(nm(i)) + ' ' + f1(n * k * eff)).join('<br>') : '?'}</td></tr>`; }).join('');
     const cn = saveData.ex.hasNet ? C.ops.connections(saveData.ex.buildings) : null;
-    const cnHtml = cn ? `<h3>Bağlantı denetimi <span class="tag est">hesaplanan</span></h3><p><b>${cn.machines}</b> makine: <span class="tag ok">${cn.certified} sağlam</span> <span class="tag est">${cn.warning} uyarı</span> <span class="tag err">${cn.failed} sorunlu</span></p><p class="note">Kapsam: ${esc(cn.scope)}. Ayırıcı/birleştirici mantığı ve bant üzerindeki gerçek akış yorumlanmaz; "bulunamadı" bant ucunun boş olduğunu gösterebilir. Hız yalnız bağlı ilk bant/borudan okunur.</p>
+    const cnHtml = cn ? `<h3>Bağlantı denetimi <span class="tag est">hesaplanan</span></h3><p><b>${cn.machines}</b> makine: <span class="tag ok">${cn.certified} sağlam</span> <span class="tag est">${cn.warning} uyarı</span> <span class="tag err">${cn.failed} sorunlu</span></p><p class="note adv">Kapsam: ${esc(cn.scope)}. Ayırıcı/birleştirici mantığı ve bant üzerindeki gerçek akış yorumlanmaz; "bulunamadı" bant ucunun boş olduğunu gösterebilir. Hız yalnız bağlı ilk bant/borudan okunur.</p>
       ${cn.findings.length ? `<table><thead><tr><th>Makine</th><th>Tarif</th><th>Sorun</th><th>Konum (m)</th></tr></thead><tbody>${cn.findings.slice(0, 60).map(f => `<tr><td>${esc(L(D.machines[f.machine] ? D.machines[f.machine].n : f.machine))}</td><td>${esc(L((D.recipes.find(r => r.id === f.recipe) || { n: f.recipe }).n))}</td><td><span class="tag ${f.sev === 'Failed' ? 'err' : 'est'}">${f.sev === 'Failed' ? 'sorunlu' : 'uyarı'}</span> ${esc(f.text)}</td><td class="n">${Math.round(f.x / 100)}, ${Math.round(f.y / 100)}</td></tr>`).join('')}</tbody></table>${cn.findings.length > 60 ? `<p class="note">İlk 60 bulgu gösterildi (${cn.findings.length}).</p>` : ''}` : '<p class="note">Bulgu yok.</p>'}` : '';
-    return `<h3>Üretim Akışı (save'den) <span class="tag ok">gerçek yapı, hesaplanan hız</span></h3><p class="note">Dakikadaki çıktı = tarif hızı × saat hızı toplamı; makinenin gerçekten çalışıp çalışmadığı (girdi bekleme) kayıtta ölçülmez. Canlı akış yok.</p>
+    return `<h3>Üretim Akışı (save'den) <span class="tag ok">gerçek yapı, hesaplanan hız</span></h3><p class="note adv">Dakikadaki çıktı = tarif hızı × saat hızı toplamı; makinenin gerçekten çalışıp çalışmadığı (girdi bekleme) kayıtta ölçülmez. Canlı akış yok.</p>
       <table><thead><tr><th>Tarif</th><th>Makine</th><th class="n">Adet</th><th class="n">Ort. saat</th><th class="n">Sloop'lu</th><th>Üretim /dk (üst sınır)</th></tr></thead><tbody>${rows}</tbody></table>${cnHtml}`;
   }
   function vYerlesim() {
@@ -207,13 +207,13 @@
     const b = saveData.ex.buildings.filter(x => x.x != null), bd = W.bounds, S = 600, sx = x => (x - bd.xMin) / (bd.xMax - bd.xMin) * S, sy = y => (y - bd.yMin) / (bd.yMax - bd.yMin) * S;
     const dots = b.map(x => `<circle cx="${sx(x.x).toFixed(1)}" cy="${sy(x.y).toFixed(1)}" r="1.6" fill="#F28C28" opacity=".7"/>`).join('');
     const pl = saveData.ex.player && saveData.ex.player.x != null ? `<circle cx="${sx(saveData.ex.player.x).toFixed(1)}" cy="${sy(saveData.ex.player.y).toFixed(1)}" r="5" fill="#4ad" stroke="#fff"/>` : '';
-    return `<h3>Fabrika Yerleşimi (save'den) <span class="tag ok">gerçek konum</span></h3><p class="note">${b.length} üretim makinesi, yatay konum. Mavi nokta: oyuncu. Fabrika kümeleme yok; yalnız dağılım.</p>
+    return `<h3>Fabrika Yerleşimi (save'den) <span class="tag ok">gerçek konum</span></h3><p class="note adv">${b.length} üretim makinesi, yatay konum. Mavi nokta: oyuncu. Fabrika kümeleme yok; yalnız dağılım.</p>
       <svg viewBox="0 0 ${S} ${S}" style="width:100%;max-width:640px;background:#171A1D;border:1px solid #333" role="img" aria-label="Üretim makinelerinin harita üzerindeki konumları">${dots}${pl}</svg>`;
   }
   function vEnc() {
     const q = encQ.toLowerCase().trim(), rows = D.recipes.filter(r => D.machines[r.m].kind === 'production' && (!q || (r.n + ' ' + L(D.machines[r.m].n) + ' ' + r.i.concat(r.o).map(x => nm(x[0])).join(' ')).toLowerCase().includes(q)));
     const per = r => r.t ? 60 / r.t : 0, io = a => a.map(([i, n]) => `${esc(nm(i))} ${f1(n * per({ t: 0 }) || 0)}`).join('');
-    return `<h3>Tarif Ansiklopedisi</h3><div class="row"><label for="encQ">Ara (tarif, makine, eşya)</label><input id="encQ" type="search" value="${esc(encQ)}" placeholder="örn. Computer, Refinery, Wire"></div><p class="note">${rows.length} / ${D.recipes.filter(r => D.machines[r.m].kind === 'production').length} tarif · değerler dakikada (%100 hız) · <span class="tag est">calculated</span></p>
+    return `<h3>Tarif Ansiklopedisi</h3><div class="row"><label for="encQ">Ara (tarif, makine, eşya)</label><input id="encQ" type="search" value="${esc(encQ)}" placeholder="örn. Computer, Refinery, Wire"></div><p class="note adv">${rows.length} / ${D.recipes.filter(r => D.machines[r.m].kind === 'production').length} tarif · değerler dakikada (%100 hız) · <span class="tag est">calculated</span></p>
       <table><thead><tr><th>Tarif</th><th>Makine</th><th class="n">Süre (sn)</th><th>Girdi /dk</th><th>Çıktı /dk</th><th></th></tr></thead><tbody>${rows.slice(0, 300).map(r => { const k = 60 / r.t; return `<tr><td>${esc(L(r.n))}</td><td>${esc(L(D.machines[r.m].n))}</td><td class="n">${f1(r.t)}</td><td>${r.i.map(([i, n]) => esc(nm(i)) + ' ' + f1(n * k)).join('<br>') || '–'}</td><td>${r.o.map(([i, n]) => esc(nm(i)) + ' ' + f1(n * k)).join('<br>')}</td><td>${r.alt ? '<span class="tag alt">alternatif</span>' + tierTag(r.n) : ''}</td></tr>`; }).join('')}</tbody></table>`;
   }
   function vAlt() {
@@ -223,7 +223,7 @@
     alts.sort((a, b) => tr(a) - tr(b) || a.n.localeCompare(b.n));
     const sg = cur && Array.isArray(state.unlockedAlt) ? C.ops.suggestUnlocks(state) : null;
     const sgHtml = sg && sg.ok ? `<h3>Açılması önerilenler <span class="tag est">hesaplanan</span></h3>${sg.items.length ? `<p class="note">Bu tarifler save'de KAPALI; açılırsa mevcut hedeflerin hammadde maliyeti düşer (tek tek açılma varsayımı). Reddedersen plan o tarifsiz kalır.</p><table><thead><tr><th>Tarif</th><th>Açan şematik</th><th class="n">Maliyet</th><th class="n">Yapı</th><th class="n">MW</th><th></th></tr></thead><tbody>${sg.items.slice(0, 8).map(x => `<tr><td>${esc(L(x.name))}</td><td class="muted">${esc(x.schematic || '?')}</td><td class="n">-%${f1(x.savingPct)}</td><td class="n">${x.machinesDelta > 0 ? '+' : ''}${x.machinesDelta}</td><td class="n">${x.powerDeltaMW > 0 ? '+' : ''}${f1(x.powerDeltaMW)}</td><td><button type="button" data-rejalt="${esc(x.id)}">Reddet</button></td></tr>`).join('')}</tbody></table>` : '<p class="note">Kapalı hiçbir alternatif planı belirgin iyileştirmiyor.</p>'}` : '';
-    return `${sgHtml}<h3>Alternatif Tarifler</h3><p class="note">${alts.length} alternatif tarif. Açık/kapalı durumu: ${unl ? 'yüklenen save listesinden' : '<b>bilinmiyor</b> (save yüklenmedi)'}. "Girdi/çıktı" yalnız bu adımın adet oranıdır, zincirin tamamını göstermez; zincir karşılaştırması için Üretim Planlayıcı'da "tarif seçenekleri". Topluluk rozeti yalnız bilgi.</p>
+    return `${sgHtml}<h3>Alternatif Tarifler</h3><p class="note adv">${alts.length} alternatif tarif. Açık/kapalı durumu: ${unl ? 'yüklenen save listesinden' : '<b>bilinmiyor</b> (save yüklenmedi)'}. "Girdi/çıktı" yalnız bu adımın adet oranıdır, zincirin tamamını göstermez; zincir karşılaştırması için Üretim Planlayıcı'da "tarif seçenekleri". Topluluk rozeti yalnız bilgi.</p>
       <table><thead><tr><th>Tarif</th><th>Makine</th><th>Topluluk</th><th class="n">Girdi/çıktı</th><th class="n">Standart</th><th>Açık mı</th></tr></thead><tbody>${alts.map(r => { const sd = std[r.o[0][0]]; return `<tr><td>${esc(r.n.replace(/^Alternate: /, ''))}<div class="muted">${esc(nm(r.o[0][0]))}</div></td><td>${esc(L(D.machines[r.m].n))}</td><td>${tierTag(r.n) || '–'}</td><td class="n">${f3(ratio(r))}</td><td class="n">${sd ? f3(ratio(sd)) : '–'}</td><td>${unl ? (unl.includes(r.id) ? '<span class="tag ok">açık</span>' : '<span class="tag">kapalı</span>') : '<span class="tag">bilinmiyor</span>'}</td></tr>`; }).join('')}</tbody></table>`;
   }
   function vHd() {
@@ -233,7 +233,7 @@
   }
   function vRec() {
     return `<h3>Kayıtlar ve Planlar</h3>${saveBox()}<h3>Plan dosyası</h3><p><button type="button" data-act="export">⬇ Planı dışa aktar (JSON)</button> <button type="button" data-act="import">⬆ Plan yükle (JSON)</button> <button type="button" data-goto="isletme">Kayıtlı senaryolar ve tarayıcı kayıtları</button></p>
-      <p class="note">Dünya profilleri ve save sürümü karşılaştırma: save ayrıştırıcı bağlanınca eklenecek (henüz yok).</p>`;
+      <p class="note adv">Dünya profilleri ve save sürümü karşılaştırma: save ayrıştırıcı bağlanınca eklenecek (henüz yok).</p>`;
   }
   const stackTxt = (s, c) => { c = c || 1; return s.frac ? `${s.full} × %${f1(c * 100)} + 1 × %${f1(s.frac * c * 100)}` : `${s.full} × %${f1(c * 100)}`; };
 
@@ -253,7 +253,7 @@
     const cur = state.locks[main], ctx = rec.context === 'plan';
     return `<div class="card"><b>Tarif seçenekleri: ${esc(nm(main))} ${f1(rate)}/dk</b> <span class="muted">${ctx ? 'Öneri TÜM PLANA göre: her seçenek bu ürüne zorlanıp seçili hedeflerin tamamı yeniden planlandı. "Tek başına" sütunları ürünü yalnız başına planlar.' : 'Hedef yok: yalnız ürün tek başına planlandı.'} Maliyet = amaç ağırlıklı hammadde (<i>calculated</i>).</span>
       <table><thead><tr><th>Tarif</th><th>Topluluk</th>${ctx ? '<th class="n">Tüm plan maliyeti</th><th class="n">Öneriye göre</th><th class="n">Tüm plan yapı</th><th class="n">Tüm plan MW</th>' : ''}<th class="n">Tek başına maliyet</th><th class="n">Tek başına katı ham /dk</th><th class="n">Su /dk</th><th class="n">Yapı</th><th></th></tr></thead><tbody>${rec.options.map(o => `<tr><td>${esc(o.name)}${o.best ? ' <span class="tag ok">öneri</span>' : ''}${o.bestAlone && !o.best ? ' <span class="tag">tek başına en iyi</span>' : ''}${cur === o.id ? ' <span class="tag">kilitli</span>' : ''}</td><td>${tierTag(o.name) || '–'}</td>${ctx ? `<td class="n">${f1(o.planCost)}</td><td class="n">${o.best ? '–' : '+%' + f1(o.vsBestPct)}</td><td class="n">${o.planMachines}</td><td class="n">${f1(o.planPowerMW)}</td>` : ''}<td class="n">${f1(o.cost)}${!ctx || o.bestAlone ? '' : ' <span class="muted">(+%' + f1(o.vsAlonePct) + ')</span>'}</td><td class="n">${f1(o.solid)}</td><td class="n">${f1(o.water)}</td><td class="n">${o.machines}</td><td><button type="button" data-pick="${o.id}" data-pitem="${main}">Bunu seç</button></td></tr>`).join('')}</tbody></table>
-      <p class="note">İstediğin tarifi seçebilirsin, en pahalısını bile; seçince kilitlenir, "kilitleri kaldır" ile öneriye dönersin.</p></div>`;
+      <p class="note adv">İstediğin tarifi seçebilirsin, en pahalısını bile; seçince kilitlenir, "kilitleri kaldır" ile öneriye dönersin.</p></div>`;
   }
   // Akış şeması: sol=kaynaklar, sağ=hedef; kutu=makine grubu (adet, saat), ok=eşya ve /dk (hesaplanan, ölçülmemiş)
   // şema altı özet: güç, yapı, alternatif tarif sayısı (hesaplanan; sürücü sayısı kesin değil, bazı alternatifler milestone/MAM ile açılır)
@@ -432,7 +432,7 @@ ${nodeInfo()}</aside></div>`;
   const num = v => { const n = +v; return n >= 0 && isFinite(n) ? n : 0; };
   function savedHtml(p) {
     const list = C.ops.compareSaved(state.scenarios); if (!list.length) return '<p class="muted">Kayıtlı senaryo yok. Hedefleri ve seçenekleri ayarlayıp kaydedin, sonra değiştirip karşılaştırın.</p>';
-    return `<table><thead><tr><th>Ad</th><th class="n">Yapı</th><th class="n">MW</th><th></th></tr></thead><tbody>${list.map(s => s.ok ? `<tr><td>${esc(s.name)}</td><td class="n">${s.machines} (${s.machines - p.totals.machines >= 0 ? '+' : ''}${s.machines - p.totals.machines})</td><td class="n">${f1(s.powerMW)} (${s.powerMW - p.totals.powerMW >= 0 ? '+' : ''}${f1(s.powerMW - p.totals.powerMW)})</td><td><button type="button" data-scload="${esc(s.name)}">Yükle</button> <button type="button" data-scdel="${esc(s.name)}">Sil</button></td></tr>` : `<tr><td>${esc(s.name)}</td><td colspan="2">hesaplanamadı: ${esc(s.error)}</td><td><button type="button" data-scdel="${esc(s.name)}">Sil</button></td></tr>`).join('')}</tbody></table><p class="note">Parantez: şu anki plana göre fark.</p>`;
+    return `<table><thead><tr><th>Ad</th><th class="n">Yapı</th><th class="n">MW</th><th></th></tr></thead><tbody>${list.map(s => s.ok ? `<tr><td>${esc(s.name)}</td><td class="n">${s.machines} (${s.machines - p.totals.machines >= 0 ? '+' : ''}${s.machines - p.totals.machines})</td><td class="n">${f1(s.powerMW)} (${s.powerMW - p.totals.powerMW >= 0 ? '+' : ''}${f1(s.powerMW - p.totals.powerMW)})</td><td><button type="button" data-scload="${esc(s.name)}">Yükle</button> <button type="button" data-scdel="${esc(s.name)}">Sil</button></td></tr>` : `<tr><td>${esc(s.name)}</td><td colspan="2">hesaplanamadı: ${esc(s.error)}</td><td><button type="button" data-scdel="${esc(s.name)}">Sil</button></td></tr>`).join('')}</tbody></table><p class="note adv">Parantez: şu anki plana göre fark.</p>`;
   }
   const GENS = ['Build_GeneratorBiomass_Automated_C', 'Build_GeneratorCoal_C', 'Build_GeneratorFuel_C', 'Build_GeneratorNuclear_C', 'Build_GeneratorGeoThermal_C'];
   function vPowerBudget() {
@@ -447,7 +447,7 @@ ${nodeInfo()}</aside></div>`;
       <p><label>Taşma kuralı <select id="bMode"><option value="proportional" ${state.budget.mode === 'proportional' ? 'selected' : ''}>Orantılı</option><option value="priority" ${state.budget.mode === 'priority' ? 'selected' : ''}>Öncelik sırası</option></select></label> <label>Sıra (virgülle) <input id="bOrder" value="${esc(state.budget.order.join(', '))}" placeholder="Mevcut plan, senaryo adı" style="width:18em"></label></p>
       <table><thead><tr><th>Kaynak</th><th class="n">Toplam istek /dk</th><th class="n">Dünya kapasitesi /dk</th><th class="n">Kullanım</th></tr></thead><tbody>${br}</tbody></table>
       ${al.why.length ? `<details open><summary>${al.why.length} dağıtım kararı (gerekçeli)</summary>${al.why.map(w => `<div>${esc(w)}</div>`).join('')}</details>` : '<p class="muted">Hiçbir kaynak dünya kapasitesini aşmıyor.</p>'}
-      <p class="note">Kapasite: düğüm çarpanları toplamı × Mk.3 hızı × seçili çıkarıcı saati (estimated). Su ve petrol/gaz kuyusu için kapasite hesaplanmadı.</p>
+      <p class="note adv">Kapasite: düğüm çarpanları toplamı × Mk.3 hızı × seçili çıkarıcı saati (estimated). Su ve petrol/gaz kuyusu için kapasite hesaplanmadı.</p>
       <h3>Tarayıcı kayıtları (${esc(C.store.backend())})</h3><p><input id="idbName" placeholder="kayıt adı" aria-label="kayıt adı"> <button type="button" id="idbSave">Planı tarayıcıya kaydet</button></p><div id="idbList" class="muted">yükleniyor…</div>`;
   }
   async function refreshIdb() {
@@ -468,9 +468,9 @@ ${nodeInfo()}</aside></div>`;
     const elHtml = el.ok ? `<ul>${el.phases.map((x, k) => `<li>${esc(x.name)}: ${x.done ? 'tamam' : `eksik ${esc(Object.entries(x.remaining).filter(([, v]) => v > 0).map(([i, v]) => nm(i) + ' ' + f1(v)).join(', '))}, tahmini ${isFinite(x.etaMin) ? f1(x.etaMin) + ' dk' : 'bu plan üretmiyor'}`}${k === el.current ? ' ◀' : ''}</li>`).join('')}</ul>` : `<p class="muted">${esc(el.error)}</p>`;
     const sc = O.scenarios(state, { 'Yalnız standart tarifler': { standardOnly: true }, 'Amaç: en az güç': { objective: 'power' }, 'Amaç: en az makine': { objective: 'machines' } });
     const scRows = sc.ok ? sc.scenarios.map(s => s.ok ? `<tr><td>${esc(s.name)}</td><td class="n">${s.machines} (${s.machines - sc.base.machines >= 0 ? '+' : ''}${s.machines - sc.base.machines})</td><td class="n">${f1(s.powerMW)} (${s.powerMW - sc.base.powerMW >= 0 ? '+' : ''}${f1(s.powerMW - sc.base.powerMW)})</td></tr>` : `<tr><td>${esc(s.name)}</td><td colspan="2">${esc(s.error)}</td></tr>`).join('') : '';
-    return `<h3>Somersloop</h3><p>${sl || 'Planda yuvalı makine yok.'}</p><p class="note">Çıktı ×(1+dolu/yuva), güç ×(1+dolu/yuva)². Girdi aynı. Durum: estimated (oyun içi ölçülmedi). Power Shard: saat hızı %${Math.round(state.clock * 100)} için ${C.machine.boost(machs[0] || 'Build_ConstructorMk1_C', 0, state.clock).shards} shard/makine.</p>
+    return `<h3>Somersloop</h3><p>${sl || 'Planda yuvalı makine yok.'}</p><p class="note adv">Çıktı ×(1+dolu/yuva), güç ×(1+dolu/yuva)². Girdi aynı. Durum: estimated (oyun içi ölçülmedi). Power Shard: saat hızı %${Math.round(state.clock * 100)} için ${C.machine.boost(machs[0] || 'Build_ConstructorMk1_C', 0, state.clock).shards} shard/makine.</p>
       <h3>Kurulu fabrika denetimi: <span class="tag ${verd[au.verdict]}">${au.verdict}</span></h3>
-      <table><thead><tr><th>Tarif</th><th class="n">Gerekli</th><th class="n">Kurulu</th><th>Sonuç</th></tr></thead><tbody>${auRows}</tbody></table><p class="note">${esc(au.scope)}.</p>
+      <table><thead><tr><th>Tarif</th><th class="n">Gerekli</th><th class="n">Kurulu</th><th>Sonuç</th></tr></thead><tbody>${auRows}</tbody></table><p class="note adv">${esc(au.scope)}.</p>
       <h3>Depot (60 dk sonrası)</h3><table><thead><tr><th>Eşya</th><th class="n">Stok</th><th class="n">Çekim /dk</th><th class="n">Net /dk</th><th class="n">60 dk sonra</th></tr></thead><tbody>${depRows}</tbody></table><p class="note">Depot yükleme hızı ve kapasite sınırı oyun verisinde bulunmadı; sınır girilmedi.</p>
       <h3>Uzay Asansörü</h3>${elHtml}<p class="note">Aşama gereksinimleri Docs'ta yok. JSON girin: <code>{"phases":[{"name":"1","parts":{"Desc_SpaceElevatorPart_1_C":50}}],"delivered":{}}</code></p>
       <textarea id="elJson" rows="3" style="width:100%" aria-label="Uzay Asansörü JSON">${esc(JSON.stringify(state.elevator))}</textarea>
