@@ -4,8 +4,10 @@ Son güncelleme: 18 Aralık 2026 (en üstteki "YENİ SOHBET: BURADAN BAŞLA" bö
 
 ## YENİ SOHBET: BURADAN BAŞLA (18 Aralık 2026, en güncel; diğer bölümlerden önce bunu uygula)
 
-**Kullanıcının en son isteği (henüz YAPILMADI, yeni sohbetin ilk işi):** Oyun sonu boyutlandırması save'i hesaba katsın. Kullanıcının sözleri: save'deki oynama süresi (~207 saat) ve toplanmış eşyalar ve yapılmış binalar hesaba katılsın; makine kurulumu uzun sürmez, blueprint var, hızlı kurulur. Önceki varsayım ("saatte 30 makine", `#qBuildPace`) çok yavaş ve yanlış bulundu.
-Yapılacaklar sırayla:
+**Kullanıcının en son isteği (KISMEN YAPILDI, bkz. aşağıdaki "Save'i hesaba katma" notu):** Oyun sonu boyutlandırması save'i hesaba katsın. Kullanıcının sözleri: save'deki oynama süresi (~207 saat) ve toplanmış eşyalar ve yapılmış binalar hesaba katılsın; makine kurulumu uzun sürmez, blueprint var, hızlı kurulur. Önceki varsayım ("saatte 30 makine", `#qBuildPace`) çok yavaş ve yanlış bulundu.
+**Save'i hesaba katma (18 Aralık, yapıldı):** save'de zaten üretim makineleri (`machineCounts`, 725 adet: 200 Smelter, 187 Constructor, 125 Assembler...), `playSeconds` (207,65 saat), Depot ve oyuncu envanteri okunuyordu (üstteki 1. madde gereksizdi). Şimdi `endgame.buildCosts(plan, extraPct, have)` kayıttaki kurulu makineleri yapım malzemesinden düşer (tür bazında, `have` kopyalanır). `app.js` `stockOf(sd)` Depot + oyuncu envanterini Depot dolumundan düşer. `#qBuildPace` varsayılanı 30 → 150 (blueprint, manual varsayım). Uyarı satırı save varsa kurulu makine sayısı + oynanan saati yazar. UI testi artık yalnız Fabrika/Merkez kartlarını sayar (Maden noktası kartı ayrı tür). Henüz YOK: kurulu makinelerin plandaki üretimi/tarifleri sayılması (yalnız yapım maliyeti düşüyor, üretim hedefi aynı), oynama süresinden tempo çıkarımı (bilerek eklenmedi, uydurma çarpan olurdu), bant/boru/santral/direk maliyeti.
+
+Eski yapılacaklar listesi (1 ve 2-3 yapıldı):
 1. Save'den (`veri-ham/oyun/guncel.sav`, yerel, gitignore; `shared/core/save.js` + `planner/save-worker.js`) oynama süresi, envanter/Depot, **mevcut yapılar (bina sayısı, tarif başına makine)**, teslim edilen Asansör parçaları okunsun. Bina/makine okuma şu an UI'de yok (parser okuyabilir, tarayıcıda denenmedi).
 2. `endgame.sizing` ve `buildCosts`: zaten kurulu makineler ve eldeki stok düşülsün (yalnız eksik kısım için üretim hızı).
 3. Kurulum hızı: blueprint varsayımı. `#qBuildPace` varsayılanını çok yüksek yap ya da "blueprint ile kur" seçeneği ekle; kullanıcı ayarlayabilsin. Değer manual varsayım, etiketle.

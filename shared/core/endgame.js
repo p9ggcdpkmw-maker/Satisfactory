@@ -48,11 +48,11 @@
     }).sort((a, b) => b.rate - a.rate);
     return { stageMin: o.stageMin, buildMin: o.buildMin, stages: stages.map(s => ({ id: s.id, kind: s.kind, items: Object.keys(s.items).length })), rows, targets: rows.map(r => ({ item: r.item, rate: r.rate + r.depotRate })), depotExtra: Object.fromEntries(rows.filter(r => r.depotRate > EPS).map(r => [r.item, r.depotRate])), status: SE.status === 'manual' ? 'manual' : 'calculated' };
   }
-  // Planlanan makinelerin yapım malzemesi, makinenin açıldığı Tier'a göre: {tier: {eşya: adet}}. extraPct: kendi ekstra yapıların için yüzde. Bant/boru/santral/direk dahil değil.
-  function buildCosts(plan, extraPct) {
-    const D = g.SFData || require('../data/gamedata.js'), G = g.SFCore && g.SFCore.guide || require('./guide.js'), k = 1 + (extraPct || 0) / 100, out = {};
+  // have: save'deki kurulu makineler {binaId: adet}, kopyası tüketilir (verilen nesne değişmez). Planlanan makinelerin yapım malzemesi, makinenin açıldığı Tier'a göre: {tier: {eşya: adet}}. extraPct: kendi ekstra yapıların için yüzde. Bant/boru/santral/direk dahil değil.
+  function buildCosts(plan, extraPct, have) {
+    const D = g.SFData || require('../data/gamedata.js'), G = g.SFCore && g.SFCore.guide || require('./guide.js'), k = 1 + (extraPct || 0) / 100, out = {}; have = have ? Object.assign({}, have) : null;
     const add = (bid, n) => { const m = D.machines[bid]; if (!m || !m.cost) return; const t = G.unlockOf(G.bRec(bid)).tier || 0, o = out[t] || (out[t] = {}); m.cost.forEach(([i, a]) => { o[i] = (o[i] || 0) + a * n * k; }); };
-    plan.rows.forEach(r => add(r.machine, r.stack.machines)); plan.raw.forEach(e => add(e.extractor, e.stack.machines));
+    plan.rows.forEach(r => { const h = have && have[r.machine] || 0; if (h > 0) have[r.machine] = Math.max(0, h - r.stack.machines); add(r.machine, Math.max(0, r.stack.machines - h)); }); // save'de kurulu makine yeniden kurulmaz plan.raw.forEach(e => add(e.extractor, e.stack.machines));
     return out;
   }
   const api = { remaining, milestones, sizing, buildCosts };

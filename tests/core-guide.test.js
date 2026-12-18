@@ -54,6 +54,9 @@ test('boyutlandırma: BWD hızı en büyük aşama / süre + Depot dolumu; inşa
   const c = F.compute(st), bc = E.buildCosts(c.plan, 0), bc2 = E.buildCosts(c.plan, 100);
   const sum = o => Object.values(o).reduce((a, t) => a + Object.values(t).reduce((x, y) => x + y, 0), 0);
   assert.ok(sum(bc) > 0 && Math.abs(sum(bc2) - 2 * sum(bc)) < 1e-6);
+  const have = {}; c.plan.rows.forEach(r => { have[r.machine] = (have[r.machine] || 0) + r.stack.machines; });
+  assert.equal(sum(E.buildCosts(c.plan, 0, have)), 0, 'kayıtta yeterli makine varsa yapım malzemesi gerekmez'); assert.ok(have[c.plan.rows[0].machine] > 0, 'verilen nesne değişmez');
+  const half = {}; Object.entries(have).forEach(([m, n]) => (half[m] = Math.floor(n / 2))); const sh = sum(E.buildCosts(c.plan, 0, half)); assert.ok(sh > 0 && sh < sum(bc));
   const r3 = E.sizing({ stageMin: 120, build: bc }); assert.ok(r3.stages.some(s => s.kind === 'inşaat'));
   const x = Object.keys(bc)[0], it = Object.keys(bc[x])[0], a = E.sizing({ stageMin: 120, buildMin: 600, build: { [x]: { [it]: 6000 } } }).rows.find(q => q.item === it), b2 = E.sizing({ stageMin: 120, buildMin: 1200, build: { [x]: { [it]: 6000 } } }).rows.find(q => q.item === it);
   assert.ok(Math.abs(a.rate - 6000 / 600) < 1e-9 || a.kind !== 'inşaat'); assert.ok(b2.rate <= a.rate);
