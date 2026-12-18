@@ -11,6 +11,9 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.goto('http://localhost:8099/planner/index.html');
   await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd');
   await pg.waitForSelector('#view table'); ok(await pg.locator('#view tbody tr').count() >= 5, 'plan tablosu satırları');
+  await pg.selectOption('#qPick', 'Desc_MotorLightweight_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd'); await pg.waitForSelector('[data-focus]');
+  const nAll = await pg.locator('#flowbox g.fn').count(); await pg.locator('[data-focus="Desc_MotorLightweight_C"]').click();
+  ok((await pg.locator('#flowbox g.fn').count()) < nAll, 'şema: hedef odağı düğümleri azaltır'); await pg.locator('[data-focus=""]').click();
   await pg.waitForFunction(() => !document.querySelector('#view').textContent.includes('gerekçe hesaplanıyor'), null, { timeout: 30000 }); ok(true, 'gerekçeler geldi');
   for (const t of ['hammadde', 'moduller', 'harita', 'tasima', 'yol', 'kaynak']) { await pg.click(`[data-tab=${t}]`); ok((await pg.locator('#view').innerText()).length > 40, 'sekme ' + t); }
   // modül taşıma: kart düğmesi -> harita hücresi

@@ -62,3 +62,5 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C
 .flowstat .warnalt{color:#ffd9a8}
 
 .simple .adv{display:none}
+.focusbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0}.focusbar button{padding:3px 9px;border:1px solid #4a535a;border-radius:12px;background:var(--panel2);color:inherit;cursor:pointer}.focusbar button.on{background:#F28C28;color:#171A1D;font-weight:700}
+#view:fullscreen{background:#111;overflow:auto;padding:6px}#view:fullscreen>:not(details.flowdet){display:none}#view:fullscreen .flowdet>summary,#view:fullscreen .flowdet>.muted{display:none}
