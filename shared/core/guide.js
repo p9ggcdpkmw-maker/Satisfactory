@@ -16,6 +16,22 @@
     if (t != null) { if (o.tier == null || t < o.tier) { o.tier = t; o.sch = sc.id; o.schN = sc.n; } } else if (!o.kind) { o.kindSch = sc.id; o.kind = sc.t === 'MAM' ? 'MAM' : sc.t === 'HardDrive' || sc.t === 'Alternate' ? 'Hard Drive/alternatif' : sc.t; };
   }));
   const unlockOf = id => UNL[id] || { tier: null, kind: 'bilinmiyor' }, bRec = b => 'Recipe_' + b.replace(/^Build_/, '');
+  // Hard Drive alternatifinin en erken açılışı (türetilir, oyunda doğrulanmadı): tarifin makinesi ve her girdisinin standart tarifi açılmış olmalı
+  // (wiki: Electric Motor "Hard Drive taraması, Tier 8 Nuclear Power sonrası"; Rigor Motor "MAM Quartz + Tier 4" ile uyuşuyor). Dönüş {tier, mam, ok}; ok=false: girdisi hiçbir yerde açılmıyor.
+  // Tarifin en erken yolu: Milestone (Tier), Docs'ta 'Custom' ama Tier'lı (Schematic_7-1-1 gibi Tier milestone'u), Tutorial/Custom (0) ya da MAM araştırması (MAM Tier 1'den erişilir, ayrıca işaretlenir).
+  // Hard Drive alternatifleri hariç. Tier daha düşükse o yol seçilir (eşitse MAM olmayan).
+  const route = {}; D.schematics.forEach(sc => { if (sc.t === 'Alternate' || sc.t === 'HardDrive') return;
+    const x = sc.t === 'MAM' ? { tier: 1, mam: true } : sc.tier != null && (sc.t === 'Milestone' || sc.t === 'Custom') ? { tier: sc.tier, mam: false } : sc.t === 'Tutorial' || sc.t === 'Custom' ? { tier: 0, mam: false } : null; if (!x) return;
+    sc.rec.forEach(r => { const o = route[r]; if (!o || x.tier < o.tier || (x.tier === o.tier && o.mam && !x.mam)) route[r] = x; }); });
+  const stdRoute = {}; D.recipes.forEach(r => { if (r.alt || !route[r.id]) return; r.o.forEach(([i]) => { const o = stdRoute[i], x = route[r.id]; if (!o || x.tier < o.tier || (x.tier === o.tier && o.mam && !x.mam)) stdRoute[i] = x; }); });
+  const ALT = {}, altTier = id => {
+    if (ALT[id]) return ALT[id];
+    const r = D.recipes.find(x => x.id === id); if (!r) return (ALT[id] = { tier: null, mam: false, ok: false });
+    const RAWS = ((g.SFCore && g.SFCore.planner) || require('./planner.js')).RAW, mr = route[bRec(r.m)]; let tier = 0, mam = false, ok = true;
+    r.i.forEach(([i]) => { if (RAWS[i]) return; const x = stdRoute[i]; if (x) { tier = Math.max(tier, x.tier); mam = mam || x.mam; } else ok = false; });
+    // tier = Hard Drive taramasının görünme eşiği (girdilerin açılışı; wiki kuralıyla uyuşuyor), buildTier = makine de açık olunca gerçekten kurulabilir
+    return (ALT[id] = { tier, mam, ok, buildTier: Math.max(tier, mr ? mr.tier : 0) });
+  };
   const nameOf = i => (D.items[i] ? D.items[i].n : i);
 
   // Enerji takvimi: Tier Tier eklenen yük (kümülatif MW) ve o Tier'da açık santrallerden öneri. Öneri kuralı manual: 2500 MW üstü ve Nükleer açıksa nükleer, yoksa Fuel, yoksa Kömür, yoksa Biomass.
@@ -90,7 +106,7 @@
     pt.forEach(r => { const st = program.find(x => x.tier === r.tier); if (st) st.power = r; });
     return { letters, modules: out, power: pt, program };
   }
-  const api = { build, direction, unlockOf, bRec };
+  const api = { build, direction, unlockOf, bRec, altTier };
   g.SFCore = g.SFCore || {}; g.SFCore.guide = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

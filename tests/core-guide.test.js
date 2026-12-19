@@ -86,3 +86,13 @@ test('tarife göre kurulu makine yalnız o tarifin makinelerini düşer; santral
   const a = p1[p1.length - 1].options.find(o => o.mwEach), b = p25[p25.length - 1].options.find(o => o.id === a.id);
   assert.ok(b.count <= a.count && b.shards >= 0 && b.clock === 2.5);
 });
+
+test('Hard Drive alternatifinin Tier eşiği girdilerinden türetilir (wiki: Electric Motor Tier 8, Rigor Motor MAM Quartz + Tier 4)', () => {
+  const G = require('../shared/core/guide.js'), e = G.altTier('Recipe_Alternate_ElectricMotor_C'), r = G.altTier('Recipe_Alternate_Motor_1_C');
+  assert.equal(e.tier, 8); assert.ok(!e.mam); assert.equal(r.tier, 4); assert.ok(r.mam); assert.ok(r.buildTier >= 6, 'Manufacturer Tier 6');
+});
+test("Tier'ımı önemse: düşük Tier'da alternatifler kısıtlanır, Tier 9'da hepsi", () => {
+  const F = require('../shared/core/freedom.js'), mk = pt => { const s = F.blank(); s.targets = [{ item: 'Desc_Motor_C', rate: 10 }]; s.allOpen = false; s.playerTier = pt; return F.compute(s); };
+  const lo = mk(2), hi = mk(9);
+  assert.ok(lo.ok && hi.ok); assert.ok(lo.plan.rows.filter(r => r.alt).length < hi.plan.rows.filter(r => r.alt).length);
+});

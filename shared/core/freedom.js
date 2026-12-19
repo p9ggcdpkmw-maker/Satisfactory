@@ -18,12 +18,14 @@
     if (key !== slKey) { slVal = SI.layout(plan, { groups: st.groups, maxFactories: st.maxFactories, capFactor: st.siteCap, minerClock: st.minerClock, region: st.region, noHub: st.depotWhere === 'factory' }); slKey = key; }
     return JSON.parse(JSON.stringify(slVal)); // relocate sonucu değiştirir; önbellek bozulmasın
   }
+  // "Tier'ımı önemse" (allOpen === false) ve save yokken: yalnız oyuncunun Tier'ında kurulabilen alternatifler (girdileri ve makinesi açık; türetilmiş, oyunda doğrulanmadı).
+  const altsByTier = pt => { const G = C.guide || require('./guide.js'); return D.recipes.filter(r => { if (!r.alt) return false; const a = G.altTier(r.id); return a.ok && a.buildTier <= pt; }).map(r => r.id); };
   function compute(state) {
     const st = migrate(state); LG.setDerate((st.beltPct || 100) / 100);
     if (!st.targets.length) return { ok: false, error: 'hedef yok' };
     const scarce = st.objective === 'scarce';
     const base = () => ({ targets: st.targets, objective: scarce ? 'raw' : st.objective, weights: scarce ? Object.assign(WD.resourceWeights(st.region), st.weights) : st.weights, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: st.node, powerMult: st.powerMult, clock: st.clock, evenClock: st.evenClock, sloops: st.sloops,
-      unlockedAlt: st.allOpen ? null : st.unlockedAlt, explain: false });
+      unlockedAlt: st.allOpen ? null : st.unlockedAlt || (st.allOpen === false && st.playerTier != null ? altsByTier(st.playerTier) : null), explain: false });
     const solve = extra => {
       const tg = {}; st.targets.concat(extra).forEach(t => { tg[t.item] = (tg[t.item] || 0) + t.rate; });
       let have = Object.assign({}, st.have), plan, res;
