@@ -98,6 +98,35 @@
     return { r, rawIds, haveIds, nR, A, b };
   }
 
+  // Alternatif tarif eşiği: kullanılan her alternatif için, o olmadan çözüm hammadde maliyetini (ağırlıklı) kaç % artırır = kazanç.
+  // Kazanç eşiğin (varsayılan %10) altındaysa ya da makine artışını karşılamıyorsa elenir (yasaklanır) ve yeniden çözülür. Kilitli tarife dokunulmaz.
+  const machOf = (S, model, opts) => { let m = 0; model.rec.forEach((r, j) => { m += S.r.x[j]; }); S.rawIds.forEach((i, j) => { const e = extractorFor(i, opts.node); m += S.r.x[S.nR + j] / (e.rate100 * (e.clock || 1)); }); return m; };
+  const pruneCache = new Map(); // hedef oranları ve ayarlar aynıysa elenenler aynıdır (hız ölçeği LP'yi doğrusal ölçekler)
+  function pruneAlts(opts) {
+    const thr = opts.altMinGain == null ? 0.10 : opts.altMinGain, pruned = [];
+    if (!(thr > 0) || opts.standardOnly) return { opts, pruned };
+    const mx = Math.max(...opts.targets.map(t => t.rate)), key = JSON.stringify([opts.targets.map(t => [t.item, Math.round(t.rate / mx * 1e4)]).sort(), Object.assign({}, opts, { targets: 0, have: opts.have && Object.keys(opts.have).length ? opts.have : 0 })]);
+    const hit = pruneCache.get(key); if (hit) return { opts: Object.assign({}, opts, { forbid: (opts.forbid || []).concat(hit.map(d => d.id)) }), pruned: hit };
+    for (let it = 0; it < 4; it++) {
+      const model = buildModel(opts), S = solveModel(opts, model); if (S.r.status !== 'optimal') break;
+      const M = machOf(S, model, opts), drop = [], os = Object.assign({}, opts, { standardOnly: true }), ms = buildModel(os), S0 = solveModel(os, ms), M0 = S0.r.status === 'optimal' ? machOf(S0, ms, os) : 0;
+      model.rec.forEach((r, j) => {
+        if (!r.alt || S.r.x[j] < EPS || (opts.locks || {})[r.o[0][0]] === r.id) return;
+        const o2 = Object.assign({}, opts, { forbid: (opts.forbid || []).concat(r.id) }), m2 = buildModel(o2), S2 = solveModel(o2, m2);
+        if (S2.r.status !== 'optimal') return; // bu tarif olmadan üretilemiyor: gerekli
+        // kazanç = en iyisi: (a) bu tarif olmadan planın maliyet artışı (b) yalnız bu tarif standart plana eklenince maliyet düşüşü
+        let gain = (S2.r.obj - S.r.obj) / Math.max(S2.r.obj, 1e-9), M2 = machOf(S2, m2, o2);
+        if (S0.r.status === 'optimal') { const o1 = Object.assign({}, opts, { unlockedAlt: [r.id] }), m1 = buildModel(o1), S1 = solveModel(o1, m1); if (S1.r.status === 'optimal') { const g1 = (S0.r.obj - S1.r.obj) / Math.max(S0.r.obj, 1e-9); if (g1 > gain) { gain = g1; M2 = M0; } } }
+        const inc = (M - M2) / Math.max(M2, 1e-9);
+        if (gain < thr || gain <= inc) drop.push({ id: r.id, name: r.n, gain: gain * 100, machInc: inc * 100 });
+      });
+      if (!drop.length) break;
+      opts = Object.assign({}, opts, { forbid: (opts.forbid || []).concat(drop.map(d => d.id)) }); pruned.push(...drop);
+    }
+    if (pruneCache.size > 200) pruneCache.clear(); pruneCache.set(key, pruned);
+    return { opts, pruned };
+  }
+
   const costLabel = obj => ({ raw: 'ağırlıklı hammadde', power: 'güç (MW)', machines: 'makine sayısı' }[obj || 'raw']);
 
   function plan(opts) {
@@ -105,6 +134,7 @@
     if (!(opts.clock >= 0.01 && opts.clock <= 2.5)) throw new Error('makine saat hızı 0,01 ile 2,5 arasında olmalı');
     if (!opts.targets || !opts.targets.length) throw new Error('hedef yok');
     opts.targets.forEach(t => { if (!D.items[t.item]) throw new Error('bilinmeyen eşya: ' + t.item); if (!(t.rate > 0)) throw new Error('hız > 0 olmalı'); });
+    const pr = pruneAlts(opts); opts = pr.opts;
     const model = buildModel(opts), S = solveModel(opts, model);
     if (S.r.status !== 'optimal') return { ok: false, status: S.r.status, error: 'plan çözülemedi (' + S.r.status + '): hedef seçili tariflerle üretilemiyor' };
     const x = S.r.x, EXTR = {};
@@ -137,7 +167,7 @@
       powerMW: rows.reduce((s, r) => s + r.powerMW, 0) + raw.reduce((s, r) => s + r.powerMW, 0),
       rawCost: S.r.obj
     };
-    const out = { ok: true, opts, rows, raw, fromStock, surplus, totals, objectiveLabel: costLabel(opts.objective), status: V.weakest(D.meta.status, 'calculated'),
+    const out = { ok: true, opts, rows, raw, fromStock, surplus, totals, objectiveLabel: costLabel(opts.objective), status: V.weakest(D.meta.status, 'calculated'), pruned: pr.pruned,
       meta: { gameVersion: D.meta.claimedGameVersion, dataStatus: D.meta.status, source: D.meta.source, objective: opts.objective, weights: Object.assign({}, WEIGHTS, opts.weights || {}) }, warnings: [] };
     if (opts.explain !== false) explain(out, model, S, opts);
     return out;

@@ -113,3 +113,8 @@ test('4 oyun sonu ürünü 2/dk: standart ve tüm tariflerle çözülür, kütle
   for (const standardOnly of [true, false]) { const p = P.plan({ targets, standardOnly, explain: false }); assert.ok(p.ok, p.error); assert.ok(balanceOk(p), 'kütle dengesi ' + standardOnly); }
   for (const n of ['AI Expansion Server', 'Nuclear Pasta']) { const p = P.plan({ targets: [{ item: id(n), rate: 2 }], explain: false }); assert.ok(p.ok, n + ': ' + p.error); assert.ok(balanceOk(p)); }
 });
+test('alternatif eşiği: kazancı %10 altı alternatif kullanılmaz, eşik 0 ise kullanılır', () => {
+  const t = [{ item: 'Desc_IronPlate_C', rate: 100 }], a = P.plan({ targets: t, explain: false }), b = P.plan({ targets: t, explain: false, altMinGain: 0 });
+  assert.ok(a.rows.filter(r => r.alt).length < b.rows.filter(r => r.alt).length);
+  a.pruned.forEach(d => assert.ok(d.gain < 10 || d.gain <= d.machInc));
+});

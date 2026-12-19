@@ -12,10 +12,10 @@ test('varsayılan amaç kıtlığa göre; petrol ağırlığını düşürmek pl
   assert.ok(oil(b) > oil(a) * 1.2, 'ucuz petrol: daha çok petrol kullanılır');
 });
 
-test('alternatif tarifler standarda göre demiri çok azaltır (720 → 100 altı), kıtlık amacıyla da', () => {
+test('alternatifler standarda göre demiri yarıdan fazla azaltır (720 → ~281); %10 eşiği küçük kazançlı zincirleri eler', () => {
   const std = F.compute(mk({ standardOnly: true })), alt = F.compute(mk({}));
   const iron = c => c.plan.raw.find(r => r.item === 'Desc_OreIron_C').rate;
-  assert.ok(iron(alt) < iron(std) / 5);
+  assert.ok(iron(alt) < iron(std) / 2); assert.ok(alt.plan.pruned.length > 0, 'eşik altı alternatifler elendi');
 });
 
 test('bölge: bakırın olmadığı dairede plan bakır kullanımını azaltır (ağırlık 1000)', () => {
