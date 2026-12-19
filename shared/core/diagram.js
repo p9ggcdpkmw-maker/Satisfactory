@@ -14,7 +14,7 @@
       const n = add({ id: 'r:' + r.id, kind: 'rec', title: r.outputs[0].name, sub: r.machineName + ' ×' + r.stack.machines, clockTxt: clockTxt(r), recipe: r.name, alt: r.alt, powerMW: r.powerMW });
       r.outputs.forEach(o => P(o.item, n, o.rate)); r.inputs.forEach(o => C(o.item, n, o.rate));
     });
-    (targets || []).forEach(t => C(t.item, add({ id: 'out:' + t.item, kind: 'out', title: (plan.rows.flatMap(r => r.outputs).find(o => o.item === t.item) || { name: t.item }).name, sub: t.sub || 'hedef ' + t.rate + '/dk' }), t.rate));
+    (targets || []).forEach(t => C(t.item, add({ id: 'out:' + t.item, kind: 'out', title: t.name || (plan.rows.flatMap(r => r.outputs).find(o => o.item === t.item) || { name: t.item }).name, sub: t.sub || 'hedef ' + t.rate + '/dk' }), t.rate));
     (plan.surplus || []).forEach(s => C(s.item, add({ id: 'sur:' + s.item, kind: 'sur', title: s.name, sub: 'fazla ' + Math.round(s.rate * 100) / 100 + '/dk' }), s.rate));
     const edges = [];
     Object.keys(cons).forEach(i => { const ps = prod[i] || [], tot = ps.reduce((s, p) => s + p.rate, 0); if (!tot) return;
