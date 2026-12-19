@@ -451,3 +451,7 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 - **Santral yakıtı plana dahil (şart):** `freedom.compute` -> `st.fuelInPlan` (varsayılan true), `st.fuelGen` ('auto': toplam güç 3 GW üstü Nükleer, altı Kömür; Kömür/Yakıt/Nükleer seçilebilir). Güç -> santral adedi -> yakıt+su hedefi döngüsü LP ile (6 tur), sonra tek yerleşim hesabı. Sonuç `c.fuel`. Nükleer atık modellenmedi. Arayüz: `#qFuelGen`. Test: `tests/core-fuel.test.js`.
 - **Kurulu fabrikalar eşya bazlı:** Rehber'de "Save'deki fabrikalarım plana katılsın mı?" tablosu (`haveCard`, `saveProd`): save'deki tarif çıktısı /dk (saat dahil) ve her eşya için Say kutusu; sayılan eşya `state.have` ile plandan düşer. "Hepsini say / Hiçbirini sayma". Başka işe gidip gitmediğini bilemez.
 - **Yapım şeması:** Rehber'deki tarif listesi yerine her fabrika/aşama için `buildCard`: soldan sağa kutu zinciri (makine adedi, çıktı, hız) + numaralı adımlar (makine, tarif, girdi nereden, çıktı nereye). `guide.build` aşamalara `ids` ekler.
+
+## Fabrika Paneli (sade yapım şeması)
+- Yeni sekme `fabrika` (`vFab`): fabrika düğmeleri + tek fabrikanın tüm yapım şeması. Haritadaki fabrika rozetine (`data-fac`) ya da Rehber kartındaki "Fabrika paneli" düğmesine tıklayınca açılır.
+- `buildCard`: kutu zinciri (N × makine, çıkan eşya, hız) + tek satırlık adımlar ("N × makine kur, hızı %X yap, tarif: Y, çıkanı Z'ye yolla"). Girdi/çıktı hızları "ayrıntı" altında. Ayrıntılı akış şemasına düğme var.

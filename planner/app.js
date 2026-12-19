@@ -67,7 +67,7 @@
 
   // ---- sekmeler ----
   // 15 maddelik menü. Gerçek içerik: real. Veri bekleyenler (save/oyun dosyası): soon. Eski sekme kimlikleri (plan, hammadde, moduller, harita, tasima, yol, isletme, kaynak) aynı.
-  const NAV = [['ana', 'Ana Panel', '⌂'], ['plan', 'Üretim Planlayıcı', '⚙'], ['rehber', 'Kurulum Rehberi', '✦'], ['moduller', 'Fabrika Genel Bakış', '▦'], ['akis', 'Üretim Akışı', '⇉', 1], ['harita', 'Dünya Haritası', '◍'], ['yerlesim', 'Fabrika Yerleşimi', '▣', 1], ['tasima', 'Lojistik Ağı', '⇄'],
+  const NAV = [['ana', 'Ana Panel', '⌂'], ['plan', 'Üretim Planlayıcı', '⚙'], ['rehber', 'Kurulum Rehberi', '✦'], ['fabrika', 'Fabrika Paneli', '▨'], ['moduller', 'Fabrika Genel Bakış', '▦'], ['akis', 'Üretim Akışı', '⇉', 1], ['harita', 'Dünya Haritası', '◍'], ['yerlesim', 'Fabrika Yerleşimi', '▣', 1], ['tasima', 'Lojistik Ağı', '⇄'],
     ['ansiklopedi', 'Tarif Ansiklopedisi', '☰'], ['alt', 'Alternatif Tarifler', '✦'], ['harddrive', 'Hard Drive', '◈'], ['isletme', 'Enerji ve İşletme', '⚡'], ['hammadde', 'Kaynak Analizi', '◉'], ['yol', 'Araştırmalar / Yol haritası', '✎'], ['kayit', 'Kayıtlar ve Planlar', '▤'], ['kaynak', 'Ayarlar ve Kaynak', '☼']];
   const NOPLAN = new Set(['ana', 'harita', 'akis', 'yerlesim', 'ansiklopedi', 'alt', 'harddrive', 'kayit', 'kaynak']); // hedef olmadan da açılan sekmeler
   function renderTabs() { $('tabs').innerHTML = NAV.map(([k, t, ic, soon0]) => { const soon = k === 'akis' ? !cur : k === 'yerlesim' ? !saveData : soon0; return `<button type="button" role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}${soon ? ' soon' : ''}" data-tab="${k}"><span class="ic" aria-hidden="true">${ic}</span>${t}${soon ? '<span class="badge">veri bekliyor</span>' : ''}</button>`; }).join(''); }
@@ -79,7 +79,7 @@
   }
   function viewNow() {
     renderTabs(); renderTargets();
-    const v = $('view'), fn = { ana: vHome, plan: vPlan, hammadde: vRaw, rehber: vGuide, moduller: vMods, harita: vMap, tasima: vLinks, yol: vRoad, isletme: vOps, kaynak: vSrc, akis: vAkis, yerlesim: vYerlesim, ansiklopedi: vEnc, alt: vAlt, harddrive: vHd, kayit: vRec }[tab];
+    const v = $('view'), fn = { ana: vHome, plan: vPlan, hammadde: vRaw, rehber: vGuide, fabrika: vFab, moduller: vMods, harita: vMap, tasima: vLinks, yol: vRoad, isletme: vOps, kaynak: vSrc, akis: vAkis, yerlesim: vYerlesim, ansiklopedi: vEnc, alt: vAlt, harddrive: vHd, kayit: vRec }[tab];
     if (!cur && !NOPLAN.has(tab)) v.innerHTML = '<p class="muted">Bir hedef eşya ve hız ekleyin (sağdaki panel). Plan otomatik hesaplanır.</p>'; else v.innerHTML = fn();
     renderStatus(); renderBottom();
     if (tab === 'harita') bindMap();
@@ -320,25 +320,36 @@
       <table><thead><tr><th>Eşya</th><th class="n">Save'de üretim /dk</th><th class="n">Plan istiyor /dk</th><th>Say</th></tr></thead><tbody>${items.map(i => `<tr><td>${esc(nm(i))}</td><td class="n">${f1(sp[i])}</td><td class="n">${made[i] ? f1(made[i]) : '-'}</td><td><input type="checkbox" data-have="${i}" ${on(i) ? 'checked' : ''} aria-label="${esc(nm(i))} save'deki fabrikamdan gelsin"></td></tr>`).join('')}</tbody></table>
       <p class="note">Save'deki tarif çıktısı ve makine hızına göre hesaplandı (Somersloop hariç). Bu üretimin başka işlere gittiğini bilemem: sayarsan hepsinin plana ayrıldığı varsayılır.</p></details>`;
   }
-  // Yapım şeması: bir fabrikanın bu aşamada kurulacak makineleri, sırayla ve soldan sağa kutular halinde; altında numaralı kurulum adımları (makine, tarif, hız, girdi nereden, çıktı nereye).
-  function buildCard(b, G) {
+  // Yapım şeması: bir fabrikanın makineleri sırayla, soldan sağa kutu zinciri; altında tek satırlık adımlar ("15 makine kur, şu hızda, şu tarifi seç, çıkanı şuraya gönder"). Girdi/çıktı hızları "Ayrıntı" altında.
+  const clockTr = t => { const p = (t || '1×%100').split(' + ').map(x => { const m = x.match(/^(\d+)×%(.+)$/); return m ? { n: +m[1], c: m[2] } : null; }).filter(Boolean); return p.length === 1 ? '%' + p[0].c.replace('.', ',') : p.map(x => x.n + ' makine %' + x.c.replace('.', ',')).join(' + '); };
+  const splitSub = sub => { const m = String(sub || '').match(/^(.*) ×(\d+)$/); return m ? { name: L(m[1]), n: +m[2] } : { name: L(sub || ''), n: 1 }; };
+  function buildCard(b, G, open) {
     const m = cur.modules.modules.find(x => x.id === b.id); if (!m) return '';
     const D0 = SFCore.diagram.build({ raw: m.extractors || [], rows: m.rows, fromStock: [], surplus: [] }, []), want = new Set(b.ids || []);
     const nodes = D0.nodes.filter(n => n.kind === 'raw' || n.kind === 'rec').sort((a, c) => a.col - c.col || a.row - c.row), mine = nodes.filter(n => want.has(n.id)), num = {}; mine.forEach((n, k) => { num[n.id] = k + 1; });
     if (!mine.length) return '';
     const rowOf = id => m.rows.find(r => 'r:' + r.id === id), lab = id => (G.letters[id] ? (id === 'hub' ? 'Merkez' : id.startsWith('mine:') ? 'Maden noktası' : 'Fabrika') + ' ' + G.letters[id] : id);
     const cols = {}; mine.forEach(n => (cols[n.col] = cols[n.col] || []).push(n));
-    const chain = Object.keys(cols).map(Number).sort((a, c) => a - c).map(c => `<div class="bcol">${cols[c].map(n => `<div class="bbox ${n.kind}"><span class="bnum">${num[n.id]}</span><b>${esc(L(n.sub))}</b><span>${esc(L(n.title))}${n.clockTxt ? ' · ' + esc(n.clockTxt) : ''}</span></div>`).join('')}</div>`).join('<div class="barrow" aria-hidden="true">➜</div>');
+    const chain = Object.keys(cols).map(Number).sort((a, c) => a - c).map(c => `<div class="bcol">${cols[c].map(n => { const sb = splitSub(n.sub); return `<div class="bbox ${n.kind}"><span class="bnum">${num[n.id]}</span><b>${sb.n} × ${esc(sb.name)}</b><span>${esc(L(n.title))}</span>${n.kind === 'rec' ? `<span>hız ${esc(clockTr(n.clockTxt))}</span>` : ''}</div>`; }).join('')}</div>`).join('<div class="barrow" aria-hidden="true">➜</div>');
     const steps = mine.map(n => {
-      if (n.kind === 'raw') { const e = (m.extractors || []).find(x => 'raw:' + x.item === n.id); return `<li value="${num[n.id]}"><b>${esc(L(n.sub))}</b> kur → <b>${esc(L(n.title))}</b> ${f1(n.rate)}/dk${e && e.stack && e.stack.frac > 0.001 ? ' <span class="muted">(son madenci kısmi hızda)</span>' : ''}</li>`; }
+      const sb = splitSub(n.sub);
+      if (n.kind === 'raw') return `<li value="${num[n.id]}"><b>${sb.n} × ${esc(sb.name)}</b> kur, <b>${esc(L(n.title))}</b> çıkar.</li>`;
       const r = rowOf(n.id); if (!r) return '';
-      const ins = r.inputs.map(o => { const ed = D0.edges.filter(x => x.to === n.id && x.item === o.item), from = ed.length ? ed.map(x => num[x.from] ? num[x.from] + '. adım' : 'bu fabrikanın başka aşamasında kurulan makine').filter(Boolean).join(' + ') : ((cur.modules.links || []).filter(l => l.to === m.id && l.item === o.item).map(l => lab(l.from)).join(' + ') || 'dışarıdan');
-        return `${esc(L(o.name))} ${f1(o.rate)}/dk <span class="muted">← ${esc(from)}</span>`; }).join('; ');
-      const outs = r.outputs.map(o => { const ed = D0.edges.filter(x => x.from === n.id && x.item === o.item), to = ed.map(x => num[x.to] ? num[x.to] + '. adım' : 'bu fabrikanın başka aşamasında kurulan makine').filter(Boolean).join(' + '), ln = (cur.modules.links || []).filter(l => l.from === m.id && l.item === o.item).map(l => lab(l.to)).join(' + ');
-        return `${esc(L(o.name))} ${f1(o.rate)}/dk <span class="muted">→ ${esc([to, ln].filter(Boolean).join(' + ') || 'fazla / depo')}</span>`; }).join('; ');
-      return `<li value="${num[n.id]}"><b>${n.sub ? esc(L(n.sub)) : ''}</b> · makine × hız: ${esc(n.clockTxt || '1×%100')}<div>Tarif: ${esc(L(n.recipe))}${n.alt ? ' <span class="tag est" title="Hard Drive araştırmasıyla açılır; açık değilse standart tarifle kur">alternatif</span>' : ''}</div><div>Girdi: ${ins || '-'}</div><div>Çıktı: ${outs || '-'}</div></li>`;
+      const dest = r.outputs.flatMap(o => { const ed = D0.edges.filter(x => x.from === n.id && x.item === o.item).map(x => num[x.to] ? num[x.to] + '. adım (' + splitSub(D0.nodes.find(y => y.id === x.to).sub).name + ')' : 'bu fabrikanın başka aşamasındaki makine'), ln = (cur.modules.links || []).filter(l => l.from === m.id && l.item === o.item).map(l => lab(l.to)); return ed.concat(ln); });
+      const ins = r.inputs.map(o => { const ed = D0.edges.filter(x => x.to === n.id && x.item === o.item), from = ed.length ? ed.map(x => num[x.from] ? num[x.from] + '. adım' : 'bu fabrikanın başka aşaması').join(' + ') : ((cur.modules.links || []).filter(l => l.to === m.id && l.item === o.item).map(l => lab(l.from)).join(' + ') || 'dışarıdan'); return `${esc(L(o.name))} ${f1(o.rate)}/dk <span class="muted">← ${esc(from)}</span>`; }).join('; ');
+      const outs = r.outputs.map(o => `${esc(L(o.name))} ${f1(o.rate)}/dk`).join('; ');
+      return `<li value="${num[n.id]}"><b>${sb.n} × ${esc(sb.name)}</b> kur, hızı <b>${esc(clockTr(n.clockTxt))}</b> yap, tarif: <b>${esc(L(n.recipe))}</b>${n.alt ? ' <span class="tag est" title="Hard Drive araştırmasıyla açılır; açık değilse standart tarifle kur">alternatif</span>' : ''}. Çıkanı ${dest.length ? '<b>' + esc([...new Set(dest)].join(', ')) + '</b>' : 'depoya / fazla'} yolla.<details class="bdet"><summary class="muted">ayrıntı</summary><div>Girdi: ${ins || '-'}</div><div>Çıktı: ${outs}</div></details></li>`;
     }).join('');
-    return `<div class="bcard"><div class="bhead"><b>${esc(b.module)}</b> <span class="muted">+${f1(b.mw)} MW</span></div><div class="bchain">${chain}</div><ol class="bsteps">${steps}</ol></div>`;
+    return `<div class="bcard"><div class="bhead"><b>${esc(b.module)}</b> <span class="muted">+${f1(b.mw)} MW</span> ${open ? '' : `<button type="button" data-fac="${esc(b.id)}" class="bopen">Fabrika paneli ▸</button>`}</div><div class="bchain">${chain}</div><ol class="bsteps">${steps}</ol></div>`;
+  }
+  let facSel = '';
+  function vFab() {
+    const res = cur.modules, G = C.guide.build(res, nm, state.unlockedSchematics, state.playerTier || 0, state.reserve, state.genClock), mods = G.modules, sel = mods.find(g => g.id === facSel) || mods[0];
+    const m = res.modules.find(x => x.id === sel.id), ids = (m.rows.map(r => 'r:' + r.id)).concat((m.extractors || []).map(e => 'raw:' + e.item));
+    const title = `${sel.label}${sel.raws.length ? ' (' + sel.raws.map(x => L(x).replace(/ \(.*\)$/, '')).join(', ') + ')' : ' (montaj)'}`;
+    return `<div class="facbar">${mods.map(g => `<button type="button" data-fac="${esc(g.id)}" class="${g.id === sel.id ? 'on' : ''}">${esc(g.label)}</button>`).join(' ')}</div>
+      <p class="note">${esc(sel.where)}. Kutular soldan sağa akışı gösterir; numaralar adımlara karşılık gelir.</p>${buildCard({ id: sel.id, module: title, mw: m.powerMW, ids }, G, true)}
+      <p><button type="button" data-guide="${esc(sel.id)}" data-gotoguide="1">Ayrıntılı akış şeması (Rehber)</button></p>`;
   }
   function vGuide() {
     const res = cur.modules, G = C.guide.build(res, nm, state.unlockedSchematics, state.playerTier || 0, state.reserve, state.genClock), by = Object.fromEntries(res.modules.map(m => [m.id, m]));
@@ -516,7 +527,7 @@
       const label = hubM ? 'Montaj merkezi' : (ic.length ? ic.map(r => (C.modules.FAM[r] || nm(r)).replace(/ \(.*\)$/, '')).join(' + ') + (m.id.startsWith('mine:') ? ' madeni' : ' fabrikası') : 'Montaj fabrikası');
       const pw = hubM || !ic.length ? 22 : ic.length * 18 + 4, px0 = x - pw / 2, tw = label.length * fz * 0.6; let ly = y + 4; while (lab.some(b => Math.abs(b.y - ly) < fz * 1.1 && x + pw / 2 + 4 < b.x + b.w && b.x < x + pw / 2 + 4 + tw)) ly += fz * 1.15; lab.push({ x: x + pw / 2 + 4, y: ly, w: tw });
       const badge = hubM || !ic.length ? `<rect x="${px0}" y="${y - 11}" width="22" height="22" rx="11" fill="#19d3c5" stroke="#fff" stroke-width="1.5"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="#06202a">${hubM ? 'M' : '⚙'}</text>` : `<rect x="${px0}" y="${y - 11}" width="${pw}" height="22" rx="11" fill="#0b1b24" stroke="#fff" stroke-width="1.5"/>${ic.map((r, k) => SFIcons.glyph(r, px0 + 11 + k * 18, y, 8, RES_COLOR[r] || '#fff')).join('')}`;
-      g += `<g>${badge}<text x="${x + pw / 2 + 4}" y="${ly}" fill="#fff" font-size="${fz}" font-weight="700" paint-order="stroke" stroke="#000" stroke-width="3">${esc(label)}</text><title>${esc(m.name)}</title></g>`; });
+      g += `<g data-fac="${esc(m.id)}" style="cursor:pointer">${badge}<text x="${x + pw / 2 + 4}" y="${ly}" fill="#fff" font-size="${fz}" font-weight="700" paint-order="stroke" stroke="#000" stroke-width="3">${esc(label)}</text><title>${esc(m.name)} (tıkla: fabrika paneli)</title></g>`; });
     curMods().links.forEach(l => { const a = curMods().modules.find(m => m.id === l.from).placement, b = curMods().modules.find(m => m.id === l.to).placement; if (a && b) g += `<line x1="${sx(a.x)}" y1="${sy(a.y)}" x2="${sx(b.x)}" y2="${sy(b.y)}" stroke="#f4a340" stroke-width="1" stroke-dasharray="4 3" opacity=".7"/>`; });
     const legend = Object.keys(RES_COLOR).filter(k => k !== 'Desc_GeothermalEnergy_C').map(k => `<label><input type="checkbox" data-res="${k}" ${mapRes.has(k) ? 'checked' : ''}><svg width="14" height="14" viewBox="-8 -8 16 16" aria-hidden="true">${SFIcons.glyph(k, 0, 0, 6.5, RES_COLOR[k])}</svg>${esc(nm(k))}</label>`).join('');
     return `<div class="mapgrid"><div class="mapmain"><div class="mapbar"><button type="button" data-zoom="in" aria-label="Yakınlaştır">＋</button><button type="button" data-zoom="out" aria-label="Uzaklaştır">－</button><button type="button" data-zoom="reset">Sıfırla</button> <button type="button" data-region class="${picking ? 'on' : ''}" aria-pressed="${picking}">📍 Bölge seç${picking ? ' (haritaya tıkla)' : ''}</button>${state.region ? ` <label>Yarıçap <input id="regKm" type="number" min="0.2" max="12" step="0.1" value="${+state.region.km.toFixed(1)}" style="width:4.5em"> km</label> <button type="button" data-region-clear>Bölgeyi kaldır</button>` : ''} <button type="button" data-measure class="${measuring ? 'on' : ''}" aria-pressed="${measuring}">📏 Mesafe ölç${measuring ? ' (açık)' : ''}</button> <input id="mapQ" type="search" value="${esc(mapQ)}" placeholder="Ara: iron pure, X3Y1, dune desert, somersloop" aria-label="Haritada ara" style="width:22em">${sr.active ? ` <b>${sr.nodes.length + sr.coll.length}</b> sonuç <button type="button" data-mapfit>Sonuçlara git</button>` : ''}<span class="muted"> Tekerlek: yakınlaştır · sürükle: kaydır · tıkla: bilgi</span></div>${measureInfo()}
@@ -754,6 +765,8 @@ ${nodeInfo()}</aside></div>`;
     const fnode = e.target.closest('g[data-fn]'); if (fnode || e.target.closest('svg[aria-label="Üretim akış şeması"]')) { flowSel = fnode && fnode.dataset.fn !== flowSel ? fnode.dataset.fn : null; const gg = $('fg'); if (gg) { gg.classList.toggle('hasSel', !!flowSel); gg.querySelectorAll('.fe').forEach(x => x.classList.toggle('hl', !!flowSel && (x.dataset.from === flowSel || x.dataset.to === flowSel))); gg.querySelectorAll('.fn').forEach(x => x.classList.toggle('sel', x.dataset.fn === flowSel)); } return; }
     if (e.target.closest('[data-flowundo]')) { if (flowHist.length) { flowFut.push(JSON.stringify(flowPos)); flowPos = JSON.parse(flowHist.pop()); localStorage.setItem('sf-flowpos', JSON.stringify(flowPos)); view(); } return; }
     if (e.target.closest('[data-flowredo]')) { if (flowFut.length) { flowHist.push(JSON.stringify(flowPos)); flowPos = JSON.parse(flowFut.pop()); localStorage.setItem('sf-flowpos', JSON.stringify(flowPos)); view(); } return; }
+    const fc = e.target.closest('[data-fac]'); if (fc && !picking && !measuring && !moveMod) { facSel = fc.dataset.fac; tab = 'fabrika'; view(); return; }
+    const gg0 = e.target.closest('[data-gotoguide]'); if (gg0) { guideSel = gg0.dataset.guide; tab = 'rehber'; flowT.auto = true; view(); return; }
     const gu = e.target.closest('[data-guide]'); if (gu) { guideSel = gu.dataset.guide; flowT.auto = true; view(); return; }
     const fo = e.target.closest('[data-focus]'); if (fo) { flowOnly = fo.dataset.focus; flowT.auto = true; view(); return; }
     if (e.target.closest('[data-flowlab]')) { flowLabels = !flowLabels; view(); return; }

@@ -124,7 +124,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.fill('#qItem', 'Turbo Motor'); await pg.fill('#qRate', '17'); await pg.click('#btnAdd'); await pg.waitForTimeout(400); ok(!(await pg.locator('#warn').innerText()).includes('bulunamadı'), 'hedef: EN adı yazınca EN+TR modunda da bulunur');
   // FICSIT kabuğu: 15 sekme, plansız açılan sekmeler, toplandı işareti, dürüst kayıt kutusu
   await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button');
-  ok((await pg.locator('#tabs button').count()) === 16, 'kabuk: 16 gezinme öğesi');
+  ok((await pg.locator('#tabs button').count()) === 17, 'kabuk: 17 gezinme öğesi');
   await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button');
   for (const t of ['ana', 'harita', 'akis', 'yerlesim', 'ansiklopedi', 'alt', 'harddrive', 'kayit', 'kaynak']) { await pg.click(`[data-tab=${t}]`); ok((await pg.locator('#view').innerText()).length > 30, 'plansız sekme ' + t); }
   await pg.click('[data-tab=kayit]'); ok(await pg.locator('#saveDrop').isVisible(), 'kayıt: save kutusu görünür');
@@ -156,6 +156,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   { const gt = await pg.locator('#view').innerText(); ok(gt.includes('harita üzerinde') && /Fabrika A/.test(gt), 'rehber: harf ve harita yönü'); ok((await pg.locator('.bcard .bsteps li').count()) > 3 && (await pg.locator('.bcard .bchain .bbox').count()) > 3, 'rehber: fabrika yapım şeması ve adımlar'); ok(/Makineler, santraller ve bant\/boru/.test(await pg.locator('#view details').filter({ hasText: 'İnşaat malzemesi' }).first().textContent()), 'inşaat malzemesine bant/boru eklendi'); await pg.locator('[data-guide]').first().click(); await pg.waitForSelector('#flowbox svg'); ok((await pg.locator('#view').innerText()).includes('Kurulacak makineler'), 'rehber: fabrika şeması ve makine listesi'); await pg.click('[data-tab=moduller]'); }
   await pg.waitForSelector('#depotWhere'); { const tx = await pg.locator('#view').innerText(); ok(tx.includes("Depot'a ayrılan üretim") && tx.includes('Merkez (montaj + Depot)') && /\d+ fabrika \+ merkez/.test(tx), 'oyun sonu planı: Depot ve merkez'); }
   { const n = (await pg.locator('#view .cards > .card').allInnerTexts()).filter(t => /^(Merkez|.*(fabrikası|madeni) ·)/.test(t.trim())).length; ok(n >= 2 && n <= 13, 'oyun sonu planı: otomatik fabrika sayısı makul (' + n + ')'); }
+  await pg.click('[data-tab=harita]'); await pg.evaluate(() => document.querySelector('svg.map [data-fac]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await pg.waitForSelector('.facbar'); ok((await pg.locator('.bcard .bchain .bbox').count()) > 1 && (await pg.locator('.bsteps li').first().innerText()).includes('kur'), 'harita: fabrikaya tıklayınca fabrika paneli açılır'); await pg.click('[data-tab=moduller]'); await pg.waitForSelector('#depotWhere');
   await pg.selectOption('#gA', 'Desc_OreIron_C'); await pg.selectOption('#gB', 'Desc_OreCopper_C'); await pg.click('[data-gadd]'); ok((await pg.locator('[data-grm]').count()) === 1, 'fabrika grubu eklendi');
   const bad = errs.filter(e => !/cdn\.tailwindcss|fonts\.g|ERR_|Failed to load resource/.test(e)); ok(!bad.length, 'JS hatası yok ' + bad.join(' | '));
   await b.close(); srv.close();

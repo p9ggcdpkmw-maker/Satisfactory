@@ -71,3 +71,4 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C
 .bbox{position:relative;min-width:150px;padding:6px 8px 6px 26px;border-radius:4px;background:#3a4a56;color:#fff;font-size:12px;display:flex;flex-direction:column}.bbox.raw{background:#5b7a99}.bbox b{font-size:13px}.bbox span:not(.bnum){color:#ffd9a8}
 .bnum{position:absolute;left:6px;top:6px;width:15px;height:15px;line-height:15px;text-align:center;border-radius:50%;background:#F28C28;color:#171A1D;font-size:10px;font-weight:700}
 .bsteps{margin:8px 0 0;padding-left:26px}.bsteps li{margin:6px 0;line-height:1.35}.bsteps li div{font-size:13px}
+.facbar{margin:6px 0}.facbar button.on{background:#0e665f;border-color:#20d6c6;color:#fff}.bopen{float:right;font-size:12px}.bdet{display:inline-block;margin-left:8px}.bdet div{font-size:12px;margin-top:2px}
