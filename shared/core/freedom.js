@@ -3,9 +3,9 @@
 (function (g) {
   const C = g.SFCore || {};
   const P = C.planner || require('./planner.js'), WD = C.world || require('./world.js'), M = C.modules || require('./modules.js'), SI = C.sites || require('./sites.js'), LG = C.logistics || require('./logistics.js'), OV = C.overflow || require('./overflow.js'), R = C.roadmap || require('./roadmap.js');
-  const SCHEMA = 1, KEY = 'sf_planner_state_v1'; // eski uygulamaların anahtarlarından ayrı
+  const D = g.SFData || require('../data/gamedata.js'), SCHEMA = 1, KEY = 'sf_planner_state_v1'; // eski uygulamaların anahtarlarından ayrı
   const blank = () => ({ schemaVersion: SCHEMA, targets: [], objective: 'scarce', weights: {}, region: null, collected: {}, standardOnly: false, locks: {}, forbid: [], have: {}, unlockedAlt: null,
-    unlockedSchematics: null, node: { purity: 'pure', clock: 1 }, clock: 1, powerMult: 1, generators: {}, reserve: 0.15, genClock: 1, budget: { mode: 'proportional', order: [] }, scenarios: {}, sloops: {}, built: {}, depot: {}, elevator: { phases: [], delivered: {} }, combined: false, groups: [], maxFactories: 0, siteCap: 1.5, minerClock: 1, playerTier: 0, beltPct: 100, depotExtra: {}, depotWhere: 'hub', placement: {}, rejected: [], done: [], notes: '' });
+    unlockedSchematics: null, node: { purity: 'pure', clock: 1 }, clock: 1, powerMult: 1, generators: {}, reserve: 0.15, genClock: 1, fuelInPlan: true, fuelGen: 'auto', budget: { mode: 'proportional', order: [] }, scenarios: {}, sloops: {}, built: {}, depot: {}, elevator: { phases: [], delivered: {} }, combined: false, groups: [], maxFactories: 0, siteCap: 1.5, minerClock: 1, playerTier: 0, beltPct: 100, depotExtra: {}, depotWhere: 'hub', placement: {}, rejected: [], done: [], notes: '' });
   const migrate = s => { // n -> n+1 saf fonksiyonlar; bilinmeyen/yeni sürüm reddedilir, veri değişmez
     if (!s || typeof s !== 'object') throw new Error('geçersiz plan dosyası');
     if (s.schemaVersion > SCHEMA) throw new Error('bu plan daha yeni bir sürümden (' + s.schemaVersion + ')');
@@ -24,24 +24,47 @@
     const scarce = st.objective === 'scarce';
     const base = () => ({ targets: st.targets, objective: scarce ? 'raw' : st.objective, weights: scarce ? Object.assign(WD.resourceWeights(st.region), st.weights) : st.weights, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: st.node, powerMult: st.powerMult, clock: st.clock, evenClock: st.evenClock, sloops: st.sloops,
       unlockedAlt: st.unlockedAlt, explain: false });
-    let have = Object.assign({}, st.have), plan, res;
-    for (let pass = 0; pass < 3; pass++) {
-      plan = P.plan(Object.assign(base(), { have }));
-      if (!plan.ok) return plan;
-      res = st.maxFactories > 0 ? siteLayout(plan, st) : M.split(plan, { combined: st.combined, region: st.region, groups: st.groups });
-      const rej = res.modules.filter(m => st.rejected.includes(m.id));
-      if (!rej.length) break;
-      // reddedilen modül dışarıdan (zaten var) sağlanır: ihracatı "bende var" olur
-      const add = {}; res.links.filter(l => st.rejected.includes(l.from) && !st.rejected.includes(l.to)).forEach(l => (add[l.item] = (add[l.item] || 0) + l.rate));
-      const next = Object.assign({}, st.have); Object.entries(add).forEach(([i, r]) => (next[i] = Math.max(next[i] || 0, r)));
-      if (JSON.stringify(next) === JSON.stringify(have)) break; have = next;
+    const solve = extra => {
+      const tg = {}; st.targets.concat(extra).forEach(t => { tg[t.item] = (tg[t.item] || 0) + t.rate; });
+      let have = Object.assign({}, st.have), plan, res;
+      for (let pass = 0; pass < 3; pass++) {
+        plan = P.plan(Object.assign(base(), { targets: Object.entries(tg).map(([item, rate]) => ({ item, rate })), have }));
+        if (!plan.ok) return { plan };
+        res = st.maxFactories > 0 ? siteLayout(plan, st) : M.split(plan, { combined: st.combined, region: st.region, groups: st.groups });
+        const rej = res.modules.filter(m => st.rejected.includes(m.id));
+        if (!rej.length) break;
+        // reddedilen modül dışarıdan (zaten var) sağlanır: ihracatı "bende var" olur
+        const add = {}; res.links.filter(l => st.rejected.includes(l.from) && !st.rejected.includes(l.to)).forEach(l => (add[l.item] = (add[l.item] || 0) + l.rate));
+        const next = Object.assign({}, st.have); Object.entries(add).forEach(([i, r]) => (next[i] = Math.max(next[i] || 0, r)));
+        if (JSON.stringify(next) === JSON.stringify(have)) break; have = next;
+      }
+      return { plan, res, have };
+    };
+    // Santral yakıtı: makine gücü -> santral adedi -> yakıt (+su) hedefi -> yeniden hesap; adet değişmeyene dek (en çok 5 tur).
+    let extra = [], fuel = null, out = solve(extra);
+    if (!out.plan.ok) return out.plan;
+    if (st.fuelInPlan) {
+      // otomatik: 3 GW üstü Nükleer (yakıt çubuğu az, atık hesaba katılmaz), altı Kömür
+      const gid = st.fuelGen && st.fuelGen !== 'auto' ? st.fuelGen : (out.plan.totals.powerMW > 3000 ? 'Build_GeneratorNuclear_C' : 'Build_GeneratorCoal_C');
+      const gen = D.machines[gid], f = D.genFuel.find(x => x.gen === gid);
+      if (gen && gen.gen && f) {
+        const gc = st.genClock || 1, ext = n => { const e = [{ item: f.fuel, rate: n * f.perMin * gc }]; if (f.water) e.push({ item: 'Desc_Water_C', rate: n * f.water * gc }); return e; }, tgOf = e => { const tg = {}; st.targets.concat(e).forEach(t => { tg[t.item] = (tg[t.item] || 0) + t.rate; }); return Object.entries(tg).map(([item, rate]) => ({ item, rate })); };
+        let n = -1, pl = out.plan; // yineleme yalnız LP ile (yerleşim yok): hızlı
+        for (let k = 0; k < 6; k++) {
+          const cnt = Math.max(1, Math.ceil(pl.totals.powerMW * (1 + st.reserve) / (gen.gen.mw * gc) - 1e-9));
+          if (cnt === n) break; n = cnt;
+          const p2 = P.plan(Object.assign(base(), { targets: tgOf(ext(n)), have: Object.assign({}, st.have) })); if (!p2.ok) { n = -1; break; } pl = p2;
+        }
+        if (n > 0) { const o2 = solve(ext(n)); if (o2.plan.ok) { out = o2; fuel = { gen: gid, count: n, fuel: f.fuel, rate: n * f.perMin * gc, water: f.water ? n * f.water * gc : 0 }; } }
+      }
     }
+    let { plan, res, have } = out;
     OV.depotWhere(plan, res, st.depotExtra, st.depotWhere);
     M.relocate(res, st.placement);
     const unlocked = st.unlockedSchematics ? new Set(st.unlockedSchematics) : null;
     const roadmap = R.build(plan, res, { unlocked });
     roadmap.steps.forEach(s => (s.done = st.done.includes(s.id)));
-    return { ok: true, state: st, plan, modules: res, roadmap, have };
+    return { ok: true, state: st, plan, modules: res, roadmap, have, fuel };
   }
   const summary = c => ({ powerMW: c.plan.totals.powerMW, machines: c.plan.totals.machines, raw: Object.fromEntries(c.plan.raw.map(r => [r.item, r.rate])), rows: Object.fromEntries(c.plan.rows.map(r => [r.id, r.exact])) });
   function diff(a, b) {

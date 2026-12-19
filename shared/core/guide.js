@@ -40,11 +40,11 @@
     const mods = res.modules, letters = {};
     // gereken en yüksek Tier ve aşamalar: satırlar tarif ve makinenin açıldığı Tier'a göre
     const info = {}; mods.forEach(m => {
-      const stages = {}, special = new Set(), stMW = {}, stMiles = {}; let need = 0;
-      const add = (label, ids, mw) => { const u = ids.map(unlockOf), top = u.filter(x => x.tier != null).sort((a, b) => b.tier - a.tier)[0], open = top ? (top.tier === 0 ? true : unlocked ? unlocked.has(top.sch) : playerTier != null ? top.tier <= playerTier : null) : null; if (top && top.tier > 0) (stMiles[top.tier] = stMiles[top.tier] || {})[top.sch] = { id: top.sch, n: top.schN, tier: top.tier, open }; if (top && top.tier > 0) label += ' [' + top.schN + (open == null ? '' : open ? ' ✓ açık' : ' ✗ kapalı') + ']'; num = u.filter(x => x.tier != null).map(x => x.tier), t = num.length ? Math.max(...num) : 0; u.filter(x => x.tier == null).forEach(x => special.add(x.kind)); const sp = u.find(x => x.tier == null && x.kindSch); if (sp) label += ' ⚠ ' + sp.kind + (unlocked ? (unlocked.has(sp.kindSch) ? ' ✓ açık' : ' ✗ kapalı') + ' (kapalıysa standart tarif)' : ' gerekir (yoksa standart tarif)'); (stages[t] = stages[t] || []).push(label); stMW[t] = (stMW[t] || 0) + (mw || 0); need = Math.max(need, t); };
-      m.rows.forEach(r => add(r.name + ' (' + r.machineName + ')', [r.id, bRec(r.machine)], r.powerMW));
-      (m.extractors || []).forEach(e => add(e.name + ' (' + e.extractorName + ')', [bRec(e.extractor)], e.powerMW));
-      info[m.id] = { start: Object.keys(stages).map(Number).sort((a, b) => a - b)[0] || 0, need, special: [...special], stages: Object.keys(stages).map(Number).sort((a, b) => a - b).map(t => ({ tier: t, items: stages[t], mw: stMW[t], miles: Object.values(stMiles[t] || {}) })) };
+      const stages = {}, stIds = {}, special = new Set(), stMW = {}, stMiles = {}; let need = 0;
+      const add = (label, ids, mw, key) => { const u = ids.map(unlockOf), top = u.filter(x => x.tier != null).sort((a, b) => b.tier - a.tier)[0], open = top ? (top.tier === 0 ? true : unlocked ? unlocked.has(top.sch) : playerTier != null ? top.tier <= playerTier : null) : null; if (top && top.tier > 0) (stMiles[top.tier] = stMiles[top.tier] || {})[top.sch] = { id: top.sch, n: top.schN, tier: top.tier, open }; if (top && top.tier > 0) label += ' [' + top.schN + (open == null ? '' : open ? ' ✓ açık' : ' ✗ kapalı') + ']'; num = u.filter(x => x.tier != null).map(x => x.tier), t = num.length ? Math.max(...num) : 0; u.filter(x => x.tier == null).forEach(x => special.add(x.kind)); const sp = u.find(x => x.tier == null && x.kindSch); if (sp) label += ' ⚠ ' + sp.kind + (unlocked ? (unlocked.has(sp.kindSch) ? ' ✓ açık' : ' ✗ kapalı') + ' (kapalıysa standart tarif)' : ' gerekir (yoksa standart tarif)'); (stages[t] = stages[t] || []).push(label); (stIds[t] = stIds[t] || []).push(key); stMW[t] = (stMW[t] || 0) + (mw || 0); need = Math.max(need, t); };
+      m.rows.forEach(r => add(r.name + ' (' + r.machineName + ')', [r.id, bRec(r.machine)], r.powerMW, 'r:' + r.id));
+      (m.extractors || []).forEach(e => add(e.name + ' (' + e.extractorName + ')', [bRec(e.extractor)], e.powerMW, 'raw:' + e.item));
+      info[m.id] = { start: Object.keys(stages).map(Number).sort((a, b) => a - b)[0] || 0, need, special: [...special], stages: Object.keys(stages).map(Number).sort((a, b) => a - b).map(t => ({ tier: t, items: stages[t], ids: stIds[t], mw: stMW[t], miles: Object.values(stMiles[t] || {}) })) };
     });
 
     // kurulum sırası (harf): en erken başlanabilen (ilk aşamanın Tier'ı küçük) önce; eşitse tamamlanması daha erken olan, sonra küçük olan; merkez (M) her zaman sonda
@@ -79,7 +79,7 @@
     const SCH = Object.fromEntries(D.schematics.map(x => [x.id, x]));
     const prog = {}; mods.forEach(m => info[m.id].stages.forEach(st => {
       const p = prog[st.tier] || (prog[st.tier] = { tier: st.tier, miles: {}, builds: [], mw: 0 });
-      st.miles.forEach(x => { p.miles[x.id] = x; }); p.builds.push({ module: letters[m.id] ? label(m) : m.id, id: m.id, items: st.items, mw: st.mw || 0 }); p.mw += st.mw || 0;
+      st.miles.forEach(x => { p.miles[x.id] = x; }); p.builds.push({ module: letters[m.id] ? label(m) : m.id, id: m.id, items: st.items, ids: st.ids, mw: st.mw || 0 }); p.mw += st.mw || 0;
     }));
     const program = Object.keys(prog).map(Number).sort((a, b) => a - b).map(t => {
       const p = prog[t], miles = Object.values(p.miles).map(x => ({ ...x, cost: ((SCH[x.id] || {}).cost || []).map(([i, a]) => ({ item: i, name: nm(i), amount: a })) })), toUnlock = miles.filter(x => x.open !== true);

@@ -446,3 +446,8 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 - `logiMat(modules)` (planner/app.js): bant/boru seçilen bağlantıların malzemesi inşaat toplamına eklendi; tren/kamyon/drone yolu, direk, yükseltici yok. Test: "inşaat malzemesine bant/boru eklendi".
 - "HARD DRİVE" noktalı İ: chip etiketleri `lang="en"`.
 - YAPILMADI (bilerek): santral yakıtını LP'ye/ham toplama katmak (tabloda zaten Yakıt /dk var, LP'yi değiştirir, riskli); kurulu makine çıktısını hedeften düşmek (anlamı belirsiz); FModel/arazi/azot/oyun içi ölçüm (dış veri gerekir).
+
+## Kullanıcı kararları (19 Aralık): kurulu fabrikalar, santral yakıtı, yapım şeması
+- **Santral yakıtı plana dahil (şart):** `freedom.compute` -> `st.fuelInPlan` (varsayılan true), `st.fuelGen` ('auto': toplam güç 3 GW üstü Nükleer, altı Kömür; Kömür/Yakıt/Nükleer seçilebilir). Güç -> santral adedi -> yakıt+su hedefi döngüsü LP ile (6 tur), sonra tek yerleşim hesabı. Sonuç `c.fuel`. Nükleer atık modellenmedi. Arayüz: `#qFuelGen`. Test: `tests/core-fuel.test.js`.
+- **Kurulu fabrikalar eşya bazlı:** Rehber'de "Save'deki fabrikalarım plana katılsın mı?" tablosu (`haveCard`, `saveProd`): save'deki tarif çıktısı /dk (saat dahil) ve her eşya için Say kutusu; sayılan eşya `state.have` ile plandan düşer. "Hepsini say / Hiçbirini sayma". Başka işe gidip gitmediğini bilemez.
+- **Yapım şeması:** Rehber'deki tarif listesi yerine her fabrika/aşama için `buildCard`: soldan sağa kutu zinciri (makine adedi, çıktı, hız) + numaralı adımlar (makine, tarif, girdi nereden, çıktı nereye). `guide.build` aşamalara `ids` ekler.
