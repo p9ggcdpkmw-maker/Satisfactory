@@ -33,7 +33,25 @@
     for (let pass = 0; pass < 4; pass++) cols.forEach(c => { c.forEach(n => { const nb = edges.filter(e => e.to === n.id || e.from === n.id).map(e => byId[e.to === n.id ? e.from : e.to].row); n.bary = nb.length ? nb.reduce((a, b) => a + b, 0) / nb.length : n.row; }); c.sort((a, b) => a.bary - b.bary).forEach((n, i) => (n.row = i)); });
     return { nodes, edges, cols: cols.length };
   }
-  const api = { build };
+  // Tek hedefe odak: ortak fabrikanın yalnız o hedefe giden payı. Pay = düğümün çıkış akışının hedefe giden oranı (hedeften geriye, geri oklar hariç).
+  // Kutu adedi ve ok hızları paylanır; diğer hedeflere giden pay bu görünümde yer almaz. Hesap, ölçüm değil.
+  const r1 = v => (Math.round(v * 10) / 10 + '').replace('.', ',');
+  function focus(g, item) {
+    const t = 'out:' + item; if (!g.nodes.some(n => n.id === t)) return null;
+    const up = new Set([t]); for (let ch = true; ch;) { ch = false; g.edges.forEach(e => { if (up.has(e.to) && !up.has(e.from)) { up.add(e.from); ch = true; } }); }
+    const share = { [t]: 1 };
+    g.nodes.filter(n => up.has(n.id) && n.id !== t).sort((a, b) => b.col - a.col).forEach(n => {
+      const oe = g.edges.filter(e => e.from === n.id && !e.back), tot = oe.reduce((s, e) => s + e.rate, 0);
+      share[n.id] = tot > EPS ? oe.reduce((s, e) => s + (up.has(e.to) ? e.rate * (share[e.to] || 0) : 0), 0) / tot : 0;
+    });
+    const keep = n => (share[n.id] || 0) > EPS, nodes = g.nodes.filter(keep).map(n => {
+      const s = share[n.id], m = String(n.sub).match(/^(.*) ×(\d+)$/);
+      return Object.assign({}, n, { share: s, sub: s < 0.999 && m ? m[1] + ' ×' + m[2] + ' · bu hedefe ' + r1(m[2] * s) : n.sub });
+    }), ids = new Set(nodes.map(n => n.id));
+    const edges = g.edges.filter(e => ids.has(e.from) && ids.has(e.to)).map(e => Object.assign({}, e, { full: e.rate, rate: e.rate * (share[e.to] || 0) })).filter(e => e.rate > EPS);
+    return { nodes, edges, cols: g.cols, share };
+  }
+  const api = { build, focus };
   g.SFCore = g.SFCore || {}; g.SFCore.diagram = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

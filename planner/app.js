@@ -275,18 +275,14 @@
     img.src = url;
   }
   let flowOnly = ''; // yalnız bu hedefi besleyen düğümler (boş = hepsi)
-  function focusSet(g) {
-    const t = 'out:' + flowOnly; if (!flowOnly || !g.nodes.some(n => n.id === t)) return null;
-    const up = new Set([t]); let ch = true;
-    while (ch) { ch = false; g.edges.forEach(e => { if (up.has(e.to) && !up.has(e.from)) { up.add(e.from); ch = true; } }); }
-    return up;
-  }
+  const focusSet = g => { const f = flowOnly && SFCore.diagram.focus(g, flowOnly); return f ? new Set(f.nodes.map(n => n.id)) : null; };
   const focusBar = () => state.targets.length > 1 ? `<div class="focusbar" role="group" aria-label="Hedefe odaklan"><span class="muted">Göster:</span><button type="button" data-focus="" class="${flowOnly && state.targets.some(t => t.item === flowOnly) ? '' : 'on'}">Hepsi</button>${state.targets.map(t => `<button type="button" data-focus="${t.item}" class="${flowOnly === t.item ? 'on' : ''}">${esc(nm(t.item))}</button>`).join('')}</div>` : '';
   let lastSub = null; // son çizilen şema modül şemasıysa sürükleme yeniden çiziminde de o kullanılır (tüm plana dönmesin)
   function flowSvg(sub) { // sub: {plan, targets} verilirse yalnız o modülün şeması (konum/odak ayarları yok sayılır)
     lastSub = sub || null;
-    const g = sub ? SFCore.diagram.build(sub.plan, sub.targets) : SFCore.diagram.build(cur.plan, state.targets), fs0 = sub ? null : focusSet(g);
-    if (fs0) { g.nodes = g.nodes.filter(n => fs0.has(n.id)); g.edges = g.edges.filter(e => fs0.has(e.from) && fs0.has(e.to)); const byc = {}; g.nodes.forEach(n => (byc[n.col] = byc[n.col] || []).push(n)); Object.values(byc).forEach(a => a.sort((x, y) => x.row - y.row).forEach((n, i) => (n.row = i))); }
+    let g = sub ? SFCore.diagram.build(sub.plan, sub.targets) : SFCore.diagram.build(cur.plan, state.targets);
+    const fo = sub ? null : flowOnly && SFCore.diagram.focus(g, flowOnly); // paylı görünüm: ortak fabrikanın yalnız seçili hedefe giden kısmı
+    if (fo) { g = fo; const byc = {}; g.nodes.forEach(n => (byc[n.col] = byc[n.col] || []).push(n)); Object.values(byc).forEach(a => a.sort((x, y) => x.row - y.row).forEach((n, i) => (n.row = i))); }
     const NW = 210, NH = 78, CX = 300, RY = 112, COL = { raw: '#5b7a99', stock: '#8a7a3a', rec: '#3a4a56', out: '#2f7d4f', sur: '#6b4a4a' };
     const pos = n => (sub ? null : flowPos[n.id]) || { x: 20 + n.col * CX, y: 44 + n.row * RY }, W = 40 + Math.max(g.cols * CX, ...g.nodes.map(n => pos(n).x + NW + 20)), H = 64 + Math.max(g.nodes.length ? Math.max(...g.nodes.map(n => n.row + 1)) * RY : 0, ...g.nodes.map(n => pos(n).y - 44 + NH));
     if (flowT.auto) { const fs = !!document.fullscreenElement, cw = Math.max(300, (fs ? innerWidth : $('view').clientWidth || 900) - 70), k = Math.min(1, cw / W, (fs ? innerHeight - 40 : 520) / H); flowT = { x: 0, y: 0, k, auto: true }; }
