@@ -4,7 +4,7 @@
   const EPS = 1e-6;
   // adet dağılımı: tam makineler ve son (kesirli) makinenin saati
   const pc = v => Math.round(v * 1000) / 10 + '';
-  const clockTxt = r => { const st = r.stack, c = r.clock || 1; return st.frac > EPS ? (st.full ? st.full + '×%' + pc(c) + ' + ' : '') + '1×%' + pc(st.frac * c) : st.full + '×%' + pc(c); };
+  const clockTxt = r => { const st = r.stack, c = r.clock || 1; return st.frac > EPS ? (st.full ? st.full + '×%' + pc(c) + ' + ' : '') + '1×%' + pc(Math.max(0.01, st.frac * c)) : st.full + '×%' + pc(c); }; // oyunda saat hızı en az %1
   function build(plan, targets) {
     const nodes = [], byId = {}, add = n => (byId[n.id] || (nodes.push(n), byId[n.id] = n), byId[n.id]);
     const prod = {}, cons = {}, P = (i, n, r) => r > EPS && (prod[i] = prod[i] || []).push({ n, rate: r }), C = (i, n, r) => r > EPS && (cons[i] = cons[i] || []).push({ n, rate: r });

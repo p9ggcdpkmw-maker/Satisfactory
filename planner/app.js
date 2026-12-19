@@ -329,11 +329,13 @@
     const nodes = D0.nodes.filter(n => n.kind === 'raw' || n.kind === 'rec').sort((a, c) => a.col - c.col || a.row - c.row), mine = nodes.filter(n => want.has(n.id)), num = {}; mine.forEach((n, k) => { num[n.id] = k + 1; });
     if (!mine.length) return '';
     const rowOf = id => m.rows.find(r => 'r:' + r.id === id), lab = id => (G.letters[id] ? (id === 'hub' ? 'Merkez' : id.startsWith('mine:') ? 'Maden noktası' : 'Fabrika') + ' ' + G.letters[id] : id);
+    const exOf = n => (m.extractors || []).find(x => 'raw:' + x.item === n.id), nodesOf = e => e && e.nodes ? Object.values(e.nodes).reduce((a, x) => a + x, 0) : 0;
+    const rawInfo = n => { const e = exOf(n), nn = nodesOf(e), sb = splitSub(n.sub); if (!e || !nn) return { head: `${sb.n} × ${esc(sb.name)}`, extra: e && e.extractor !== 'Build_WaterPump_C' && !/Water|Oil|Extractor/.test(sb.name) ? `hız %${Math.round((e.nodeClock || state.minerClock || 1) * 100)}` : '' }; const ex = Math.max(0, e.stack.machines - nn); return { head: `${nn} × ${esc(sb.name)}`, extra: `hız %${Math.round((e.nodeClock || 1) * 100)}${e.shards ? ' (' + e.shards + ' Power Shard)' : ''}${e.short > 0.5 ? `; yerel düğümler yetmiyor: ${ex} madenci daha ve ${f1(e.short)}/dk başka bölgeden gelmeli` : ''}` }; };
     const cols = {}; mine.forEach(n => (cols[n.col] = cols[n.col] || []).push(n));
-    const chain = Object.keys(cols).map(Number).sort((a, c) => a - c).map(c => `<div class="bcol">${cols[c].map(n => { const sb = splitSub(n.sub); return `<div class="bbox ${n.kind}"><span class="bnum">${num[n.id]}</span><b>${sb.n} × ${esc(sb.name)}</b><span>${esc(L(n.title))}</span>${n.kind === 'rec' ? `<span>hız ${esc(clockTr(n.clockTxt))}</span>` : ''}</div>`; }).join('')}</div>`).join('<div class="barrow" aria-hidden="true">➜</div>');
+    const chain = Object.keys(cols).map(Number).sort((a, c) => a - c).map(c => `<div class="bcol">${cols[c].map(n => { const sb = splitSub(n.sub), ri = n.kind === 'raw' ? rawInfo(n) : null; return `<div class="bbox ${n.kind}"><span class="bnum">${num[n.id]}</span><b>${ri ? ri.head : sb.n + ' × ' + esc(sb.name)}</b><span>${esc(L(n.title))}</span>${n.kind === 'rec' ? `<span>hız ${esc(clockTr(n.clockTxt))}</span>` : ri && ri.extra ? `<span>${esc(ri.extra.split(';')[0])}</span>` : ''}</div>`; }).join('')}</div>`).join('<div class="barrow" aria-hidden="true">➜</div>');
     const steps = mine.map(n => {
       const sb = splitSub(n.sub);
-      if (n.kind === 'raw') return `<li value="${num[n.id]}"><b>${sb.n} × ${esc(sb.name)}</b> kur, <b>${esc(L(n.title))}</b> çıkar.</li>`;
+      if (n.kind === 'raw') { const ri = rawInfo(n); return `<li value="${num[n.id]}"><b>${ri.head}</b> kur${ri.extra ? ', ' + esc(ri.extra) : ''}; <b>${esc(L(n.title))}</b> çıkar.</li>`; }
       const r = rowOf(n.id); if (!r) return '';
       const dest = r.outputs.flatMap(o => { const ed = D0.edges.filter(x => x.from === n.id && x.item === o.item).map(x => num[x.to] ? num[x.to] + '. adım (' + splitSub(D0.nodes.find(y => y.id === x.to).sub).name + ')' : 'bu fabrikanın başka aşamasındaki makine'), ln = (cur.modules.links || []).filter(l => l.from === m.id && l.item === o.item).map(l => lab(l.to)); return ed.concat(ln); });
       const ins = r.inputs.map(o => { const ed = D0.edges.filter(x => x.to === n.id && x.item === o.item), from = ed.length ? ed.map(x => num[x.from] ? num[x.from] + '. adım' : 'bu fabrikanın başka aşaması').join(' + ') : ((cur.modules.links || []).filter(l => l.to === m.id && l.item === o.item).map(l => lab(l.from)).join(' + ') || 'dışarıdan'); return `${esc(L(o.name))} ${f1(o.rate)}/dk <span class="muted">← ${esc(from)}</span>`; }).join('; ');
@@ -348,7 +350,7 @@
     const m = res.modules.find(x => x.id === sel.id), ids = (m.rows.map(r => 'r:' + r.id)).concat((m.extractors || []).map(e => 'raw:' + e.item));
     const title = `${sel.label}${sel.raws.length ? ' (' + sel.raws.map(x => L(x).replace(/ \(.*\)$/, '')).join(', ') + ')' : ' (montaj)'}`;
     return `<div class="facbar">${mods.map(g => `<button type="button" data-fac="${esc(g.id)}" class="${g.id === sel.id ? 'on' : ''}">${esc(g.label)}</button>`).join(' ')}</div>
-      <p class="note">${esc(sel.where)}. Kutular soldan sağa akışı gösterir; numaralar adımlara karşılık gelir.</p>${buildCard({ id: sel.id, module: title, mw: m.powerMW, ids }, G, true)}
+      <p class="note">${esc(sel.where)}.${sel.ins.length ? ' Dışarıdan gelen: ' + esc([...new Set(sel.ins.map(x => L(nm(x.item)).replace(/ \(.*\)$/, '') + ' ← ' + x.fromLabel))].join(', ')) + '.' : ''} Kutular soldan sağa akışı gösterir; numaralar adımlara karşılık gelir.</p>${buildCard({ id: sel.id, module: title, mw: m.powerMW, ids }, G, true)}
       <p><button type="button" data-guide="${esc(sel.id)}" data-gotoguide="1">Ayrıntılı akış şeması (Rehber)</button></p>`;
   }
   function vGuide() {
