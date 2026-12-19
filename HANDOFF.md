@@ -489,3 +489,9 @@ Kalıcı izin: testler (`npm test`, `NODE_PATH=$(npm root -g) npm run test:ui`) 
 - UI: yeni sekme "Fabrika Zinciri" (`vChain` in planner/app.js), plan hesaplanınca varsayılan açılır. Eski Rehber/Fabrika Paneli (coğrafi `sites.layout`) yerinde.
 - Bilinen: alternatif tarifler (örn. Coke Steel Ingot) petrol atasını zincire sokar, o fabrika şişer; konum/mesafe yok (taşıma ayrı); santral fabrikaları yok; "Depot nerede" ayarı bu görünümde kullanılmaz.
 - Test: tests/core-chain.test.js.
+
+## SIRADAKİ İŞLER (kullanıcı onayladı, bu sırayla)
+1. **Save'den kullanılan düğümler:** save dosyasındaki kurulu çıkarıcıları (miner, oil extractor, water extractor, frack) oku, en yakın `shared/data/nodes.js` düğümüne eşle; kullanılan düğümleri `world.sites`/`sites.layout` adaylarından çıkar (fabrika/maden oraya konmasın). Şu an save.js çıkarıcı OKUMUYOR (tools/save/extract-unlocks.cjs yalnız unlock/depot/collectibles). Parser bundle'ı genişlet.
+2. **Tam konum:** şu an yerleşim 1,024 km'lik hücre etiketi (X3Y2) veriyor; kullanıcı haritada gidip kuracak. Çıktıya düğüm bazlı net konum ekle: hangi düğüm(ler), koordinat (cm→oyun içi), saflık, hangi hammaddeler aynı yerde (demir+bakır aynı bölge). Zincir kutularına "nerede kur" satırı.
+3. **Enerji (tek şebeke):** santraller yakıtın bulunduğu fabrika kutusunda, şebekeye bağlı; Tier takvimi (A'da başlangıç biyokütle, sonra kömür, petrol, nükleer); güç hattı "Gelen"de.
+4. **Tarif seçimi zincire bağlı:** fabrika sırası önce; tarif o aşamada elde olan hammaddeyle yapılabiliyorsa seçilir (örn. çelik demir+kömürle, Coke Steel Ingot petrol fabrikasına demir taşımaz).
