@@ -32,6 +32,8 @@
     // tier = Hard Drive taramasının görünme eşiği (girdilerin açılışı; wiki kuralıyla uyuşuyor), buildTier = makine de açık olunca gerçekten kurulabilir
     return (ALT[id] = { tier, mam, ok, buildTier: Math.max(tier, mr ? mr.tier : 0) });
   };
+  // Ham maddenin ilk kullanıldığı standart tarifin Tier'ı (fabrika sırası için)
+  const rawTierMemo = {}, rawTier = item => { if (rawTierMemo[item] != null) return rawTierMemo[item]; let t = 99; D.recipes.forEach(r => { if (r.alt || !route[r.id] || !r.i.some(([i]) => i === item)) return; t = Math.min(t, route[r.id].tier); }); return (rawTierMemo[item] = t); };
   const nameOf = i => (D.items[i] ? D.items[i].n : i);
 
   // Enerji takvimi: Tier Tier eklenen yük (kümülatif MW) ve o Tier'da açık santrallerden öneri. Öneri kuralı manual: 2500 MW üstü ve Nükleer açıksa nükleer, yoksa Fuel, yoksa Kömür, yoksa Biomass.
@@ -106,7 +108,7 @@
     pt.forEach(r => { const st = program.find(x => x.tier === r.tier); if (st) st.power = r; });
     return { letters, modules: out, power: pt, program };
   }
-  const api = { build, direction, unlockOf, bRec, altTier };
+  const api = { build, direction, unlockOf, bRec, altTier, rawTier };
   g.SFCore = g.SFCore || {}; g.SFCore.guide = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

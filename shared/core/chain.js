@@ -1,0 +1,70 @@
+// Fabrika zinciri: coğrafyadan bağımsız, Tier sırasıyla. Her fabrika bir ham madde ailesidir (demir, bakır, kireçtaşı, kömür, petrol...).
+// Kural: bir tarif, girdilerinin ulaştığı en geç ailenin fabrikasına konur; böylece her fabrika yalnız ÖNCEKİ fabrikalardan girdi alır (döngü yok).
+// Merkez yok: her fabrika ürününü Depot'a yükler ya da sonraki fabrikaya yollar.
+// shortcut: aile sırası ham maddenin ilk kullanıldığı standart tarifin Tier'ından (oyunda doğrulanmadı); konum/mesafe hesaba katılmaz.
+(function (g) {
+  const C = g.SFCore || {}, D = g.SFData || require('../data/gamedata.js'), G = C.guide || require('./guide.js');
+  const WATER = 'Desc_Water_C', EPS = 1e-6, sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+  const MINERS = ['Build_MinerMk1_C', 'Build_MinerMk2_C', 'Build_MinerMk3_C'];
+
+  function build(plan, o) {
+    o = o || {}; const nm = o.nm || (i => (D.items[i] ? D.items[i].n : i)), depotSet = new Set(o.depotItems || ((plan.opts && plan.opts.targets) || []).map(t => t.item));
+    const rows = plan.rows, raws = plan.raw.filter(e => e.item !== WATER), isRaw = new Set(raws.map(e => e.item));
+    const order = raws.map(e => e.item).sort((a, b) => G.rawTier(a) - G.rawTier(b) || a.localeCompare(b)), idx = Object.fromEntries(order.map((r, i) => [r, i]));
+    const prodOf = {}; rows.forEach(r => r.outputs.forEach(x => { (prodOf[x.item] = prodOf[x.item] || []).push([r, x.rate]); }));
+    // her satırın dolaylı ham madde ataları (en sabit noktaya kadar)
+    const anc = {}; rows.forEach(r => { anc[r.id] = new Set(r.inputs.filter(i => isRaw.has(i.item)).map(i => idx[i.item])); });
+    for (let ch = true, n = 0; ch && n < 50; n++) { ch = false; rows.forEach(r => r.inputs.forEach(i => i.item !== WATER && (prodOf[i.item] || []).forEach(([p]) => anc[p.id].forEach(a => { if (!anc[r.id].has(a)) { anc[r.id].add(a); ch = true; } })))); }
+    const lvl = r => (anc[r.id].size ? Math.max(...anc[r.id]) : 0);
+    let facs = order.map((item, i) => ({ lv: [i], raws: [item], rows: rows.filter(r => lvl(r) === i) }));
+    if (!facs.length) facs = [{ lv: [0], raws: [], rows: rows.slice() }]; else facs[0].rows.push(...rows.filter(r => !order.length));
+    const wt = f => sum(f.rows, r => r.stack.machines) + sum(f.raws, i => (plan.raw.find(e => e.item === i) || { stack: { machines: 0 } }).stack.machines);
+    const merge = i => { const a = facs[i], b = facs[i + 1]; facs.splice(i, 2, { lv: a.lv.concat(b.lv), raws: a.raws.concat(b.raws), rows: a.rows.concat(b.rows) }); };
+    const maxF = o.maxFactories > 0 ? o.maxFactories : 8, minM = o.minMachines == null ? 8 : o.minMachines;
+    for (;;) {
+      if (facs.length < 2) break;
+      const small = facs.map((f, i) => [wt(f), i]).filter(([w]) => w < minM).sort((a, b) => a[0] - b[0])[0];
+      if (facs.length > maxF) { let bi = 0, bw = Infinity; for (let i = 0; i < facs.length - 1; i++) { const w = wt(facs[i]) + wt(facs[i + 1]); if (w < bw) { bw = w; bi = i; } } merge(bi); continue; }
+      if (small) { const i = small[1], j = i === 0 ? 0 : i === facs.length - 1 ? i - 1 : wt(facs[i - 1]) <= wt(facs[i + 1]) ? i - 1 : i; merge(j); continue; }
+      break;
+    }
+    const letter = i => String.fromCharCode(65 + i), facOfRow = {}, facOfRaw = {};
+    facs.forEach((f, i) => { f.i = i; f.letter = letter(i); f.rows.forEach(r => { facOfRow[r.id] = i; }); f.raws.forEach(r => { facOfRaw[r] = i; }); });
+    // akışlar: f -> g, eşya
+    const flow = {}, add = (f, t, item, v) => { if (v < EPS) return; const k = f + '|' + t + '|' + item; flow[k] = (flow[k] || 0) + v; };
+    rows.forEach(c => c.inputs.forEach(i => {
+      if (i.item === WATER) return; const t = facOfRow[c.id];
+      if (isRaw.has(i.item)) return add(facOfRaw[i.item], t, i.item, i.rate);
+      const ps = prodOf[i.item] || [], tot = sum(ps, p => p[1]) || 1; ps.forEach(([p, q]) => { if (p !== c) add(facOfRow[p.id], t, i.item, i.rate * q / tot); });
+    }));
+    const prod = facs.map(() => ({})); rows.forEach(r => r.outputs.forEach(x => { if (x.item !== WATER) prod[facOfRow[r.id]][x.item] = (prod[facOfRow[r.id]][x.item] || 0) + x.rate; }));
+    raws.forEach(e => { prod[facOfRaw[e.item]][e.item] = (prod[facOfRaw[e.item]][e.item] || 0) + e.rate; });
+    const fl = Object.entries(flow).map(([k, v]) => { const [f, t, item] = k.split('|'); return { f: +f, t: +t, item, rate: v }; });
+    // su: her fabrika kendi kullanımı kadar çıkarır
+    const wUse = facs.map(f => sum(f.rows, r => sum(r.inputs.filter(i => i.item === WATER), i => i.rate))), wTot = sum(wUse, x => x), wRaw = plan.raw.find(e => e.item === WATER);
+    const out = facs.map((f, i) => {
+      const miners = f.raws.map(item => plan.raw.find(e => e.item === item)).map(e => {
+        const base = D.machines[e.extractor] && D.machines[e.extractor].ex ? D.machines[e.extractor].ex.perMin : 0, opts = MINERS.includes(e.extractor) && base ? MINERS.map(id => ({ id, name: D.machines[id].n, count: Math.ceil(e.rate / (e.perExtractor * D.machines[id].ex.perMin / base) - 1e-9) })).reverse() : [];
+        return { item: e.item, name: nm(e.item), rate: e.rate, extractor: e.extractorName, count: e.stack.machines, perExtractor: e.perExtractor, options: opts, basis: e.basis, powerMW: e.powerMW };
+      });
+      if (wRaw && wUse[i] > EPS && wTot > 0) { const u = wRaw.rate * wUse[i] / wTot; miners.push({ item: WATER, name: nm(WATER), rate: u, extractor: wRaw.extractorName, count: Math.ceil(u / wRaw.perExtractor - 1e-9), perExtractor: wRaw.perExtractor, options: [], basis: wRaw.basis, powerMW: wRaw.powerMW * u / wRaw.rate }); }
+      // adım sırası: aynı fabrikadaki üreticiler önce
+      const inF = new Set(f.rows.map(r => r.id)), depth = {}; f.rows.forEach(r => { depth[r.id] = 0; });
+      for (let ch = true, n = 0; ch && n < f.rows.length + 2; n++) { ch = false; f.rows.forEach(r => r.inputs.forEach(x => (prodOf[x.item] || []).forEach(([p]) => { if (p !== r && inF.has(p.id) && depth[r.id] < depth[p.id] + 1) { depth[r.id] = depth[p.id] + 1; ch = true; } }))); }
+      const steps = f.rows.slice().sort((a, b) => depth[a.id] - depth[b.id] || a.name.localeCompare(b.name)).map((r, k) => ({ n: k + 1, id: r.id, recipe: r.name, alt: !!r.alt, machine: r.machineName, count: r.stack.machines, full: r.stack.full, clockLast: r.stack.clockLast, clock: r.clock, in: r.inputs.filter(x => x.item !== WATER).map(x => ({ item: x.item, name: nm(x.item), rate: x.rate })), water: sum(r.inputs.filter(x => x.item === WATER), x => x.rate), out: r.outputs.filter(x => x.item !== WATER).map(x => ({ item: x.item, name: nm(x.item), rate: x.rate })), powerMW: r.powerMW }));
+      // gönderilen: eşya -> hedefler
+      const sends = Object.keys(prod[i]).map(item => {
+        const to = fl.filter(x => x.f === i && x.item === item && x.t !== i).map(x => ({ to: x.t, letter: letter(x.t), rate: x.rate })), own = sum(fl.filter(x => x.f === i && x.t === i && x.item === item), x => x.rate), sent = sum(to, x => x.rate), rest = prod[i][item] - own - sent;
+        return { item, name: nm(item), made: prod[i][item], own, to, depot: rest > EPS && depotSet.has(item) && D.items[item] && D.items[item].f === 'Solid' ? rest : 0, left: rest > EPS && !(depotSet.has(item) && D.items[item] && D.items[item].f === 'Solid') ? rest : 0 };
+      }).filter(s => s.to.length || s.depot > EPS || s.left > EPS).sort((a, b) => (b.to.length > 0) - (a.to.length > 0) || b.made - a.made);
+      const ins = fl.filter(x => x.t === i && x.f !== i).map(x => ({ item: x.item, name: nm(x.item), from: x.f, letter: letter(x.f), rate: x.rate })).sort((a, b) => a.from - b.from);
+      const machines = sum(steps, s => s.count) + sum(miners, m => m.count), powerMW = sum(steps, s => s.powerMW) + sum(miners, m => m.powerMW || 0);
+      const names = f.raws.map(r => nm(r).replace(/ \(.*\)$/, ''));
+      return { i, letter: letter(i), name: (names.length ? names.join(' + ') : 'Montaj') + ' fabrikası', miners, steps, sends, ins, machines, powerMW };
+    });
+    return { factories: out, links: fl.filter(x => x.f !== x.t).map(x => ({ from: letter(x.f), to: letter(x.t), item: x.item, rate: x.rate })), order: out.map(f => f.letter + ' ' + f.name) };
+  }
+  const api = { build };
+  g.SFCore = g.SFCore || {}; g.SFCore.chain = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

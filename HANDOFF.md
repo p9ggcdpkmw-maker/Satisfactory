@@ -481,3 +481,11 @@ Kalıcı izin: testler (`npm test`, `NODE_PATH=$(npm root -g) npm run test:ui`) 
 
 ### Eski açık işler (dış veri/karar)
 14 Hard Drive konumu (FModel), arazi/yükseklik, azot kuyusu düğüm verisi, oyun içi güç ölçümü, Sink hızı/yakıt tüketim hızları, erken Tier alternatif tarifler, uydu kenar çözünürlüğü, nükleer atık, merkez başlığı "Merkez M (Water)" -> "Montaj merkezi", uzun iki dilli tarif adlarının kısaltılması, Fabrika Paneli'ni uzun planlarda ekran görüntüsüyle kontrol.
+
+## 19 Aralık (2): Fabrika Zinciri (Tier sıralı, merkezsiz)
+- Kullanıcı isteği: "A fabrikası demir: şu kadar madenci, şu kadar pişirici, kalanı B'ye gönder; B kömürle çelik yapar..." Yani coğrafyasız, ilerleme sırasıyla, kutu kutu.
+- `shared/core/chain.js` `build(plan, {nm, maxFactories, depotItems, minMachines})`: fabrika = ham madde ailesi, sıra = `guide.rawTier` (ham maddenin ilk kullanıldığı standart tarifin Tier'ı, hesaplanmış, oyunda doğrulanmadı). Tarif, dolaylı ham madde atalarının en geç ailesinin fabrikasına gider (su atlanır) => akış hep ileri, döngü yok. 8 makineden küçük ya da `maxFactories` üstü fabrikalar komşuyla birleşir (sıra bozulmaz).
+- Çıktı: her fabrikada `miners` (Mk.3 / Mk.2 / Mk.1 adetleri, saf düğüm %100), `steps` (makine adedi, %100 + son makine saat, girdi/çıktı), `sends` (fabrikaya / Depot'a / artan), `ins` (yalnız önceki fabrikalardan). Hedef eşyalar (katı) üretildiği fabrikadan Depot'a.
+- UI: yeni sekme "Fabrika Zinciri" (`vChain` in planner/app.js), plan hesaplanınca varsayılan açılır. Eski Rehber/Fabrika Paneli (coğrafi `sites.layout`) yerinde.
+- Bilinen: alternatif tarifler (örn. Coke Steel Ingot) petrol atasını zincire sokar, o fabrika şişer; konum/mesafe yok (taşıma ayrı); santral fabrikaları yok; "Depot nerede" ayarı bu görünümde kullanılmaz.
+- Test: tests/core-chain.test.js.

@@ -72,3 +72,4 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C
 .bnum{position:absolute;left:6px;top:6px;width:15px;height:15px;line-height:15px;text-align:center;border-radius:50%;background:#F28C28;color:#171A1D;font-size:10px;font-weight:700}
 .bsteps{margin:8px 0 0;padding-left:26px}.bsteps li{margin:6px 0;line-height:1.35}.bsteps li div{font-size:13px}
 .facbar{margin:6px 0}.facbar button.on{background:#0e665f;border-color:#20d6c6;color:#fff}.bopen{float:right;font-size:12px}.bdet{display:inline-block;margin-left:8px}.bdet div{font-size:12px;margin-top:2px}
+.chstrip{font-size:15px;margin:8px 0}.chlinks{font-size:12px}.chbox{margin:6px 0}.chbox ul,.chbox ol{margin:4px 0 4px 20px;padding:0}.chbox li{margin:3px 0}.chcard{border-left-color:#20d6c6}
