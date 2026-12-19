@@ -105,20 +105,26 @@
   function pruneAlts(opts) {
     const thr = opts.altMinGain == null ? 0.10 : opts.altMinGain, pruned = [];
     if (!(thr > 0) || opts.standardOnly) return { opts, pruned };
-    const mx = Math.max(...opts.targets.map(t => t.rate)), key = JSON.stringify([opts.targets.map(t => [t.item, Math.round(t.rate / mx * 1e4)]).sort(), Object.assign({}, opts, { targets: 0, have: opts.have && Object.keys(opts.have).length ? opts.have : 0 })]);
+    const key = JSON.stringify([opts.targets.map(t => t.item).sort(), Object.assign({}, opts, { targets: 0, have: 0 })]); // ürün düzeyinde ölçüldüğü için hız ve stok sonucu değiştirmez
     const hit = pruneCache.get(key); if (hit) return { opts: Object.assign({}, opts, { forbid: (opts.forbid || []).concat(hit.map(d => d.id)) }), pruned: hit };
     for (let it = 0; it < 4; it++) {
       const model = buildModel(opts), S = solveModel(opts, model); if (S.r.status !== 'optimal') break;
-      const M = machOf(S, model, opts), drop = [], os = Object.assign({}, opts, { standardOnly: true }), ms = buildModel(os), S0 = solveModel(os, ms), M0 = S0.r.status === 'optimal' ? machOf(S0, ms, os) : 0;
+      // Kazanç ürün düzeyinde: alternatifin ana çıktısı için 1 birimlik tek hedef planı (büyük planda tek tarifin payı hep küçük görünür).
+      const unit = (o, item) => { const o1 = Object.assign({}, o, { targets: [{ item, rate: 1 }] }), m1 = buildModel(o1), S1 = solveModel(o1, m1); if (S1.r.status !== 'optimal') return null;
+        const rec = m1.rec.filter((r, j) => S1.r.x[j] > EPS); return { c: S1.r.obj, m: machOf(S1, m1, o1), rows: rec.length, mach: new Set(rec.map(r => r.m)), raw: new Set(S1.rawIds.filter((i, j) => S1.r.x[m1.rec.length + j] > EPS)) }; };
+      // Külfet: alternatifin ürünün kendi zincirine eklediği (planın geri kalanında zaten olmayan) tarif, makine türü ve hammadde türü. Ağırlıklar manual tahmin: tarif 1, makine türü 2, hammadde türü 3 puan.
+      const so = Object.assign({}, opts, { standardOnly: true }), sm = buildModel(so), SS = solveModel(so, sm), baseMach = new Set(), baseRaw = new Set();
+      if (SS.r.status === 'optimal') { sm.rec.forEach((r, j) => { if (SS.r.x[j] > EPS) baseMach.add(r.m); }); SS.rawIds.forEach((i, j) => { if (SS.r.x[sm.rec.length + j] > EPS) baseRaw.add(i); }); }
+      const drop = [], seenItem = {};
       model.rec.forEach((r, j) => {
         if (!r.alt || S.r.x[j] < EPS || (opts.locks || {})[r.o[0][0]] === r.id) return;
-        const o2 = Object.assign({}, opts, { forbid: (opts.forbid || []).concat(r.id) }), m2 = buildModel(o2), S2 = solveModel(o2, m2);
-        if (S2.r.status !== 'optimal') return; // bu tarif olmadan üretilemiyor: gerekli
-        // kazanç = en iyisi: (a) bu tarif olmadan planın maliyet artışı (b) yalnız bu tarif standart plana eklenince maliyet düşüşü
-        let gain = (S2.r.obj - S.r.obj) / Math.max(S2.r.obj, 1e-9), M2 = machOf(S2, m2, o2);
-        if (S0.r.status === 'optimal') { const o1 = Object.assign({}, opts, { unlockedAlt: [r.id] }), m1 = buildModel(o1), S1 = solveModel(o1, m1); if (S1.r.status === 'optimal') { const g1 = (S0.r.obj - S1.r.obj) / Math.max(S0.r.obj, 1e-9); if (g1 > gain) { gain = g1; M2 = M0; } } }
-        const inc = (M - M2) / Math.max(M2, 1e-9);
-        if (gain < thr || gain <= inc) drop.push({ id: r.id, name: r.n, gain: gain * 100, machInc: inc * 100 });
+        const item = r.o[0][0], withA = seenItem[item] || (seenItem[item] = unit(opts, item)), noA = unit(Object.assign({}, opts, { forbid: (opts.forbid || []).concat(r.id) }), item);
+        if (!withA || !noA) return; // bu tarif olmadan üretilemiyor: gerekli
+        let gain = (noA.c - withA.c) / Math.max(noA.c, 1e-9), mInc = (withA.m - noA.m) / Math.max(noA.m, 1e-9);
+        const std = unit(Object.assign({}, opts, { standardOnly: true }), item), solo = unit(Object.assign({}, opts, { unlockedAlt: [r.id] }), item);
+        if (std && solo) { const g1 = (std.c - solo.c) / Math.max(std.c, 1e-9); if (g1 > gain) { gain = g1; mInc = (solo.m - std.m) / Math.max(std.m, 1e-9); } }
+        const nm = [...withA.mach].filter(x => !baseMach.has(x)).length, nr = [...withA.raw].filter(x => !baseRaw.has(x)).length, burden = Math.max(0, withA.rows - noA.rows) + 2 * nm + 3 * nr, need = Math.max(thr, 0.025 * burden);
+        if (gain < need || gain <= mInc) drop.push({ id: r.id, name: r.n, gain: gain * 100, machInc: mInc * 100, burden, need: need * 100 });
       });
       if (!drop.length) break;
       opts = Object.assign({}, opts, { forbid: (opts.forbid || []).concat(drop.map(d => d.id)) }); pruned.push(...drop);

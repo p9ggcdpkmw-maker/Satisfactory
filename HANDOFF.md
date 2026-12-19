@@ -456,6 +456,14 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 - Yeni sekme `fabrika` (`vFab`): fabrika düğmeleri + tek fabrikanın tüm yapım şeması. Haritadaki fabrika rozetine (`data-fac`) ya da Rehber kartındaki "Fabrika paneli" düğmesine tıklayınca açılır.
 - `buildCard`: kutu zinciri (N × makine, çıkan eşya, hız) + tek satırlık adımlar ("N × makine kur, hızı %X yap, tarif: Y, çıkanı Z'ye yolla"). Girdi/çıktı hızları "ayrıntı" altında. Ayrıntılı akış şemasına düğme var.
 
+## 19 Aralık: Tier 9 varsayımı, toplam boyutlandırma, külfet, Depot fabrikada (kullanıcı kararı, sırayla yapıldı)
+- **Doğrulama:** `endgame.milestones` toplamı wiki "Total materials needed" ile 32 kalemde uyuşuyor; tek fark Tier 0 HUB (veride `Tutorial`, tier'sız) bizde sayılmıyordu, `mileTier` ile Tier 0 oldu. Test: `core-endgame.test.js`.
+- **Boyutlandırma:** `sizing({totalMode})` hız = tüm aşamaların toplamı ÷ toplam pencere (hat bir kez kurulur, oyun sonuna yeter). UI `#qTotal` (varsayılan açık), `#qAllOpen` Tier 9 varsayımı (varsayılan açık: faz 1'den, tüm Milestone, teslimat/ilerleme yok sayılır; `state.allOpen` alt tarifleri de açar; save'deki stok ve kurulu makine yine düşer). `szBase` (planner/app.js).
+- **Alternatif eşiği (`planner.pruneAlts`):** kazanç ÜRÜN düzeyinde (alternatifin ana çıktısı için 1/dk tek hedef planı; ilk sürümde tüm plana oranlıyordu, büyük planda hepsini eliyordu, düzeltildi). Eşik = max(%10, 0,025 × külfet); külfet = eklenen tarif sayısı + 2 × yeni makine türü + 3 × yeni hammadde türü (standart plana göre yeni olanlar; ağırlıklar manual tahmin). Makine artışını karşılamayan elenir. `plan.pruned` {gain, machInc, burden, need}.
+- **Depot fabrikada (`state.depotWhere='factory'`):** `sites.layout({noHub})` merkez kurmaz; hedef ürünler (katı) üretildiği fabrikadan Depot'a yüklenir (`overflow.depotWhere`, hedef hız `m.depotExtra`'a eklenir).
+- **Ölçüm (oyun sonu, 340 dk, Tier 9 varsayımı):** eski (tepe aşama + merkez) 2499 makine / 77,4 GW / 8 fabrika+merkez; yeni (toplam + Depot fabrikada) 1123 makine / 34,3 GW / 7 fabrika, merkez yok. Alternatif 13/80 tarif. Eşik 0'da (tüm alternatifler) 459 makine / 18,9 GW ama demir 165 (basit olmayan zincirler).
+- **Açık:** külfet ağırlıkları ve %10 eşiği manual; erken oyun geçici kurulum/yerinde tarif değişimi (Tier'a göre yükseltme noktası) kodlanmadı, plan yalnız bitmiş tasarımı verir; Hard Drive alternatiflerinin hangi Tier'dan sonra açıldığı veride yok.
+
 ## DEVAM ET: tarif seçimi ve filtre (19 Aralık, kullanıcı kararı bekleyen/verilen)
 Kalıcı izin: testler (`npm test`, `NODE_PATH=$(npm root -g) npm run test:ui`) sorunsuz geçerse sormadan `main`'e gönder (PR yok). Bitince kullanıcıya Türkçe rapor ver (yapılanlar, emin olunanlar, yapılamayanlar).
 

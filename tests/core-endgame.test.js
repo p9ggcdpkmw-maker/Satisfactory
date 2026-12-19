@@ -12,3 +12,11 @@ test('hedefler planlayıcıya verilir (Phase 5 tek başına çözülür)', () =>
   const t = E.remaining({ fromPhase: 5, horizonMin: 600 }).targets, p = P.plan({ targets: t, explain: false });
   assert.ok(p.ok || /infeasible/.test(p.error), 'plan çağrısı çökmez'); if (p.ok) assert.ok(p.totals.machines > 0);
 });
+test('Milestone toplamı wiki "Total materials needed" ile uyuşur (Tier 0 HUB dahil, manual kaynak)', () => {
+  const t = E.milestones({ playerTier: -1 }).total, w = { Desc_IronPlate_C: 13055, Desc_IronRod_C: 1775, Desc_Wire_C: 8720, Desc_Cable_C: 4720, Desc_Cement_C: 6480, Desc_Motor_C: 1450, Desc_SteelPlateReinforced_C: 0 };
+  Object.entries(w).filter(([, n]) => n).forEach(([i, n]) => assert.equal(t[i], n, i));
+});
+test('toplam modu: hız = toplam ihtiyaç ÷ toplam süre, tepe aşama hızından küçük', () => {
+  const a = E.sizing({ playerTier: -1, stageMin: 340 }), b = E.sizing({ playerTier: -1, stageMin: 340, totalMode: true }), f = r => r.rows.find(x => x.item === 'Desc_IronPlate_C');
+  assert.ok(f(b).rate < f(a).rate && f(b).q === 13055);
+});

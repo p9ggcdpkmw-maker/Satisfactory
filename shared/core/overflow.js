@@ -29,7 +29,10 @@
     const L = (g.SFCore && g.SFCore.logistics) || require('./logistics.js');
     res.modules.forEach(m => { m.depotExtra = null; });
     const hub = res.modules.find(m => m.id === 'hub'), modOf = {}; res.modules.forEach(m => m.rows.forEach(r => { modOf[r.id] = m; }));
-    Object.entries(extra || {}).forEach(([item, ex]) => {
+    // Depot fabrikada: hedef ürünlerin kendisi de (katı olanlar) üretildiği fabrikadan Depot'a yüklenir; merkeze taşınmaz.
+    const all = Object.assign({}, extra || {});
+    if (where === 'factory') ((plan.opts && plan.opts.targets) || []).forEach(t => { const it = D.items[t.item]; if (it && it.f === 'Solid') all[t.item] = (all[t.item] || 0) + t.rate; });
+    Object.entries(all).forEach(([item, ex]) => {
       if (!(ex > 1e-9)) return;
       const prod = plan.rows.map(r => [modOf[r.id], r.outputs.filter(o => o.item === item).reduce((a, o) => a + o.rate, 0)]).filter(([m, q]) => m && q > 0), tot = prod.reduce((a, [, q]) => a + q, 0);
       const put = (m, v) => { const d = m.depotExtra || (m.depotExtra = {}); d[item] = (d[item] || 0) + v; };

@@ -15,7 +15,8 @@
     const rows = plan.rows, rowBy = Object.fromEntries(rows.map(r => [r.id, r]));
     const producerOf = {}; rows.forEach(r => r.outputs.forEach(o => { (producerOf[o.item] = producerOf[o.item] || []).push(r); }));
     const tgt = (plan.opts && plan.opts.targets) || [], isTarget = new Set(tgt.map(t => t.item));
-    const hubOnly = new Set(rows.filter(r => r.outputs.some(o => isTarget.has(o.item))).map(r => r.id)); // merkeze gidebilen satırlar
+    const noHub = !!opts.noHub; // Depot fabrikada: merkez kurulmaz, her ürün üretildiği yerden Depot'a yüklenir
+    const hubOnly = noHub ? new Set() : new Set(rows.filter(r => r.outputs.some(o => isTarget.has(o.item))).map(r => r.id)); // merkeze gidebilen satırlar
     const wRow = {}; rows.forEach(r => { wRow[r.id] = r.inputs.filter(i => i.item === WATER).reduce((a, i) => a + i.rate, 0); });
     const wKm = p => W.waterNear(p.x, p.y).distM / 1000, wPer = f => ((L.pathCost(WATER, f, 1000) || {}).perKm) || f; // su borusu da taşıma maliyeti
     // ---- graf: uçlar {k:'raw'|'row'|'hub', id}; kenar ağırlığı = akış x malzeme/km
@@ -26,7 +27,7 @@
       if (rawSet.has(i.item)) edges.push({ a: { k: 'raw', id: i.item }, b: { k: 'row', id: c.id }, f: i.rate, w: wOf(i.item, i.rate), item: i.item });
       else share(i.item).forEach(([p, sh]) => { if (p !== c) edges.push({ a: { k: 'row', id: p.id }, b: { k: 'row', id: c.id }, f: i.rate * sh, w: wOf(i.item, i.rate * sh), item: i.item }); });
     }));
-    tgt.forEach(t => share(t.item).forEach(([p, sh]) => edges.push({ a: { k: 'row', id: p.id }, b: { k: 'hub', id: 'hub' }, f: t.rate * sh, w: wOf(t.item, t.rate * sh), item: t.item })));
+    if (!noHub) tgt.forEach(t => share(t.item).forEach(([p, sh]) => edges.push({ a: { k: 'row', id: p.id }, b: { k: 'hub', id: 'hub' }, f: t.rate * sh, w: wOf(t.item, t.rate * sh), item: t.item })));
     const adj = {}; edges.forEach(e => { [e.a, e.b].forEach(n => (adj[n.k + n.id] = adj[n.k + n.id] || []).push(e)); });
     // ---- aday hücreler (hammadde başına en iyi 8 bölge)
     const cells = {}, best = {};
@@ -103,7 +104,7 @@
     const supply = {}; rawSet.forEach(r => { const c = S.sup[r], id = idOf(c); (supply[id] = supply[id] || { cell: c, raws: [] }).raws.push(r); });
     X.rows.forEach(r => { const a = S.asg[r.id]; if (a === -1) { mods.hub = mods.hub || mk('hub', 'Montaj merkezi', null); rowMod[r.id] = 'hub'; } else { const c = chosen[a], id = 'site:' + c.label; mods[id] = mods[id] || mk(id, '', c); rowMod[r.id] = id; } const m = mods[rowMod[r.id]]; m.rows.push(r); m.machines += r.stack.machines; m.powerMW += r.powerMW; });
     Object.entries(supply).forEach(([id, s]) => { const m = mods[id] || mk(id, '', s.cell); m.raw = s.raws; s.raws.forEach(r => (homeOf[r] = id)); });
-    mods.hub = mods.hub || mk('hub', 'Montaj merkezi', null);
+    if (!opts.noHub) mods.hub = mods.hub || mk('hub', 'Montaj merkezi', null);
     // çıkarıcılar: ham madde kendi noktasına; su en çok su kullanan modüle
     const waterUse = {}; X.rows.forEach(r => r.inputs.forEach(i => { if (i.item === 'Desc_Water_C') waterUse[rowMod[r.id]] = (waterUse[rowMod[r.id]] || 0) + i.rate; }));
     plan.raw.forEach(e => {

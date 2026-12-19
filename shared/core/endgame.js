@@ -16,13 +16,15 @@
     const remaining = Object.fromEntries(Object.entries(left).filter(([, n]) => n > EPS));
     return { fromPhase: from, toPhase: to, mult: o.mult, horizonMin: o.horizonMin, total, remaining, targets: Object.entries(remaining).map(([item, n]) => ({ item, rate: n / o.horizonMin })), status: SE.status === 'manual' ? 'manual' : 'calculated' };
   }
+  // HUB yükseltmeleri (Tier 0) veride 'Tutorial' türünde ve tier'sız; wiki "Total materials needed" toplamına girer, Tier 0 sayılır.
+  const mileTier = x => (x.t === 'Milestone' && x.tier != null ? x.tier : x.t === 'Tutorial' ? 0 : null);
   // Kalan Milestone maliyetleri (HUB): açık olmayan Milestone şematiklerinin maliyeti. unlocked: save'den açık şematikler (Set/dizi) ya da null; playerTier: save yoksa bu Tier'a kadar açık sayılır.
   // Yalnız planlayıcının üretebildiği eşyalar hedefe girer; üretilemeyenler `skipped` olarak döner. Hız = adet / horizonMin (kullanıcı tercihi).
   function milestones(opts) {
     const D = g.SFData || require('../data/gamedata.js'), o = Object.assign({ unlocked: null, playerTier: 0, horizonMin: 120 }, opts), open = o.unlocked ? new Set(o.unlocked) : null;
     const made = new Set(); D.recipes.forEach(r => r.o.forEach(([i]) => made.add(i)));
     const total = {}, skipped = {};
-    D.schematics.filter(x => x.t === 'Milestone' && x.tier != null && !(open ? open.has(x.id) : x.tier <= o.playerTier)).forEach(x => x.cost.forEach(([i, n]) => { const t = made.has(i) ? total : skipped; t[i] = (t[i] || 0) + n; }));
+    D.schematics.filter(x => mileTier(x) != null && !(open ? open.has(x.id) : mileTier(x) <= o.playerTier)).forEach(x => x.cost.forEach(([i, n]) => { const t = made.has(i) ? total : skipped; t[i] = (t[i] || 0) + n; }));
     return { total, skipped, targets: Object.entries(total).map(([item, n]) => ({ item, rate: n / o.horizonMin })) };
   }
   // Aşama aşama boyutlandırma (oyun sonu): her eşya için her aşamanın (Asansör fazı, HUB Tier'ı, inşaat Tier'ı) ihtiyacı aşama süresine bölünür,
@@ -30,23 +32,26 @@
   // Süre (stageMin, varsayılan 120 dk) kullanıcı tercihi; ideal değer oyuncudan oyuncuya değişir. Dönüş: targets, depotExtra, rows (kırılım).
   function sizing(opts) {
     const D = g.SFData || require('../data/gamedata.js'), ST = g.SFStacks || require('../data/stacks.js');
-    const o = Object.assign({ fromPhase: 1, mult: 1, delivered: {}, stageMin: 120, unlocked: null, playerTier: 0, milestones: true, build: {}, depotStacks: 5, depotStock: {}, exclude: [], buildMin: 600 }, opts), skip = new Set(o.exclude || []);
+    const o = Object.assign({ fromPhase: 1, mult: 1, delivered: {}, stageMin: 120, unlocked: null, playerTier: 0, milestones: true, build: {}, depotStacks: 5, depotStock: {}, exclude: [], buildMin: 600, totalMode: false }, opts), skip = new Set(o.exclude || []);
     if (!(o.stageMin > 0)) throw new Error('süre > 0 olmalı');
     const stages = [], from = Math.max(1, Math.min(o.fromPhase, 5));
     for (let p = from; p <= 5; p++) { const c = Object.assign({}, SE.cost(p, o.mult)); if (p === from) for (const [i, have] of Object.entries(o.delivered || {})) if (c[i] != null) c[i] = Math.max(0, c[i] - have); stages.push({ id: 'Faz ' + p, kind: 'asansör', items: c }); }
     if (o.milestones) { const open = o.unlocked ? new Set(o.unlocked) : null, made = new Set(); D.recipes.forEach(r => r.o.forEach(([i]) => made.add(i)));
-      const byT = {}; D.schematics.filter(x => x.t === 'Milestone' && x.tier != null && !(open ? open.has(x.id) : x.tier <= o.playerTier)).forEach(x => x.cost.forEach(([i, n]) => { if (made.has(i)) { const t = byT[x.tier] || (byT[x.tier] = {}); t[i] = (t[i] || 0) + n; } }));
+      const byT = {}; D.schematics.filter(x => mileTier(x) != null && !(open ? open.has(x.id) : mileTier(x) <= o.playerTier)).forEach(x => x.cost.forEach(([i, n]) => { if (made.has(i)) { const t = byT[mileTier(x)] || (byT[mileTier(x)] = {}); t[i] = (t[i] || 0) + n; } }));
       Object.keys(byT).forEach(t => stages.push({ id: 'Tier ' + t + ' Milestone', kind: 'milestone', items: byT[t] })); }
     const madeB = new Set(); D.recipes.forEach(r => r.o.forEach(([i]) => madeB.add(i))); // üretilemeyen (ham/özel) eşya hedef olamaz
     Object.keys(o.build || {}).forEach(t => stages.push({ id: 'Tier ' + t + ' inşaat', kind: 'inşaat', items: Object.fromEntries(Object.entries(o.build[t]).filter(([i]) => madeB.has(i))) }));
     const peak = {};
     const win = k => (k === 'inşaat' ? o.buildMin : o.stageMin); // inşaat: kurmak oyuncu zamanı alır, ayrı (daha uzun) pencere
     stages.forEach(s => Object.entries(s.items).forEach(([i, n]) => { if (n > EPS && (!peak[i] || n / win(s.kind) > peak[i].rate)) peak[i] = { stage: s.id, kind: s.kind, q: n, rate: n / win(s.kind) }; }));
+    // Toplam ihtiyaç modu: hat bir kez kurulur ve oyun sonuna dek çalışır; hız = tüm aşamaların toplamı ÷ toplam süre (aşamalar ardışık, pencereler toplanır).
+    if (o.totalMode) { const sum = {}, dur = stages.reduce((a, s) => a + win(s.kind), 0); stages.forEach(s => Object.entries(s.items).forEach(([i, n]) => { if (n > EPS) sum[i] = (sum[i] || 0) + n; }));
+      Object.keys(sum).forEach(i => { peak[i] = { stage: 'toplam', kind: 'toplam', q: sum[i], rate: sum[i] / dur }; }); }
     const rows = Object.entries(peak).filter(([i]) => !skip.has(i)).map(([item, pk]) => {
       const stack = (ST.stacks[item] || 100), fill = Math.max(0, stack * o.depotStacks - ((o.depotStock || {})[item] || 0)), it = D.items[item], solid = !it || it.f === 'Solid';
       return { item, stage: pk.stage, kind: pk.kind, q: pk.q, rate: pk.rate, depotFill: solid ? fill : 0, depotRate: solid ? fill / o.stageMin : 0 };
     }).sort((a, b) => b.rate - a.rate);
-    return { stageMin: o.stageMin, buildMin: o.buildMin, stages: stages.map(s => ({ id: s.id, kind: s.kind, items: Object.keys(s.items).length })), rows, targets: rows.map(r => ({ item: r.item, rate: r.rate + r.depotRate })), depotExtra: Object.fromEntries(rows.filter(r => r.depotRate > EPS).map(r => [r.item, r.depotRate])), status: SE.status === 'manual' ? 'manual' : 'calculated' };
+    return { totalMode: o.totalMode, stageMin: o.stageMin, buildMin: o.buildMin, stages: stages.map(s => ({ id: s.id, kind: s.kind, items: Object.keys(s.items).length })), rows, targets: rows.map(r => ({ item: r.item, rate: r.rate + r.depotRate })), depotExtra: Object.fromEntries(rows.filter(r => r.depotRate > EPS).map(r => [r.item, r.depotRate])), status: SE.status === 'manual' ? 'manual' : 'calculated' };
   }
   // have: save'deki kurulu makineler {binaId: adet}, kopyası tüketilir (verilen nesne değişmez). Planlanan makinelerin yapım malzemesi, makinenin açıldığı Tier'a göre: {tier: {eşya: adet}}. extraPct: kendi ekstra yapıların için yüzde. Bant/boru/santral/direk dahil değil.
   // have: makine türüne göre kurulu sayı; haveRecipe: tarife göre kurulu makine eşdeğeri (kurulu makine x saat). haveRecipe verilirse yalnız o tarifin kurulu makineleri düşülür (daha kesin).

@@ -34,17 +34,16 @@ test('alternatif konumlar ve genişleme payı her fabrikada var', () => {
   assert.ok(f.some(m => m.alternatives.length));
 });
 
-test('Depot yeri: fabrikada seçilince yükleme üreten fabrikaya gider, merkeze akış ekstra kadar azalır', () => {
+test('Depot yeri: fabrikada seçilince yükleme üreten fabrikaya gider, merkez kurulmaz', () => {
   const O = require('../shared/core/overflow.js'), F = require('../shared/core/freedom.js');
   const base = E.remaining({ fromPhase: 1, horizonMin: 600 }).targets, extra = Object.fromEntries(base.map(t => [t.item, t.rate * 0.25]));
   const mk = where => { const st = F.blank(); st.targets = base.map(t => ({ item: t.item, rate: t.rate * 1.25 })); st.maxFactories = 4; st.depotExtra = extra; st.depotWhere = where; return F.compute(st); };
   const h = mk('hub'), f = mk('factory');
   assert.ok(h.ok && f.ok, 'hesap');
   const tot = r => Object.values(r.modules.modules.reduce((a, m) => { Object.entries(m.depotExtra || {}).forEach(([i, v]) => (a[i] = (a[i] || 0) + v)); return a; }, {})).reduce((a, b) => a + b, 0);
-  assert.ok(Math.abs(tot(h) - tot(f)) < 1e-6);
+  assert.ok(tot(f) > tot(h), 'fabrikada: ekstra + hedef ürünlerin kendisi Depot\'a yüklenir');
   assert.ok(h.modules.modules.find(m => m.id === 'hub').depotExtra);
-  const into = r => r.modules.links.filter(l => l.to === 'hub').reduce((a, l) => a + l.rate, 0);
-  assert.ok(into(f) <= into(h) + 1e-6);
+  assert.ok(!f.modules.modules.some(m => m.id === 'hub') && !f.modules.links.some(l => l.to === 'hub'), 'merkez ve merkeze bağlantı yok');
 });
 
 test('K 1..6 hiç hata vermez; maden noktası modülleri de yerleşir', () => {
@@ -65,4 +64,11 @@ test('autoK: fabrika başına makine sınırını aşmayan en ucuz fabrika sayı
   assert.ok(a.K >= 2 && a.tried.length === 4);
   const ok = a.tried.filter(t => t.maxMachines <= 60);
   if (ok.length) assert.equal(a.tried.find(t => t.K === a.K).km, Math.min(...ok.map(t => t.km)));
+});
+test('Depot fabrikada: merkez kurulmaz, hedef ürünler üretildiği fabrikadan Depot\'a yüklenir', () => {
+  const F = require('../shared/core/freedom.js'), s = F.blank(); s.targets = [{ item: 'Desc_ComputerSuper_C', rate: 2 }, { item: 'Desc_Motor_C', rate: 10 }]; s.maxFactories = 4;
+  const a = F.compute(Object.assign({}, s, { depotWhere: 'factory' })), b = F.compute(Object.assign({}, s, { depotWhere: 'hub' }));
+  assert.ok(a.ok && !a.modules.modules.some(m => m.id === 'hub'), 'merkez yok');
+  assert.ok(b.modules.modules.some(m => m.id === 'hub'), 'hub modunda merkez var');
+  const up = a.modules.modules.flatMap(m => Object.keys(m.depotExtra || {})); assert.ok(up.includes('Desc_Motor_C') && up.includes('Desc_ComputerSuper_C'));
 });

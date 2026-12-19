@@ -14,8 +14,8 @@
 
   let slKey = '', slVal = null; // son yerleşim önbelleği (plan değişmedikçe yeniden hesaplanmaz)
   function siteLayout(plan, st) {
-    const key = JSON.stringify([st.groups, st.maxFactories, st.siteCap, st.minerClock, st.beltPct, st.region, plan.raw.map(r => [r.item, Math.round(r.rate)]), plan.rows.map(r => [r.id, Math.round(r.exact * 100)])]);
-    if (key !== slKey) { slVal = SI.layout(plan, { groups: st.groups, maxFactories: st.maxFactories, capFactor: st.siteCap, minerClock: st.minerClock, region: st.region }); slKey = key; }
+    const key = JSON.stringify([st.groups, st.maxFactories, st.siteCap, st.minerClock, st.beltPct, st.region, plan.raw.map(r => [r.item, Math.round(r.rate)]), plan.rows.map(r => [r.id, Math.round(r.exact * 100)]), st.depotWhere === 'factory']);
+    if (key !== slKey) { slVal = SI.layout(plan, { groups: st.groups, maxFactories: st.maxFactories, capFactor: st.siteCap, minerClock: st.minerClock, region: st.region, noHub: st.depotWhere === 'factory' }); slKey = key; }
     return JSON.parse(JSON.stringify(slVal)); // relocate sonucu değiştirir; önbellek bozulmasın
   }
   function compute(state) {
@@ -23,7 +23,7 @@
     if (!st.targets.length) return { ok: false, error: 'hedef yok' };
     const scarce = st.objective === 'scarce';
     const base = () => ({ targets: st.targets, objective: scarce ? 'raw' : st.objective, weights: scarce ? Object.assign(WD.resourceWeights(st.region), st.weights) : st.weights, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: st.node, powerMult: st.powerMult, clock: st.clock, evenClock: st.evenClock, sloops: st.sloops,
-      unlockedAlt: st.unlockedAlt, explain: false });
+      unlockedAlt: st.allOpen ? null : st.unlockedAlt, explain: false });
     const solve = extra => {
       const tg = {}; st.targets.concat(extra).forEach(t => { tg[t.item] = (tg[t.item] || 0) + t.rate; });
       let have = Object.assign({}, st.have), plan, res;

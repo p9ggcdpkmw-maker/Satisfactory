@@ -640,6 +640,8 @@ ${nodeInfo()}</aside></div>`;
   }
   $('btnAdd').onclick = addTarget;
   const stockOf = sd => { const o = Object.assign({}, sd ? sd.depotStock : {}); if (sd && sd.player) Object.entries(sd.player.inventory || {}).forEach(([i, n]) => { o[i] = (o[i] || 0) + n; }); return o; }; // Depot + oyuncu envanteri
+  // Boyutlandırma tabanı. Tier 9 varsayımı: ilerleme yok sayılır (faz 1'den, tüm Milestone'lar, hiçbir şey teslim edilmemiş); save'deki stok ve kurulu makineler yine düşer.
+  const szBase = (sd, from, pt, stageMin) => { const all = $('qAllOpen').checked; state.allOpen = all; return { fromPhase: all ? 1 : from, mult: +$('qElevMult').value || 1, delivered: all || !sd ? {} : sd.elevatorDelivered || {}, stageMin, buildMin: 600, unlocked: all ? null : state.unlockedSchematics, playerTier: all ? -1 : pt, milestones: $('qMile').checked, depotStock: stockOf(sd), totalMode: $('qTotal').checked }; };
   const elevPlan = full => {
     const sd = saveData && saveData.ex, pt = state.playerTier || 0, from = sd && sd.phase && sd.phase.target ? sd.phase.target : Math.max(+$('qElevFrom').value, !sd && pt ? (pt <= 2 ? 1 : pt <= 4 ? 2 : pt <= 6 ? 3 : pt <= 8 ? 4 : 5) : 1);
     if (sd && sd.phase && sd.phase.target) $('qElevFrom').value = Math.min(5, from);
@@ -647,7 +649,7 @@ ${nodeInfo()}</aside></div>`;
       const r = C.endgame.remaining({ fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, horizonMin: +$('qElevMin').value || 180 });
       const e = full ? 1 : 0;
       if (full) { // aşama aşama boyutlandırma: eşya başına en büyük aşamanın hızı + Depot dolumu (5 stack)
-        const base = { fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, stageMin: +$('qElevMin').value || 340, buildMin: 600, unlocked: state.unlockedSchematics, playerTier: pt, milestones: $('qMile').checked, depotStock: stockOf(sd) };
+        const base = szBase(sd, from, pt, +$('qElevMin').value || 340);
         const feas = t => F.compute(Object.assign({}, state, { targets: t, maxFactories: 0, depotExtra: {} }));
         const fit = b2 => { // seçili tariflerle üretilemeyen hedefleri ayıkla (örn. kilidi açık alternatifsiz üretilemeyen eşya) ve bildir
           let z = C.endgame.sizing(b2), c = feas(z.targets);
@@ -698,7 +700,7 @@ ${nodeInfo()}</aside></div>`;
     { n: 'Rahat', d: '480 dk', min: 480, sl: 0, mc: 1 }];
   const scenRun = sc => {
     const sd = saveData && saveData.ex, pt = state.playerTier || 0, from = sd && sd.phase && sd.phase.target ? sd.phase.target : Math.max(+$('qElevFrom').value, !sd && pt ? (pt <= 2 ? 1 : pt <= 4 ? 2 : pt <= 6 ? 3 : pt <= 8 ? 4 : 5) : 1);
-    const b = { fromPhase: from, mult: +$('qElevMult').value || 1, delivered: sd ? sd.elevatorDelivered || {} : {}, stageMin: sc.min, buildMin: 600, unlocked: state.unlockedSchematics, playerTier: pt, milestones: $('qMile').checked, depotStock: stockOf(sd) };
+    const b = szBase(sd, from, pt, sc.min);
     const feas = t => F.compute(Object.assign({}, state, { targets: t, maxFactories: 0, depotExtra: {}, sloops: {} }));
     let z = C.endgame.sizing(b), c1 = feas(z.targets);
     for (let k = 0; k < 3 && !c1.ok; k++) { const bad = z.targets.filter(t => !feas([t]).ok).map(t => t.item); if (!bad.length) break; b.exclude = [...new Set([...(b.exclude || []), ...bad])]; z = C.endgame.sizing(b); c1 = feas(z.targets); }

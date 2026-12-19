@@ -114,7 +114,11 @@ test('4 oyun sonu ürünü 2/dk: standart ve tüm tariflerle çözülür, kütle
   for (const n of ['AI Expansion Server', 'Nuclear Pasta']) { const p = P.plan({ targets: [{ item: id(n), rate: 2 }], explain: false }); assert.ok(p.ok, n + ': ' + p.error); assert.ok(balanceOk(p)); }
 });
 test('alternatif eşiği: kazancı %10 altı alternatif kullanılmaz, eşik 0 ise kullanılır', () => {
-  const t = [{ item: 'Desc_IronPlate_C', rate: 100 }], a = P.plan({ targets: t, explain: false }), b = P.plan({ targets: t, explain: false, altMinGain: 0 });
+  const t = [{ item: 'Desc_Motor_C', rate: 50 }], a = P.plan({ targets: t, explain: false }), b = P.plan({ targets: t, explain: false, altMinGain: 0 });
   assert.ok(a.rows.filter(r => r.alt).length < b.rows.filter(r => r.alt).length);
-  a.pruned.forEach(d => assert.ok(d.gain < 10 || d.gain <= d.machInc));
+  a.pruned.forEach(d => assert.ok(d.gain < d.need || d.gain <= d.machInc) && assert.ok(d.need >= 10)); // eşik en az %10, külfet arttıkça yükselir
+});
+test('külfet: planın geri kalanında olmayan yeni hammadde getiren alternatif daha yüksek kazanç ister', () => {
+  const p = P.plan({ targets: [{ item: 'Desc_Motor_C', rate: 50 }], explain: false }), r = p.pruned.find(d => /Rigor/.test(d.name));
+  assert.ok(r && r.burden > 0 && r.need > 10, 'Quartz yeni hammadde: Rigor Motor tek hedefte külfetli');
 });
