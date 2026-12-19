@@ -455,3 +455,20 @@ Bırakılanlar: faz 5 / faz 1-3 ekranları yoksayıldı (wiki Space Elevator mal
 ## Fabrika Paneli (sade yapım şeması)
 - Yeni sekme `fabrika` (`vFab`): fabrika düğmeleri + tek fabrikanın tüm yapım şeması. Haritadaki fabrika rozetine (`data-fac`) ya da Rehber kartındaki "Fabrika paneli" düğmesine tıklayınca açılır.
 - `buildCard`: kutu zinciri (N × makine, çıkan eşya, hız) + tek satırlık adımlar ("N × makine kur, hızı %X yap, tarif: Y, çıkanı Z'ye yolla"). Girdi/çıktı hızları "ayrıntı" altında. Ayrıntılı akış şemasına düğme var.
+
+## DEVAM ET: tarif seçimi ve filtre (19 Aralık, kullanıcı kararı bekleyen/verilen)
+Kalıcı izin: testler (`npm test`, `NODE_PATH=$(npm root -g) npm run test:ui`) sorunsuz geçerse sormadan `main`'e gönder (PR yok). Bitince kullanıcıya Türkçe rapor ver (yapılanlar, emin olunanlar, yapılamayanlar).
+
+### Bulgu (ölçüldü)
+- Tarif sayıları (girdi/çıktı) veriyle uyumlu. Sorun tarif SEÇİMİ: varsayılan amaç `scarce` (en az kıt kaynak), save yokken tüm alternatifler açık varsayılıyor.
+- Örnek: 100/dk Iron Plate tek hedef: varsayılanda 7 tarif (6 alternatif: Pure Iron Ingot, Heavy Oil Residue, Coated Iron Plate, Diluted Fuel, Recycled Plastic, Recycled Rubber) 12 makine; `standardOnly` ile 2 tarif 13 makine. Çözücü 1 makine/biraz demir için petrol zinciri kuruyor.
+- Oyun sonu planı (senaryo 1): 31 alternatif, 24 Converter (Sulfur/Caterium/Bauxite/Uranium/Ficsite dönüşümleri, Reanimated SAM ister), 204 rafineri Pure Copper Ingot, 90 rafineri Pure Iron Ingot, 10 demir madencisi.
+- Plan TEK ORTAK AĞ: her tarif tek satır, tüm tüketiciler paylaşır (üç ekran görüntüsünde aynı makine sayıları). Fabrika kopyalanmıyor.
+
+### Kullanıcının istediği (yapılacak)
+1. **Akış şeması filtresi (`planner/app.js` `focusSet`, `flowOnly`) paylı olmalı:** şimdi hedeften geriye bağlantıları izleyip her düğümü TAM makine sayısıyla gösteriyor. Olması gereken: ortak fabrikanın yalnız o hedefe giden payı. Örn. kauçuk fabrikası 100/dk üretip 20'si Iron Plate zincirine gidiyorsa "Rubber: 20/dk (toplam 100'ün payı)", makine sayısı/saat hızı orantılı ("Rubber Refinery ×12, bu hedefe 2,4"). Pay: her düğümün çıktısını tüketici bağlantılarının akışına oranla, hedeften geriye doğru yay (bağlantı akış miktarları `shared/core/diagram.js` kenarlarında var). Diğer hedeflere giden pay o görünümde yer almaz.
+2. **Tarif seçimi mantığı (A/B/C önerisi; kullanıcı "öyle olmaz" dedi, yani bunları doğrudan uygulama):** kullanıcı itirazı "her zincir için ayrı fabrika kurulmaz, ortak fabrika dağıtır". Yani plan mantığı (ortak ağ) doğru; asıl sorun hangi yolun seçildiği (saçma görünen alternatif zincirleri). Uygulamadan önce kullanıcıya şunu sor/netleştir: varsayılan alternatif politikası (A: alternatifler yalnız save'den açıksa/izinle; B: Converter varsayılan kapalı; C: amaç en az makine/güç öne çıksın). Onay gelmeden varsayılanı değiştirme (testler alternatifli planlara bağlı).
+3. Tarif seçiminde plan "öncesinden" düşünmeli: bir ortak fabrika (örn. kauçuk) kurulduysa onun çıktısı tüm tüketicilere dağıtılır; filtre ve rehber bunu paylı göstermeli (madde 1).
+
+### Eski açık işler (dış veri/karar)
+14 Hard Drive konumu (FModel), arazi/yükseklik, azot kuyusu düğüm verisi, oyun içi güç ölçümü, Sink hızı/yakıt tüketim hızları, erken Tier alternatif tarifler, uydu kenar çözünürlüğü, nükleer atık, merkez başlığı "Merkez M (Water)" -> "Montaj merkezi", uzun iki dilli tarif adlarının kısaltılması, Fabrika Paneli'ni uzun planlarda ekran görüntüsüyle kontrol.
