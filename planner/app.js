@@ -15,7 +15,7 @@
   const collOn = new Set(COLLS.map(c => c[0])); let selColl = -1;
   let flowLabels = true, flowHist = [], flowFut = [], flowPos = (() => { try { return JSON.parse(localStorage.getItem('sf-flowpos')) || {}; } catch (e) { return {}; } })(), nodeDrag = null, flowMoved = false, flowSel = null, flowT = { x: 0, y: 0, k: 1, auto: true }, recOpen = {}, recCache = {}, mapQ = '', encQ = '', lastAnalysis = null, saveInfo = null, measuring = false, mpts = [], picking = false;
   let mapFull = false, mapPure = false, mapUnused = false, mapImg = true, mapKind = 'uydu', mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
-  let simple = localStorage.getItem('sf-simple') !== '0';
+  let placePick = [], simple = localStorage.getItem('sf-simple') !== '0';
   let state = F.blank(), cur = null, tab = 'ana', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
 
   // ---- veri/biçim ----
@@ -462,7 +462,7 @@
       <td>${r.inputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td><td>${r.outputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td>
       <td><button type="button" data-forbid="${r.id}">Yasakla</button></td></tr>`;
     }).join('');
-    return `${flowSvg()}<p><b>${t.machines}</b> yapı · <b>${f1(t.powerMW)}</b> MW <span class="tag est">${esc(p.status)}</span> · amaç: ${esc(p.objectiveLabel)} · <button type="button" id="altCmp">alternatifsiz karşılaştır</button> <span id="altCmpOut"></span>${state.forbid.length ? ` · <button type="button" id="clrForbid">${state.forbid.length} yasağı kaldır</button>` : ''}${Object.keys(state.locks).length ? ` · <button type="button" id="clrLocks">kilitleri kaldır</button>` : ''}</p>
+    return `${flowSvg()}<p><b>${t.machines}</b> yapı · <b>${f1(t.powerMW)}</b> MW <span class="tag est">${esc(p.status)}</span> · amaç: ${esc(p.objectiveLabel)} · <button type="button" id="altCmp">alternatifsiz karşılaştır</button> <span id="altCmpOut"></span> · <button type="button" id="placeAw" title="Fabrikalar arası akışı azaltan alternatifleri bulur; ~15 sn sürebilir">yerleşime göre sadeleştir</button> <span id="placeAwOut"></span>${state.forbid.length ? ` · <button type="button" id="clrForbid">${state.forbid.length} yasağı kaldır</button>` : ''}${Object.keys(state.locks).length ? ` · <button type="button" id="clrLocks">kilitleri kaldır</button>` : ''}</p>
     <table><thead><tr><th>Ürün</th><th>Tarif ve neden</th><th>Makine</th><th class="n">Adet</th><th class="n">MW</th><th>Girdi /dk</th><th>Çıktı /dk</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     ${shardLine()}
     ${intPanel(p)}
@@ -854,6 +854,8 @@ ${nodeInfo()}</aside></div>`;
     if (b && b.dataset.intlayout !== undefined) { showInt = b.dataset.intlayout === '1'; view(); return; }
     if (b && b.dataset.rejalt) { if (!state.forbid.includes(b.dataset.rejalt)) state.forbid.push(b.dataset.rejalt); recalc(); return; }
     if (b && b.dataset.pick) { state.locks[b.dataset.pitem] = b.dataset.pick; recalc(); return; }
+    if (b && b.id === 'placeAw') { const o = $('placeAwOut'); o.textContent = 'hesaplanıyor...'; setTimeout(() => { const r = C.ops.placeAware(state); placePick = r.ok ? r.forbid : []; o.innerHTML = !r.ok ? esc(r.error || 'plan çözülemedi') : r.steps.length ? `${r.steps.map(x => esc(x.name.replace(/^Alternate: /, ''))).join(', ')} yasaklanırsa: fabrikalar arası akış ${Math.round(r.crossBefore)} → ${Math.round(r.crossAfter)}/dk, makine ${r.machinesBefore} → ${r.machinesAfter} <button type="button" id="placeApply">uygula</button>` : 'öneri yok: alternatifler yerleşimi bozmuyor'; }, 20); return; }
+    if (b && b.id === 'placeApply') { change(() => { placePick.forEach(i => state.forbid.includes(i) || state.forbid.push(i)); }, 'Yerleşime göre tarifler yasaklandı'); return; }
     if (b && b.id === 'altCmp') { const r = C.ops.altCompare(state); $('altCmpOut').textContent = r.ok ? `alternatifsiz ${r.std.machines} yapı, ${f1(r.std.powerMW)} MW (alternatifli ${r.withAlt.machines}, ${f1(r.withAlt.powerMW)} MW)` : r.error; return; }
     if (b && b.dataset.tstep) { const it = b.dataset.tstep, tg = state.targets.find(x => x.item === it); if (tg) { const d = Math.max(0.1, Math.round(tg.rate * 0.1 * 10) / 10); change(() => { tg.rate = Math.max(0, Math.round((tg.rate + (+b.dataset.dir) * d) * 100) / 100); }, 'Hedef hız'); } return; }
     if (b && b.dataset.unforbid) { change(() => { state.forbid = state.forbid.filter(x => x !== b.dataset.unforbid); }, 'Tarif geri açıldı'); return; }
