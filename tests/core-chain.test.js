@@ -20,3 +20,10 @@ test('zincir: fabrika sayısı sınırı ve madenci seçenekleri', () => {
   const m = c.factories.flatMap(f => f.miners).find(x => x.options.length);
   assert.ok(m.options[0].count <= m.options[2].count);
 });
+test('zincir: hacim artıran tarif (Vida, Tel) tüketicisiyle aynı fabrikada, döngü yok', () => {
+  const p = P.plan({ targets: [{ item: 'Desc_ModularFrameHeavy_C', rate: 10 }, { item: 'Desc_Motor_C', rate: 50 }, { item: 'Desc_Computer_C', rate: 5 }], standardOnly: true }), c = Ch.build(p), at = {};
+  c.factories.forEach((f, i) => f.steps.forEach(s => { at[s.id] = i; }));
+  assert.equal(c.links.filter(l => l.from >= l.to).length, 0);
+  const vol = r => r.outputs.reduce((a, x) => a + x.rate, 0) > r.inputs.reduce((a, x) => a + x.rate, 0) * (1 + 1e-6);
+  p.rows.filter(vol).forEach(r => { const cs = p.rows.filter(q => q !== r && q.inputs.some(i => r.outputs.some(o => o.item === i.item))); if (cs.length) assert.equal(at[r.id], Math.min(...cs.map(q => at[q.id])), r.id); });
+});

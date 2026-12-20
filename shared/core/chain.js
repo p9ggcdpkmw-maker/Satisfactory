@@ -15,7 +15,12 @@
     // her satırın dolaylı ham madde ataları (en sabit noktaya kadar)
     const anc = {}; rows.forEach(r => { anc[r.id] = new Set(r.inputs.filter(i => isRaw.has(i.item)).map(i => idx[i.item])); });
     for (let ch = true, n = 0; ch && n < 50; n++) { ch = false; rows.forEach(r => r.inputs.forEach(i => i.item !== WATER && (prodOf[i.item] || []).forEach(([p]) => anc[p.id].forEach(a => { if (!anc[r.id].has(a)) { anc[r.id].add(a); ch = true; } })))); }
-    const lvl = r => (anc[r.id].size ? Math.max(...anc[r.id]) : 0);
+    const base = r => (anc[r.id].size ? Math.max(...anc[r.id]) : 0), usedBy = {}; // usedBy: eşya -> onu tüketen satırlar
+    rows.forEach(c => c.inputs.forEach(i => { (usedBy[i.item] = usedBy[i.item] || []).push(c); }));
+    // Hacim artıran tarif (çıktı hızı > girdi hızı: Vida, Tel) tüketicinin fabrikasına konur; fabrikalar arası daha sıkı girdi taşınır.
+    const vol = r => sum(r.outputs.filter(x => x.item !== WATER), x => x.rate) > sum(r.inputs.filter(i => i.item !== WATER), i => i.rate) * (1 + EPS), memo = {};
+    const lvl = (r, seen) => { if (memo[r.id] != null) return memo[r.id]; seen = seen || new Set(); seen.add(r.id); let L = base(r);
+      if (vol(r)) { const cs = r.outputs.flatMap(x => usedBy[x.item] || []).filter(c => c !== r && !seen.has(c.id)); if (cs.length) L = Math.max(L, Math.min(...cs.map(c => lvl(c, seen)))); } seen.delete(r.id); return (memo[r.id] = L); };
     let facs = order.map((item, i) => ({ lv: [i], raws: [item], rows: rows.filter(r => lvl(r) === i) }));
     if (!facs.length) facs = [{ lv: [0], raws: [], rows: rows.slice() }]; else facs[0].rows.push(...rows.filter(r => !order.length));
     const wt = f => sum(f.rows, r => r.stack.machines) + sum(f.raws, i => (plan.raw.find(e => e.item === i) || { stack: { machines: 0 } }).stack.machines);
