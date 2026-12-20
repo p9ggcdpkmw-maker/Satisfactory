@@ -44,7 +44,8 @@
     const warn = $('warn'); warn.innerHTML = '';
     if (!state.targets.length) { cur = null; $('minerBasis').textContent = '-'; view(); return; }
     try {
-      const c = F.compute(state);
+      const lk = lockIds; let c = lk ? F.compute(Object.assign({}, state, { forbid: (state.forbid || []).concat(D.recipes.map(r => r.id).filter(id => !lk.has(id) && !(state.forbid || []).includes(id))) })) : null; // lk: hız değişiminde plandaki tarifler sabit (ops.rescale ile aynı yöntem)
+      if (!c || !c.ok) { if (lk) { locked = false; lockMiss = true; } c = F.compute(state); } // sabit tarifle çözülemezse (örn. santral yakıtı Kömür -> Nükleer) serbest çöz, notta yaz
       if (!c.ok) throw new Error(c.error || 'hesaplanamadı');
       relabel(c.plan); cur = c; lastAnalysis = new Date(); persist();
     } catch (e) { warn.innerHTML = `<div class="err">Hesaplanamadı: ${esc(e.message)}. Önceki geçerli plan korunuyor.</div>`; }
@@ -350,14 +351,14 @@
   let facSel = '';
   // Fabrika zinciri: Tier sırasıyla fabrikalar; her kutuda madenciler, adım adım makineler, gönderilen ve gelen.
   // Satır içi değişiklik: planı yeniden hesaplar, etkiyi yazar ("makine 4 -> 2, güç +2,1 MW, hammadde -%50") ve değişen adımları vurgular (hl).
-  let hl = new Set(), effectHtml = '', inChange = false;
-  function change(fn, note) {
-    const before = cur; fn(); inChange = true; try { recalc(); } finally { inChange = false; }
+  let hl = new Set(), effectHtml = '', inChange = false, lockIds = null, locked = false, lockMiss = false;
+  function change(fn, note, keep) {
+    const before = cur; fn(); inChange = true; lockIds = keep && before ? new Set(before.plan.rows.map(r => r.id)) : null; locked = !!lockIds; lockMiss = false; try { recalc(); } finally { inChange = false; lockIds = null; }
     if (!before || !cur || before === cur) return;
     const old = Object.fromEntries(before.plan.rows.map(r => [r.id, r.stack.machines])); hl = new Set();
     cur.plan.rows.forEach(r => { if (old[r.id] !== r.stack.machines) hl.add(r.id); }); Object.keys(old).forEach(id => { if (!cur.plan.rows.some(r => r.id === id)) hl.add(id); });
     const a = before.plan.totals, b = cur.plan.totals, dm = b.machines - a.machines, dp = b.powerMW - a.powerMW, dr = a.rawCost > 0 ? (b.rawCost / a.rawCost - 1) * 100 : 0, sg = x => (x >= 0 ? '+' : '') + f1(x);
-    effectHtml = `<div class="note">${note ? esc(note) + ': ' : ''}makine ${a.machines} → ${b.machines} (${dm >= 0 ? '+' : ''}${dm}), güç ${sg(dp)} MW, hammadde ${sg(dr)}% · ${hl.size} adım etkilendi <span class="tag est">calculated</span></div>`; $('warn').innerHTML = effectHtml; view();
+    effectHtml = `<div class="note">${note ? esc(note) + ': ' : ''}makine ${a.machines} → ${b.machines} (${dm >= 0 ? '+' : ''}${dm}), güç ${sg(dp)} MW, hammadde ${sg(dr)}% · ${hl.size} adım etkilendi <span class="tag est">calculated</span>${locked ? ' · <span class="muted">tarifler sabit</span> <button type="button" data-reselect>Tarifleri yeniden seç</button>' : lockMiss ? ' · <span class="muted">tarifler sabit tutulamadı (yeni tarif/santral gerekti), serbest çözüldü</span>' : ''}</div>`; $('warn').innerHTML = effectHtml; view();
   }
   // Adım kutusu satır içi ayarlar: hedef hızı, tarif, Somersloop, "bu eşyayı üretme". Değişiklik tüm zinciri yeniden hesaplar (recalc); etki satırı #warn'da (ops.rescale farkı).
   function stepCtl(s) {
@@ -375,9 +376,11 @@
   const mimg = id => (id ? `<img src="../assets/ikon/makine/${esc(id)}.png" alt="" width="24" height="24" style="vertical-align:middle" onerror="this.remove()"> ` : ''); // wiki.gg, CC BY-SA; yoksa gizlenir
   function vChain() {
     const hasSl = Object.keys(state.sloops || {}).length || Object.keys(state.sloopUser || {}).some(k => state.sloopUser[k] > 0);
-    if (hasSl && cur.noSloop === undefined) { const c0 = F.compute(Object.assign({}, state, { sloops: {}, sloopUser: {} })); cur.noSloop = c0.ok ? { mw: c0.plan.totals.powerMW, fuel: c0.fuel } : null; } // Somersloop'suz karşılaştırma (calculated), plan başına bir kez
+    if (hasSl && cur.noSloop === undefined) { const c0 = C.freedom.compute(Object.assign({}, state, { sloops: {}, sloopUser: {} })); cur.noSloop = c0.ok ? { mw: c0.plan.totals.powerMW, fuel: c0.fuel } : null; } // Somersloop'suz karşılaştırma (calculated), plan başına bir kez
     const ch = C.chain.build(cur.plan, { nm, noSloopMW: hasSl && cur.noSloop ? cur.noSloop.mw : undefined, maxFactories: state.maxFactories, depotItems: (state.targets || []).map(t => t.item).concat(Object.keys(state.depotExtra || {})), fuel: cur.fuel, nodes: Object.fromEntries(((cur.modules && cur.modules.modules) || []).flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])) }), F = ch.factories, r1 = n => f1(Math.round(n * 10) / 10), name = x => esc(x.replace(/ \(.*\)$/, ''));
     const clk = s => s.count <= 1 ? `%${Math.round((s.full ? 1 : s.clockLast) * 100)}` : s.full >= s.count ? '%100' : `${s.full} × %100` + (s.clockLast > 0.005 ? ` + 1 × %${Math.round(s.clockLast * 100)}` : '');
+    let snapNew = false; F.forEach(f => { if (state.facDone[f.name] === true) { state.facDone[f.name] = Object.fromEntries(f.steps.map(x => [x.id, x.count])); snapNew = true; } }); if (snapNew) persist(); // 'kurdum' anındaki makine adetleri; sonraki hız değişiminde yalnız fark gösterilir
+    const addOf = f => { const sn = state.facDone[f.name]; return sn && typeof sn === 'object' ? f.steps.map(x => ({ x, d: x.count - (sn[x.id] || 0) })).filter(o => o.d !== 0) : []; };
     const doneN = F.filter(f => state.facDone[f.name]).length, doneM = F.filter(f => state.facDone[f.name]).reduce((a, f) => a + f.machines, 0), allM = F.reduce((a, f) => a + f.machines, 0), progress = `<p><progress max="${allM}" value="${doneM}" aria-label="Kurulum ilerlemesi"></progress> ${doneN}/${F.length} fabrika kuruldu · ${doneM}/${allM} makine (%${allM ? Math.round(doneM / allM * 100) : 0})</p>`;
     const inv = saveData ? stockOf(saveData.ex) : null, matBox = f => { const rows = Object.entries(f.materials).sort((a, b) => b[1] - a[1]); if (!rows.length) return ''; return `<details><summary class="muted">Yapım malzemesi (makineler; bant, boru, direk, santral hariç)${inv ? ' · envanter + Depot ile' : ''}</summary><ul>${rows.map(([i, n]) => `<li>${esc(nm(i))}: ${Math.round(n)}${inv ? ` <span class="${(inv[i] || 0) >= n ? 'ok' : 'err'}">(${Math.round(inv[i] || 0)} var${(inv[i] || 0) >= n ? '' : ', ' + Math.round(n - (inv[i] || 0)) + ' eksik'})</span>` : ''}</li>`).join('')}</ul></details>`; };
     const need = f => f.steps.reduce((a, x) => a + (x.full != null ? x.full + (x.clockLast || 0) : x.count), 0) >= 0 ? f.steps.map(x => [x.id, x.full != null ? x.full + (x.clockLast || 0) : x.count]) : [];
@@ -399,7 +402,7 @@
       ${todayBox}${gridBox}${warnBox}${ordering}${demo}
       ${tlines ? `<details><summary><b>Taşıma</b> <span class="muted">(düğüm konumundan kuş uçuşu; her akış ayrı hat/tren)</span></summary><ul>${tlines}</ul></details>` : ''}
       ${Object.keys(links).length ? `<p class="muted chlinks">${Object.entries(links).map(([k, v]) => `<b>${esc(k)}</b>: ${v.join(', ')}`).join(' · ')}</p>` : ''}
-      ${F.map(f => `<div class="bcard chcard"><div class="bhead"><label><input type="checkbox" data-facdone="${esc(f.name)}" ${state.facDone[f.name] ? 'checked' : ''}> kurdum</label> <b>Fabrika ${f.letter} · ${esc(f.name)}</b> <span class="muted">${f.machines} makine · ${r1(f.powerMW)} MW</span><br><span class="muted">Neden bu yer: ${esc(f.why || '')}</span></div>
+      ${F.map(f => { const ad = addOf(f); f.add = ad; return ''; }).join('')}${F.map(f => `<div class="bcard chcard"><div class="bhead"><label><input type="checkbox" data-facdone="${esc(f.name)}" ${state.facDone[f.name] ? 'checked' : ''}> kurdum</label> <b>Fabrika ${f.letter} · ${esc(f.name)}</b> <span class="muted">${f.machines} makine · ${r1(f.powerMW)} MW</span><br><span class="muted">Neden bu yer: ${esc(f.why || '')}</span>${f.add.length ? `<br><b class="chadd">Kurulu fabrikaya yalnız eklenecek:</b> ${f.add.map(o => `${o.d > 0 ? '+' + o.d : '−' + (-o.d) + ' fazla'} ${esc(o.x.machine)} (${esc(o.x.recipe.replace(/^Alternate: /, 'Alt: '))})`).join(', ')}` : ''}</div>
         ${f.ins.length || gr.plants.length ? `<div class="chbox"><b>Gelen</b><ul>${f.ins.map(x => `<li>${r1(x.rate)}/dk ${name(x.name)} ← Fabrika ${x.letter}</li>`).join('')}${gr.plants.length && gr.plants[0].factory !== f.letter ? `<li>⚡ güç hattı ← Fabrika ${gr.plants[0].factory} (${r1(f.powerMW)} MW)</li>` : ''}</ul></div>` : ''}
         ${gr.plants.filter(p => p.factory === f.letter).map(p => `<div class="chbox"><b>⚡ Enerji santrali</b><ul><li>${plantTxt(p)}; tüm şebekeye ${r1(gr.consumptionMW)} MW verir</li></ul></div>`).join('')}
         ${f.miners.length ? `<div class="chbox"><b>1. Madenler</b><ul>${f.miners.map(m => `<li>${r1(m.rate)}/dk ${name(m.name)}: ${mimg(m.extractorId)}<b>${m.count} × ${esc(m.extractor)}</b>${m.options.length ? ` <span class="muted">(Mk.3 yoksa ${m.options.slice(1).map(o => o.count + ' × ' + esc(o.name)).join(' ya da ')})</span>` : ''}${m.where ? `<br><span class="muted">nerede: ${m.where.slice(0, 6).map(n => (n.purity === 'pure' ? 'saf' : n.purity === 'normal' ? 'normal' : 'bozuk') + ' (' + Math.round(n.x / 100) + ', ' + Math.round(n.y / 100) + ' m)').join('; ')}${m.where.length > 6 ? '; +' + (m.where.length - 6) + ' düğüm' : ''}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
@@ -781,7 +784,7 @@ ${nodeInfo()}</aside></div>`;
     };
     step();
   };
-  $('warn').addEventListener('click', e => { const b = e.target.closest('[data-scen]'); if (!b) return; const sc = SCEN[+b.dataset.scen]; $('qElevMin').value = sc.min; $('qSloop').value = sc.sl; $('qMinerClock').value = String(sc.mc); elevPlan(true); });
+  $('warn').addEventListener('click', e => { if (e.target.closest('[data-reselect]')) { change(() => {}, 'Tarifler yeniden seçildi'); return; } const b = e.target.closest('[data-scen]'); if (!b) return; const sc = SCEN[+b.dataset.scen]; $('qElevMin').value = sc.min; $('qSloop').value = sc.sl; $('qMinerClock').value = String(sc.mc); elevPlan(true); });
   $('btnElev').onclick = () => elevPlan(false); $('btnEnd').onclick = showScenarios;
   document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('advnav')) advOpen = e.target.open; }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && mapFull) { mapFull = false; view(); } });
@@ -802,7 +805,7 @@ ${nodeInfo()}</aside></div>`;
     else if (t.dataset.lock !== undefined) { change(() => { if (t.value) state.locks[t.dataset.lock] = t.value; else delete state.locks[t.dataset.lock]; }, 'Tarif'); }
     else if (t.dataset.done) { state.done = t.checked ? state.done.concat(t.dataset.done) : state.done.filter(x => x !== t.dataset.done); persist(); cur.roadmap.steps.forEach(s => (s.done = state.done.includes(s.id))); view(); }
     else if (t.dataset.have) { const sp = saveProd(saveData && saveData.ex); state.have = Object.assign({}, state.have); if (t.checked) state.have[t.dataset.have] = sp[t.dataset.have]; else delete state.have[t.dataset.have]; recalc(); }
-    else if (t.dataset.trate) { const it = t.dataset.trate, old = state.targets.find(x => x.item === it); if (old) change(() => { old.rate = Math.max(0, num(t.value)); }, 'Hedef hız'); }
+    else if (t.dataset.trate) { const it = t.dataset.trate, old = state.targets.find(x => x.item === it); if (old) change(() => { old.rate = Math.max(0, num(t.value)); }, 'Hedef hız', true); }
     else if (t.dataset.clk !== undefined) { change(() => { const k = +t.value; state.clocks = Object.assign({}, state.clocks); if (k > 0) state.clocks[t.dataset.clk] = k; else delete state.clocks[t.dataset.clk]; }, 'Makine hızı'); }
     else if (t.dataset.sloopr) { change(() => { state.sloops = Object.assign({}, state.sloops); state.sloopUser = Object.assign({}, state.sloopUser); const id = t.dataset.sloopr; if (t.value === '') { delete state.sloopUser[id]; delete state.sloops[id]; } else { const v = Math.floor(num(t.value)); state.sloopUser[id] = v; if (v > 0) state.sloops[id] = v; else delete state.sloops[id]; } }, 'Somersloop'); }
     else if (t.dataset.sloop) { state.sloops[t.dataset.sloop] = Math.min(D.machines[t.dataset.sloop].sloops, Math.floor(num(t.value))); recalc(); }
@@ -866,7 +869,7 @@ ${nodeInfo()}</aside></div>`;
     if (b && b.id === 'placeAw') { const o = $('placeAwOut'); o.textContent = 'hesaplanıyor...'; setTimeout(() => { const r = C.ops.placeAware(state); placePick = r.ok ? r.forbid : []; o.innerHTML = !r.ok ? esc(r.error || 'plan çözülemedi') : r.steps.length ? `${r.steps.map(x => esc(x.name.replace(/^Alternate: /, ''))).join(', ')} yasaklanırsa: fabrikalar arası akış ${Math.round(r.crossBefore)} → ${Math.round(r.crossAfter)}/dk, makine ${r.machinesBefore} → ${r.machinesAfter} <button type="button" id="placeApply">uygula</button>` : 'öneri yok: alternatifler yerleşimi bozmuyor'; }, 20); return; }
     if (b && b.id === 'placeApply') { change(() => { placePick.forEach(i => state.forbid.includes(i) || state.forbid.push(i)); }, 'Yerleşime göre tarifler yasaklandı'); return; }
     if (b && b.id === 'altCmp') { const r = C.ops.altCompare(state); $('altCmpOut').textContent = r.ok ? `alternatifsiz ${r.std.machines} yapı, ${f1(r.std.powerMW)} MW (alternatifli ${r.withAlt.machines}, ${f1(r.withAlt.powerMW)} MW)` : r.error; return; }
-    if (b && b.dataset.tstep) { const it = b.dataset.tstep, tg = state.targets.find(x => x.item === it); if (tg) { const d = Math.max(0.1, Math.round(tg.rate * 0.1 * 10) / 10); change(() => { tg.rate = Math.max(0, Math.round((tg.rate + (+b.dataset.dir) * d) * 100) / 100); }, 'Hedef hız'); } return; }
+    if (b && b.dataset.tstep) { const it = b.dataset.tstep, tg = state.targets.find(x => x.item === it); if (tg) { const d = Math.max(0.1, Math.round(tg.rate * 0.1 * 10) / 10); change(() => { tg.rate = Math.max(0, Math.round((tg.rate + (+b.dataset.dir) * d) * 100) / 100); }, 'Hedef hız', true); } return; }
     if (b && b.dataset.unforbid) { change(() => { state.forbid = state.forbid.filter(x => x !== b.dataset.unforbid); }, 'Tarif geri açıldı'); return; }
     if (b && b.dataset.forbid) { change(() => { state.forbid.push(b.dataset.forbid); }, 'Tarif yasaklandı'); }
     else if (b && b.id === 'scSave') { const n = $('scName').value.trim(); if (!n) { $('warn').innerHTML = '<div class="err">Senaryo adı girin.</div>'; return; } const snap = JSON.parse(JSON.stringify(state)); snap.scenarios = {}; state.scenarios[n] = snap; persist(); view(); }
