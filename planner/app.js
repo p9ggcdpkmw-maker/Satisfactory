@@ -345,6 +345,17 @@
   }
   let facSel = '';
   // Fabrika zinciri: Tier sırasıyla fabrikalar; her kutuda madenciler, adım adım makineler, gönderilen ve gelen.
+  // Adım kutusu satır içi ayarlar: hedef hızı, tarif, Somersloop, "bu eşyayı üretme". Değişiklik tüm zinciri yeniden hesaplar (recalc); etki satırı #warn'da (ops.rescale farkı).
+  function stepCtl(s) {
+    const main = s.out[0] && s.out[0].item, tg = state.targets.find(t => t.item === main), rec = D.recipes.find(r => r.id === s.id), slots = rec && D.machines[rec.m] && D.machines[rec.m].sloops || 0;
+    const alts = main ? D.recipes.filter(r => r.o[0][0] === main && D.machines[r.m].kind === 'production' && !(state.forbid || []).includes(r.id)) : [];
+    const sl = (state.sloops || {})[s.id] || 0, r1 = n => f1(Math.round(n * 10) / 10);
+    return `<details class="stepctl"><summary class="muted">ayarlar</summary>
+      ${tg ? `<label>Hedef hız <input type="number" min="0" step="any" data-trate="${esc(main)}" value="${r1(tg.rate)}" style="width:5.5em">/dk</label> ` : ''}
+      ${alts.length > 1 ? `<label>Tarif <select data-lock="${esc(main)}"><option value="">otomatik</option>${alts.map(r => `<option value="${esc(r.id)}"${state.locks[main] === r.id ? ' selected' : ''}>${esc(r.n.replace(/^Alternate: /, 'Alt: '))}</option>`).join('')}</select></label> ` : ''}
+      ${slots ? `<label>Somersloop <select data-sloopr="${esc(s.id)}">${Array.from({ length: slots + 1 }, (_, k) => `<option value="${k}"${k === sl ? ' selected' : ''}>${k}/${slots}</option>`).join('')}</select></label> ` : ''}
+      <button type="button" data-forbid="${esc(s.id)}">Bu tarifi üretme</button></details>`;
+  }
   function vChain() {
     const ch = C.chain.build(cur.plan, { nm, maxFactories: state.maxFactories, depotItems: (state.targets || []).map(t => t.item).concat(Object.keys(state.depotExtra || {})), fuel: cur.fuel, nodes: Object.fromEntries(((cur.modules && cur.modules.modules) || []).flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])) }), F = ch.factories, r1 = n => f1(Math.round(n * 10) / 10), name = x => esc(x.replace(/ \(.*\)$/, ''));
     const clk = s => s.count <= 1 ? `%${Math.round((s.full ? 1 : s.clockLast) * 100)}` : s.full >= s.count ? '%100' : `${s.full} × %100` + (s.clockLast > 0.005 ? ` + 1 × %${Math.round(s.clockLast * 100)}` : '');
@@ -358,7 +369,7 @@
       ${F.map(f => `<div class="bcard chcard"><div class="bhead"><b>Fabrika ${f.letter} · ${esc(f.name)}</b> <span class="muted">${f.machines} makine · ${r1(f.powerMW)} MW</span></div>
         ${f.ins.length ? `<div class="chbox"><b>Gelen</b><ul>${f.ins.map(x => `<li>${r1(x.rate)}/dk ${name(x.name)} ← Fabrika ${x.letter}</li>`).join('')}</ul></div>` : ''}
         ${f.miners.length ? `<div class="chbox"><b>1. Madenler</b><ul>${f.miners.map(m => `<li>${r1(m.rate)}/dk ${name(m.name)}: <b>${m.count} × ${esc(m.extractor)}</b>${m.options.length ? ` <span class="muted">(Mk.3 yoksa ${m.options.slice(1).map(o => o.count + ' × ' + esc(o.name)).join(' ya da ')})</span>` : ''}${m.where ? `<br><span class="muted">nerede: ${m.where.slice(0, 6).map(n => (n.purity === 'pure' ? 'saf' : n.purity === 'normal' ? 'normal' : 'bozuk') + ' (' + Math.round(n.x / 100) + ', ' + Math.round(n.y / 100) + ' m)').join('; ')}${m.where.length > 6 ? '; +' + (m.where.length - 6) + ' düğüm' : ''}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
-        <div class="chbox"><b>${f.miners.length ? '2' : '1'}. Üretim adımları</b><ol>${f.steps.map(s => `<li><b>${s.count} × ${esc(s.machine)}</b> (${clk(s)}) · ${esc(s.recipe.replace(/^Alternate: /, 'Alternatif: '))}<br><span class="muted">${s.in.map(x => r1(x.rate) + ' ' + name(x.name)).join(' + ')}${s.water ? ' + ' + r1(s.water) + ' Su' : ''} → ${s.out.map(x => r1(x.rate) + ' ' + name(x.name)).join(' + ')}</span></li>`).join('')}</ol></div>
+        <div class="chbox"><b>${f.miners.length ? '2' : '1'}. Üretim adımları</b><ol>${f.steps.map(s => `<li><b>${s.count} × ${esc(s.machine)}</b> (${clk(s)}) · ${esc(s.recipe.replace(/^Alternate: /, 'Alternatif: '))}<br><span class="muted">${s.in.map(x => r1(x.rate) + ' ' + name(x.name)).join(' + ')}${s.water ? ' + ' + r1(s.water) + ' Su' : ''} → ${s.out.map(x => r1(x.rate) + ' ' + name(x.name)).join(' + ')}</span>${stepCtl(s)}</li>`).join('')}</ol></div>
         ${f.sends.length ? `<div class="chbox"><b>Gönderilen / depolanan</b><ul>${f.sends.map(x => `<li>${name(x.name)}: ${[...x.to.map(t => `Fabrika ${t.letter} ← ${r1(t.rate)}/dk`), x.depot > 1e-6 ? `<b>Depot'a ${r1(x.depot)}/dk</b>` : '', x.left > 1e-6 ? `artan ${r1(x.left)}/dk (sıvı/yakıt)` : ''].filter(Boolean).join(', ')}</li>`).join('')}</ul></div>` : ''}</div>`).join('')}`;
   }
   function vFab() {
@@ -747,6 +758,9 @@ ${nodeInfo()}</aside></div>`;
     else if (t.dataset.lock !== undefined) { if (t.value) state.locks[t.dataset.lock] = t.value; else delete state.locks[t.dataset.lock]; recalc(); }
     else if (t.dataset.done) { state.done = t.checked ? state.done.concat(t.dataset.done) : state.done.filter(x => x !== t.dataset.done); persist(); cur.roadmap.steps.forEach(s => (s.done = state.done.includes(s.id))); view(); }
     else if (t.dataset.have) { const sp = saveProd(saveData && saveData.ex); state.have = Object.assign({}, state.have); if (t.checked) state.have[t.dataset.have] = sp[t.dataset.have]; else delete state.have[t.dataset.have]; recalc(); }
+    else if (t.dataset.trate) { const rate = Math.max(0, num(t.value)), old = state.targets.find(x => x.item === t.dataset.trate), prev = cur, r = rate > 0 && old ? C.ops.rescale(state, prev, { [t.dataset.trate]: rate }) : null;
+      if (old) old.rate = rate; recalc(); if (r && r.ok) { const d = r.diff, ms = Object.entries(d.machines).map(([k, v]) => (v > 0 ? '+' : '') + v + ' ' + k).join(', '); $('warn').innerHTML = `<div class="note">Etki: ${esc(ms || 'makine değişmedi')}; güç ${d.powerMW >= 0 ? '+' : ''}${f1(d.powerMW)} MW${r.affected.length ? '; etkilenen: ' + r.affected.slice(0, 6).map(i => esc(nm(i))).join(', ') : ''} <span class="tag est">calculated</span></div>`; } }
+    else if (t.dataset.sloopr) { const v = Math.floor(num(t.value)); if (v > 0) state.sloops[t.dataset.sloopr] = v; else delete state.sloops[t.dataset.sloopr]; recalc(); }
     else if (t.dataset.sloop) { state.sloops[t.dataset.sloop] = Math.min(D.machines[t.dataset.sloop].sloops, Math.floor(num(t.value))); recalc(); }
     else if (t.dataset.built) { state.built[t.dataset.built] = Math.floor(num(t.value)); persist(); view(); }
     else if (t.dataset.dstock || t.dataset.ddraw) { const i = t.dataset.dstock || t.dataset.ddraw; state.depot[i] = Object.assign({}, state.depot[i], { [t.dataset.dstock ? 'stock' : 'draw']: num(t.value) }); persist(); view(); }

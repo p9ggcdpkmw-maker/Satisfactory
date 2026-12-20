@@ -52,6 +52,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   // seçenek değişimi: yalnız standart
   await pg.check('#oStd'); await pg.waitForFunction(() => document.querySelector('#view').textContent.length > 100); ok(true, 'seçenek değişimi yeniden hesapladı');
   await pg.click('[data-tab=plan]'); await pg.waitForSelector('#altCmp'); await pg.click('#altCmp'); ok((await pg.locator('#altCmpOut').innerText()).includes('alternatifsiz'), 'alternatifsiz karşılaştırma yazıldı');
+  await pg.click('[data-tab=zincir]'); await pg.waitForSelector('[data-trate]', { state: 'attached' }); { const el = pg.locator('[data-trate]').first(), v = +(await el.inputValue()); await el.evaluate((e, x) => { e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, String(v * 1.5)); await pg.waitForFunction(() => /Etki:/.test(document.querySelector('#warn').textContent), null, { timeout: 60000 }); ok(true, 'adım kutusu: hedef hız değişince etki satırı'); }
   // işletme sekmesi: denetim, depot, asansör JSON, senaryo
   await pg.click('[data-tab=isletme]'); const t0 = await pg.locator('#view').innerText();
   ok(/Uygun|Uyarı|Eksik/.test(t0), 'işletme: denetim sonucu'); ok(t0.includes('senaryolar') && t0.includes('Depot'), 'işletme: depot ve senaryo');
