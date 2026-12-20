@@ -50,3 +50,8 @@ test('zincir: adım ve madenci makine kimliği taşır, görsel dosyası var', (
   const ids = [...ch.factories.flatMap(f => f.steps.map(s => s.machineId)), ...ch.factories.flatMap(f => f.miners.map(m => m.extractorId)).filter(Boolean)];
   assert.ok(ids.length > 0); ids.forEach(id => assert.ok(fs.existsSync(path.join(__dirname, '../assets/ikon/makine', id + '.png')), id));
 });
+test('zincir: fabrika yapım malzemesi makine maliyeti x adet toplamı', () => {
+  const D = require('../shared/data/gamedata.js'), ch = Ch.build(plan()), f = ch.factories[0], want = {};
+  f.steps.forEach(s => (D.machines[s.machineId].cost || []).forEach(([i, a]) => { want[i] = (want[i] || 0) + a * s.count; })); f.miners.forEach(m => ((D.machines[m.extractorId] || {}).cost || []).forEach(([i, a]) => { want[i] = (want[i] || 0) + a * m.count; }));
+  assert.deepEqual(f.materials, want); assert.ok(Object.keys(want).length > 0);
+});

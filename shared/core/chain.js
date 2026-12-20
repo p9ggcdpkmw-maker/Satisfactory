@@ -65,7 +65,9 @@
       const ins = fl.filter(x => x.t === i && x.f !== i).map(x => ({ item: x.item, name: nm(x.item), from: x.f, letter: letter(x.f), rate: x.rate })).sort((a, b) => a.from - b.from);
       const machines = sum(steps, s => s.count) + sum(miners, m => m.count), powerMW = sum(steps, s => s.powerMW) + sum(miners, m => m.powerMW || 0);
       const names = f.raws.map(r => nm(r).replace(/ \(.*\)$/, ''));
-      return { i, letter: letter(i), name: (names.length ? names.join(' + ') : 'Montaj') + ' fabrikası', miners, steps, sends, ins, machines, powerMW };
+      // Fabrika inşaat malzemesi: makine ve madenci yapım maliyeti x adet (bant, boru, direk, santral dahil değil). Durum: calculated.
+      const materials = {}; [...steps.map(s => [s.machineId, s.count]), ...miners.map(m => [m.extractorId, m.count])].forEach(([id, n]) => ((D.machines[id] || {}).cost || []).forEach(([it, a]) => { materials[it] = (materials[it] || 0) + a * n; }));
+      return { i, letter: letter(i), materials, name: (names.length ? names.join(' + ') : 'Montaj') + ' fabrikası', miners, steps, sends, ins, machines, powerMW };
     });
     // Tek ortak şebeke: her fabrika kendi enerjisini yapmaz. Santraller yakıtın bulunduğu fabrikaya konur (ham madde ya da üreten satırın fabrikası), güç hattı oradan "Gelen"e gider.
     // o.fuel = freedom.compute().fuel; o.noSloopMW = Somersloop'suz toplam MW (verilirse artış ayrı satır).
