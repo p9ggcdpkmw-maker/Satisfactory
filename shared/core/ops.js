@@ -175,7 +175,20 @@
     if (!a.ok || !b.ok) return { ok: false, error: (a.ok ? b : a).error };
     return { ok: true, status: 'calculated', withAlt: { machines: a.plan.totals.machines, powerMW: a.plan.totals.powerMW }, std: { machines: b.plan.totals.machines, powerMW: b.plan.totals.powerMW } };
   }
-  const api = { altCompare, recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks, connections };
+  // Canlı yeniden hesap: tarifler SABİT (mevcut plandaki her satırın tarifi kilitlenir), yalnız hedef hızlar değişir.
+  // changes: {eşya: yeniHız}. Dönüş: result (yeni hesap), diff {machines:{makine adı: ±adet}, powerMW, raw:{eşya: ±/dk}}, affected (hedef olmayan, makine sayısı değişen eşyalar).
+  function rescale(state, cur, changes) {
+    const D = g.SFData || require('../data/gamedata.js'), keep = new Set(cur.plan.rows.map(r => r.id)); // plandaki tarifler dışındakilerin hepsi yasak: tarif seti sabit (aynı eşyaya birden çok tarif olabilir, kilit yetmez)
+    const forbid = D.recipes.map(r => r.id).filter(id => !keep.has(id));
+    const targets = state.targets.map(t => (changes[t.item] != null ? { item: t.item, rate: changes[t.item] } : t));
+    const res = F.compute(Object.assign({}, state, { targets, forbid }));
+    if (!res.ok) return { ok: false, error: res.error };
+    const old = Object.fromEntries(cur.plan.rows.map(r => [r.id, r])), machines = {}, affected = [], raw = {};
+    res.plan.rows.forEach(r => { const o = old[r.id], d = r.stack.machines - (o ? o.stack.machines : 0); if (d) { machines[r.machineName] = (machines[r.machineName] || 0) + d; if (!(r.outputs[0].item in changes)) affected.push(r.outputs[0].item); } });
+    const rw = Object.fromEntries(cur.plan.raw.map(e => [e.item, e.rate])); res.plan.raw.forEach(e => { const d = e.rate - (rw[e.item] || 0); if (Math.abs(d) > 1e-6) raw[e.item] = d; });
+    return { ok: true, result: res, status: 'calculated', diff: { machines, powerMW: res.plan.totals.powerMW - cur.plan.totals.powerMW, raw }, affected };
+  }
+  const api = { rescale, altCompare, recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks, connections };
   g.SFCore = g.SFCore || {}; g.SFCore.ops = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
