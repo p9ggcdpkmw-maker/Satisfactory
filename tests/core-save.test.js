@@ -36,3 +36,7 @@ test('gerçek kayıt (yerel dosya varsa)', { skip: !fs.existsSync(sav) }, () => 
   assert.ok(ex.extractors.length > 50 && ex.generators.length > 50); assert.ok(sm.usedNodes.length > 20, 'kurulu çıkarıcılar düğüme eşlendi'); assert.ok(sm.installedMW > 1000 && sm.plants.Build_GeneratorFuel_C > 0);
   assert.ok(sm.altOpen.length + sm.altClosed.length === D.recipes.filter(r => r.alt).length && sm.altOpen.length > 0);
 });
+test('save.clusters: yakın binalar tek kümede, uzak olan ayrı; makine türü sayımı', () => {
+  const S = require('../shared/core/save.js'), b = (x, y, machine) => ({ machine, x, y }), c = S.clusters([b(0, 0, 'A'), b(10000, 0, 'A'), b(20000, 5000, 'B'), b(900000, 0, 'A'), { machine: 'A', x: null, y: null }], 30000);
+  assert.equal(c.length, 2); assert.equal(c[0].n, 3); assert.deepEqual(c[0].machines, { A: 2, B: 1 }); assert.equal(c[1].n, 1);
+});

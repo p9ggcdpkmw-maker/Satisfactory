@@ -115,7 +115,14 @@
       .sort((a, b) => a.dKm - b.dKm).slice(0, n || 5);
   }
 
-  const api = { extract, summarize, nearestUncollected };
+  // Kurulu üretim binalarını yakınlığa göre kümeler (tek bağlantılı, ızgara karması; yarıçap cm, varsayılan 300 m). Dönüş: [{n, x, y, machines:{tür:adet}}] büyükten küçüğe. Durum: calculated.
+  function clusters(buildings, radiusCm) {
+    const R = radiusCm || 30000, bs = (buildings || []).filter(b => b.x != null && b.y != null), par = bs.map((_, i) => i), find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; }, grid = {};
+    bs.forEach((b, i) => { const cx = Math.floor(b.x / R), cy = Math.floor(b.y / R); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) (grid[(cx + dx) + ',' + (cy + dy)] || []).forEach(j => { if (Math.hypot(b.x - bs[j].x, b.y - bs[j].y) <= R) par[find(i)] = find(j); }); (grid[cx + ',' + cy] = grid[cx + ',' + cy] || []).push(i); });
+    const by = {}; bs.forEach((b, i) => { (by[find(i)] = by[find(i)] || []).push(b); });
+    return Object.values(by).map(a => { const machines = {}; a.forEach(b => { machines[b.machine] = (machines[b.machine] || 0) + 1; }); return { n: a.length, x: a.reduce((t, b) => t + b.x, 0) / a.length, y: a.reduce((t, b) => t + b.y, 0) / a.length, machines }; }).sort((a, b) => b.n - a.n);
+  }
+  const api = { extract, summarize, nearestUncollected, clusters };
   g.SFCore = g.SFCore || {}; g.SFCore.save = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
