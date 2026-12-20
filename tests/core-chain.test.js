@@ -45,3 +45,8 @@ test('taşıma: zincir bağlantısına konumdan mesafe, araç ve adet; karma bö
   const s = LG.split({ item: 'Desc_Screw_C', rate: 3600 + 300, distanceM: 4000 }); assert.ok(s.belts >= 2 && s.rest.rate > 0 && s.rest.count >= 1);
   assert.equal(LG.split({ item: 'Desc_Screw_C', rate: 50, distanceM: 100 }), null);
 });
+test('zincir: adım ve madenci makine kimliği taşır, görsel dosyası var', () => {
+  const fs = require('fs'), path = require('path'), ch = Ch.build(plan());
+  const ids = [...ch.factories.flatMap(f => f.steps.map(s => s.machineId)), ...ch.factories.flatMap(f => f.miners.map(m => m.extractorId)).filter(Boolean)];
+  assert.ok(ids.length > 0); ids.forEach(id => assert.ok(fs.existsSync(path.join(__dirname, '../assets/ikon/makine', id + '.png')), id));
+});
