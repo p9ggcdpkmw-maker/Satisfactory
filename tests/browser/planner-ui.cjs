@@ -6,7 +6,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
 (async () => {
   await new Promise(r => srv.listen(8099, r));
-  const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1280, height: 900 } }); const errs = [];
+  const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1280, height: 900 } }); const errs = []; const go = async t => { await pg.evaluate(() => { const d = document.querySelector('.advnav'); if (d) d.open = true; }); await pg.click('[data-tab=' + t + ']'); };
   pg.on('pageerror', e => errs.push('PAGE ' + e.message)); pg.on('console', m => m.type() === 'error' && errs.push('CON ' + m.text()));
   await pg.goto('http://localhost:8099/planner/index.html');
   await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd');
@@ -15,12 +15,12 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   const nAll = await pg.locator('#flowbox g.fn').count(); await pg.locator('[data-focus="Desc_MotorLightweight_C"]').click();
   ok((await pg.locator('#flowbox g.fn').count()) < nAll, 'şema: hedef odağı düğümleri azaltır'); await pg.locator('[data-focus=""]').click();
   await pg.waitForFunction(() => !document.querySelector('#view').textContent.includes('gerekçe hesaplanıyor'), null, { timeout: 30000 }); ok(true, 'gerekçeler geldi');
-  for (const t of ['hammadde', 'moduller', 'harita', 'tasima', 'yol', 'kaynak']) { await pg.click(`[data-tab=${t}]`); ok((await pg.locator('#view').innerText()).length > 40, 'sekme ' + t); }
+  for (const t of ['hammadde', 'moduller', 'harita', 'tasima', 'yol', 'kaynak']) { await go(t); ok((await pg.locator('#view').innerText()).length > 40, 'sekme ' + t); }
   // modül taşıma: kart düğmesi -> harita hücresi
-  await pg.click('[data-tab=moduller]'); const mv = pg.locator('[data-move]').first(); const modId = await mv.getAttribute('data-move'); await mv.click();
-  await pg.locator('[data-cell=X5Y3]').click({ force: true }); await pg.click('[data-tab=moduller]'); ok((await pg.locator('#view').innerText()).includes('X5Y3'), 'modül taşındı X5Y3');
+  await go('moduller'); const mv = pg.locator('[data-move]').first(); const modId = await mv.getAttribute('data-move'); await mv.click();
+  await pg.locator('[data-cell=X5Y3]').click({ force: true }); await go('moduller'); ok((await pg.locator('#view').innerText()).includes('X5Y3'), 'modül taşındı X5Y3');
   // harita: düğüm bilgisi, yakınlaştırma, kaydırma
-  await pg.click('[data-tab=harita]');
+  await go('harita');
   ok(await pg.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth >= 2000); i.onerror = () => r(false); i.src = document.querySelector('svg.map image').getAttribute('href'); })), 'harita: oyun görseli yüklendi');
   await pg.uncheck('[data-mapimg]'); ok((await pg.locator('svg.map image[href*="harita-biyom"]').count()) === 0, 'harita: görsel kapatılır'); await pg.check('[data-mapimg]');
   const tx = await pg.locator('#view').innerText();
@@ -48,53 +48,53 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.click('[data-measure-clear]'); await pg.click('[data-measure]'); ok(!(await pg.locator('#view').innerText()).includes('(açık)'), 'mesafe ölçme kapanır');
   { await pg.click('[data-mapfull]'); ok((await pg.locator('.mapgrid.full').count()) === 1, 'harita: tam ekran'); await pg.mouse.move(640, 450); await pg.keyboard.press('Escape'); ok((await pg.locator('.mapgrid.full').count()) === 0, 'harita: Esc tam ekrandan çıkar'); const n0 = await pg.locator('svg.map [data-n]').count(); await pg.check('[data-mapflt=pure]'); const n1 = await pg.locator('svg.map [data-n]').count(); ok(n1 > 0 && n1 < n0, 'harita: yalnız saf filtresi (' + n0 + ' -> ' + n1 + ')'); await pg.uncheck('[data-mapflt=pure]'); }
   // yol haritası işaretleme + kalıcılık
-  await pg.click('[data-tab=yol]'); await pg.locator('[data-done=power]').check(); await pg.reload(); await pg.waitForSelector('#tabs button'); await pg.click('[data-tab=plan]'); await pg.waitForSelector('#view table'); await pg.click('[data-tab=yol]');
+  await go('yol'); await pg.locator('[data-done=power]').check(); await pg.reload(); await pg.waitForSelector('#tabs button'); await go('plan'); await pg.waitForSelector('#view table'); await go('yol');
   ok(await pg.locator('[data-done=power]').isChecked(), 'tamamlanan adım yeniden yüklemede korundu');
   // seçenek değişimi: yalnız standart
   await pg.check('#oStd'); await pg.waitForFunction(() => document.querySelector('#view').textContent.length > 100); ok(true, 'seçenek değişimi yeniden hesapladı');
-  await pg.click('[data-tab=plan]'); await pg.waitForSelector('#altCmp'); await pg.click('#altCmp'); ok((await pg.locator('#altCmpOut').innerText()).includes('alternatifsiz'), 'alternatifsiz karşılaştırma yazıldı');
-  await pg.click('[data-tab=zincir]'); await pg.waitForSelector('[data-trate]', { state: 'attached' }); { const el = pg.locator('[data-trate]').first(), v = +(await el.inputValue()); await el.evaluate((e, x) => { e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, String(v * 1.5)); await pg.waitForFunction(() => /Etki:/.test(document.querySelector('#warn').textContent), null, { timeout: 60000 }); ok(true, 'adım kutusu: hedef hız değişince etki satırı'); }
-  await pg.click('[data-tab=zincir]'); await pg.waitForSelector('[data-facdone]'); await pg.locator('[data-facdone]').first().check(); ok(/1\/\d+ fabrika kuruldu/.test(await pg.locator('#view').innerText()), 'zincir: kurdum işareti ilerlemeyi günceller'); await pg.locator('[data-facdone]').first().uncheck();
+  await go('plan'); await pg.waitForSelector('#altCmp'); await pg.click('#altCmp'); ok((await pg.locator('#altCmpOut').innerText()).includes('alternatifsiz'), 'alternatifsiz karşılaştırma yazıldı');
+  await go('zincir'); await pg.waitForSelector('[data-trate]', { state: 'attached' }); { const el = pg.locator('[data-trate]').first(), v = +(await el.inputValue()); await el.evaluate((e, x) => { e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, String(v * 1.5)); await pg.waitForFunction(() => /Etki:/.test(document.querySelector('#warn').textContent), null, { timeout: 60000 }); ok(true, 'adım kutusu: hedef hız değişince etki satırı'); }
+  await go('zincir'); await pg.waitForSelector('[data-facdone]'); await pg.locator('[data-facdone]').first().check(); ok(/1\/\d+ fabrika kuruldu/.test(await pg.locator('#view').innerText()), 'zincir: kurdum işareti ilerlemeyi günceller'); await pg.locator('[data-facdone]').first().uncheck();
   // işletme sekmesi: denetim, depot, asansör JSON, senaryo
-  await pg.click('[data-tab=isletme]'); const t0 = await pg.locator('#view').innerText();
+  await go('isletme'); const t0 = await pg.locator('#view').innerText();
   ok(/Uygun|Uyarı|Eksik/.test(t0), 'işletme: denetim sonucu'); ok(t0.includes('senaryolar') && t0.includes('Depot'), 'işletme: depot ve senaryo');
   await pg.locator('[data-built]').first().fill('99'); await pg.locator('[data-built]').first().dispatchEvent('change'); ok((await pg.locator('#view').innerText()).includes('fazla makine'), 'işletme: fazla kurulu makine');
   await pg.fill('#elJson', 'bozuk'); await pg.locator('#elJson').dispatchEvent('change'); ok((await pg.locator('#warn').innerText()).includes('geçersiz'), 'işletme: bozuk asansör JSON uyarısı');
   // formül izi + kayıtlı senaryo
-  await pg.click('[data-tab=plan]'); await pg.click('#btnSimple'); await pg.locator('details.trace summary').first().click(); ok((await pg.locator('details.trace').first().innerText()).includes('Makine adedi'), 'plan: formül izi görünür');
-  await pg.uncheck('#oStd'); await pg.waitForTimeout(300); await pg.click('[data-tab=isletme]'); await pg.fill('#scName', 'deneme'); await pg.click('#scSave'); ok((await pg.locator('#view').innerText()).includes('deneme'), 'senaryo kaydedildi');
-  await pg.check('#oStd'); await pg.waitForTimeout(300); await pg.click('[data-tab=isletme]'); await pg.click('[data-scload=deneme]'); await pg.waitForTimeout(300); ok(!(await pg.isChecked('#oStd')), 'senaryo yüklendi (kayıttaki seçenek geri geldi)');
-  await pg.click('[data-tab=isletme]'); await pg.click('[data-scdel=deneme]'); ok(!(await pg.locator('#view').innerText()).includes('deneme'), 'senaryo silindi');
+  await go('plan'); await pg.click('#btnSimple'); await pg.locator('details.trace summary').first().click(); ok((await pg.locator('details.trace').first().innerText()).includes('Makine adedi'), 'plan: formül izi görünür');
+  await pg.uncheck('#oStd'); await pg.waitForTimeout(300); await go('isletme'); await pg.fill('#scName', 'deneme'); await pg.click('#scSave'); ok((await pg.locator('#view').innerText()).includes('deneme'), 'senaryo kaydedildi');
+  await pg.check('#oStd'); await pg.waitForTimeout(300); await go('isletme'); await pg.click('[data-scload=deneme]'); await pg.waitForTimeout(300); ok(!(await pg.isChecked('#oStd')), 'senaryo yüklendi (kayıttaki seçenek geri geldi)');
+  await go('isletme'); await pg.click('[data-scdel=deneme]'); ok(!(await pg.locator('#view').innerText()).includes('deneme'), 'senaryo silindi');
   // güç dengesi, bütçe, IndexedDB
-  await pg.click('[data-tab=isletme]'); const t1 = await pg.locator('#view').innerText();
+  await go('isletme'); const t1 = await pg.locator('#view').innerText();
   ok(t1.includes('Güç dengesi') && t1.includes('Küresel kaynak bütçesi'), 'işletme: güç dengesi ve bütçe bölümleri');
   await pg.locator('[data-gen]').first().selectOption('Build_GeneratorFuel_C'); ok((await pg.locator('[data-gen]').first().inputValue()) === 'Build_GeneratorFuel_C', 'güç dengesi: santral seçimi kalıcı');
   const sup = async () => +(/kurulacak üretim ([\d.,]+)/.exec(await pg.locator('#view').innerText())[1].replace(/\./g, '').replace(',', '.')); const s0 = await sup(); await pg.fill('#pwReserve', '50'); await pg.locator('#pwReserve').dispatchEvent('change'); ok((await sup()) > s0, 'yedek kapasite üretimi artırır');
   await pg.selectOption('#bMode', 'priority'); ok((await pg.inputValue('#bMode')) === 'priority', 'bütçe: öncelik kuralı seçildi');
   ok((await pg.locator('#view').innerText()).includes('indexedDB'), 'kayıt deposu: IndexedDB kullanılıyor');
   await pg.fill('#idbName', 'idb1'); await pg.click('#idbSave'); await pg.waitForFunction(() => document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kayıt eklendi');
-  await pg.reload(); await pg.waitForSelector('#tabs button'); await pg.click('[data-tab=plan]'); await pg.waitForSelector('#view table'); await pg.click('[data-tab=isletme]'); await pg.waitForFunction(() => document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kaydı yeniden yüklemede duruyor');
+  await pg.reload(); await pg.waitForSelector('#tabs button'); await go('plan'); await pg.waitForSelector('#view table'); await go('isletme'); await pg.waitForFunction(() => document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kaydı yeniden yüklemede duruyor');
   await pg.click('[data-idbdel=idb1]'); await pg.waitForFunction(() => !document.querySelector('#idbList').textContent.includes('idb1'), null, { timeout: 5000 }); ok(true, 'IndexedDB kaydı silindi');
   // dengeli saat hızı: güç değişir, hata yok
-  await pg.click('[data-tab=plan]'); const mw0 = (await pg.locator('#view p').first().innerText()); await pg.check('#oEven'); await pg.waitForTimeout(400); ok((await pg.locator('#view').innerText()).includes('MW'), 'dengeli saat hızı: plan yeniden hesaplandı'); await pg.uncheck('#oEven'); await pg.waitForTimeout(300);
+  await go('plan'); const mw0 = (await pg.locator('#view p').first().innerText()); await pg.check('#oEven'); await pg.waitForTimeout(400); ok((await pg.locator('#view').innerText()).includes('MW'), 'dengeli saat hızı: plan yeniden hesaplandı'); await pg.uncheck('#oEven'); await pg.waitForTimeout(300);
   // kaynak kıtlığı tablosu: görünür, elle ağırlık plan değiştirir, sıfırlama çalışır
-  await pg.click('[data-tab=kaynak]'); const wt = await pg.locator('#view').innerText();
+  await go('kaynak'); const wt = await pg.locator('#view').innerText();
   ok(wt.includes('Kaynak kıtlığı ve ağırlıkları') && wt.includes('Crude Oil') && wt.includes('Uranium'), 'kaynak: kıtlık tablosu görünür');
   ok(await pg.evaluate(() => document.getElementById('oObj').value) === 'scarce', 'amaç varsayılan: en az kıt kaynak');
   const inp = pg.locator('input[data-w=Desc_LiquidOil_C]'); const w0 = await inp.inputValue(); await inp.fill('0.1'); await inp.dispatchEvent('change'); await pg.waitForTimeout(400);
   ok(await pg.locator('input[data-w=Desc_LiquidOil_C]').inputValue() === '0.1' && !(await pg.locator('#wReset').isDisabled()), 'kaynak: elle ağırlık saklanır');
   await pg.click('#wReset'); await pg.waitForTimeout(300); ok(await pg.locator('input[data-w=Desc_LiquidOil_C]').inputValue() === w0, 'kaynak: ağırlıklar haritaya döner');
   // bölge modu: haritada merkez seç, daire çizilir, kıtlık tablosu bölgeye göre değişir, kaldırınca döner
-  await pg.click('[data-tab=harita]'); await pg.click('[data-region]'); await pg.locator('svg.map').click({ position: { x: 300, y: 300 } }); await pg.waitForTimeout(400);
+  await go('harita'); await pg.click('[data-region]'); await pg.locator('svg.map').click({ position: { x: 300, y: 300 } }); await pg.waitForTimeout(400);
   ok((await pg.locator('svg.map circle[stroke="#ffd60a"]').count()) >= 1 && (await pg.locator('#regKm').count()) === 1, 'bölge: daire çizildi, yarıçap kutusu var');
   await pg.locator('#regKm').fill('0.5'); await pg.locator('#regKm').dispatchEvent('change'); await pg.waitForTimeout(400);
-  await pg.click('[data-tab=kaynak]'); const rt = await pg.locator('#view').innerText();
+  await go('kaynak'); const rt = await pg.locator('#view').innerText();
   ok(rt.includes('Bölge modu açık') && rt.includes('(yok)'), 'bölge: tablo bölgeye göre, olmayan kaynak (yok)');
-  await pg.click('[data-tab=harita]'); await pg.click('[data-region-clear]'); await pg.waitForTimeout(300); await pg.click('[data-tab=kaynak]');
+  await go('harita'); await pg.click('[data-region-clear]'); await pg.waitForTimeout(300); await go('kaynak');
   ok(!(await pg.locator('#view').innerText()).includes('Bölge modu açık'), 'bölge: kaldırılınca global ağırlıklar');
-  await pg.click('[data-tab=moduller]'); ok((await pg.locator('#view').innerText()).includes('taşıma yükünü'), 'modüller: taşıma yükü kazancı gösterilir');
+  await go('moduller'); ok((await pg.locator('#view').innerText()).includes('taşıma yükünü'), 'modüller: taşıma yükü kazancı gösterilir');
   // öneri rozeti: tarif seçenekleri açılır, en pahalı seçilince fark gösterilir, kilitler kaldırılınca öneriye döner
-  await pg.click('[data-tab=plan]'); ok((await pg.locator('#view .tag.ok', { hasText: 'öneri' }).count()) > 0, 'öneri: plan satırlarında öneri rozeti');
+  await go('plan'); ok((await pg.locator('#view .tag.ok', { hasText: 'öneri' }).count()) > 0, 'öneri: plan satırlarında öneri rozeti');
   await pg.locator('button[data-rec]').first().click(); ok((await pg.locator('#view').innerText()).includes('Tarif seçenekleri:'), 'öneri: seçenek tablosu açıldı');
   const picks = pg.locator('button[data-pick]'); const nPick = await picks.count(); ok(nPick >= 2, 'öneri: en az iki seçenek');
   await picks.nth(nPick - 1).click(); await pg.waitForTimeout(500);
@@ -130,11 +130,11 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button');
   ok((await pg.locator('#tabs button').count()) === 18, 'kabuk: 18 gezinme öğesi');
   await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button');
-  for (const t of ['ana', 'harita', 'akis', 'yerlesim', 'ansiklopedi', 'alt', 'harddrive', 'kayit', 'kaynak']) { await pg.click(`[data-tab=${t}]`); ok((await pg.locator('#view').innerText()).length > 30, 'plansız sekme ' + t); }
-  await pg.click('[data-tab=kayit]'); ok(await pg.locator('#saveDrop').isVisible(), 'kayıt: save kutusu görünür');
-  await pg.click('[data-tab=harita]'); await pg.locator('g[data-c]').first().dispatchEvent('click'); await pg.check('[data-got]');
+  for (const t of ['ana', 'harita', 'akis', 'yerlesim', 'ansiklopedi', 'alt', 'harddrive', 'kayit', 'kaynak']) { await go(t); ok((await pg.locator('#view').innerText()).length > 30, 'plansız sekme ' + t); }
+  await go('kayit'); ok(await pg.locator('#saveDrop').isVisible(), 'kayıt: save kutusu görünür');
+  await go('harita'); await pg.locator('g[data-c]').first().dispatchEvent('click'); await pg.check('[data-got]');
   ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı sayacı 1 artar');
-  await pg.reload(); await pg.waitForSelector('#tabs button'); await pg.click('[data-tab=harita]'); ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı kalıcı');
+  await pg.reload(); await pg.waitForSelector('#tabs button'); await go('harita'); ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı kalıcı');
   // Uzay Asansörü kalan fazlar + tam sayı yerleşim + Depot modu
   await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button');
   await pg.selectOption('#qElevFrom', '5'); await pg.fill('#qElevMin', '600'); await pg.click('#btnElev');
@@ -143,24 +143,24 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   // gerçek .sav (yalnız yerel veri-ham/oyun/guncel.sav varsa; gitignore'lu, CI'da atlanır)
   const sav = path.join(R, 'veri-ham/oyun/guncel.sav');
   if (fs.existsSync(sav)) {
-    await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button'); await pg.click('[data-tab=kayit]');
+    await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button'); await go('kayit');
     await pg.setInputFiles('#saveFile', sav); await pg.waitForFunction(() => document.querySelector('#view').textContent.includes('Oyun sürümü'), null, { timeout: 120000 });
     const kt = await pg.locator('#view').innerText();
     ok(/588266/.test(kt) && /Açık alternatif tarif\s+\d+ \/ \d+/.test(kt), 'save: build ve açık alt tarif sayısı okundu');
     ok(/Depot kademesi\s+60\/dk/.test(kt), 'save: Depot kademesi 60/dk');
-    await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd'); await pg.waitForSelector('#view table'); await pg.click('[data-tab=alt]');
+    await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd'); await pg.waitForSelector('#view table'); await go('alt');
     ok((await pg.locator('#view').innerText()).includes('Açılması önerilenler'), 'save: kapalı alternatif tarif önerisi');
-    await pg.click('[data-tab=akis]'); ok((await pg.locator('#view tbody tr').count()) > 20, 'save: üretim akışı tablosu');
+    await go('akis'); ok((await pg.locator('#view tbody tr').count()) > 20, 'save: üretim akışı tablosu');
     ok((await pg.locator('#view').innerText()).includes('Bağlantı denetimi'), 'save: bağlantı denetimi paneli');
-    await pg.click('[data-tab=yerlesim]'); ok((await pg.locator('#view circle').count()) > 300, 'save: yerleşim noktaları');
-    await pg.click('[data-tab=harita]'); ok((await pg.locator('#view').innerText()).match(/Somersloop \((\d+)\/106\)/)[1] > 0, 'save: toplananlar haritaya işlendi'); await pg.click('[data-tab=rehber]'); ok((await pg.locator('[data-have]').count()) > 5, 'save: kurulu fabrika say/sayma listesi'); await pg.evaluate(() => document.querySelector('[data-haveall="1"]').click()); await pg.waitForTimeout(1500); ok((await pg.locator('[data-have]:checked').count()) > 5, 'save: hepsini say işaretler'); await pg.evaluate(() => document.querySelector('[data-haveall="0"]').click()); await pg.waitForTimeout(1000);
+    await go('yerlesim'); ok((await pg.locator('#view circle').count()) > 300, 'save: yerleşim noktaları');
+    await go('harita'); ok((await pg.locator('#view').innerText()).match(/Somersloop \((\d+)\/106\)/)[1] > 0, 'save: toplananlar haritaya işlendi'); await go('rehber'); ok((await pg.locator('[data-have]').count()) > 5, 'save: kurulu fabrika say/sayma listesi'); await pg.evaluate(() => document.querySelector('[data-haveall="1"]').click()); await pg.waitForTimeout(1500); ok((await pg.locator('[data-have]:checked').count()) > 5, 'save: hepsini say işaretler'); await pg.evaluate(() => document.querySelector('[data-haveall="0"]').click()); await pg.waitForTimeout(1000);
   }
   // tek tuş: oyun sonu planı (Depot ayrımı + en fazla fabrika) ve grup
-  await pg.click('#btnEnd'); await pg.waitForSelector('#warn [data-scen]', { timeout: 120000 }); ok((await pg.locator('#warn [data-scen]').count()) === 6, 'oyun sonu: 6 senaryo ayrı ayrı gösterilir'); await pg.locator('#warn [data-scen]').nth(1).click(); await pg.waitForSelector('#view .chcard'); await pg.click('[data-tab=rehber]'); await pg.waitForSelector('#view .cards');
-  { const gt = await pg.locator('#view').innerText(); ok(gt.includes('harita üzerinde') && /Fabrika A/.test(gt), 'rehber: harf ve harita yönü'); ok((await pg.locator('.bcard .bsteps li').count()) > 3 && (await pg.locator('.bcard .bchain .bbox').count()) > 3, 'rehber: fabrika yapım şeması ve adımlar'); ok(/Makineler, santraller ve bant\/boru/.test(await pg.locator('#view details').filter({ hasText: 'İnşaat malzemesi' }).first().textContent()), 'inşaat malzemesine bant/boru eklendi'); await pg.locator('[data-guide]').first().click(); await pg.waitForSelector('#flowbox svg'); ok((await pg.locator('#view').innerText()).includes('Kurulacak makineler'), 'rehber: fabrika şeması ve makine listesi'); { const n0 = await pg.locator('#flowbox g.fn').count(), bb = await pg.locator('#flowbox g.fn rect').first().boundingBox(); await pg.mouse.move(bb.x + 10, bb.y + 10); await pg.mouse.down(); await pg.mouse.move(bb.x + 40, bb.y + 30, { steps: 4 }); await pg.waitForTimeout(300); const n1 = await pg.locator('#flowbox g.fn').count(); await pg.mouse.up(); ok(n0 > 0 && n0 === n1, 'rehber: modül şemasında kutuya dokununca tüm plana dönmez'); } await pg.click('[data-tab=moduller]'); }
+  await pg.click('#btnEnd'); await pg.waitForSelector('#warn [data-scen]', { timeout: 120000 }); ok((await pg.locator('#warn [data-scen]').count()) === 6, 'oyun sonu: 6 senaryo ayrı ayrı gösterilir'); await pg.locator('#warn [data-scen]').nth(1).click(); await pg.waitForSelector('#view .chcard'); await go('rehber'); await pg.waitForSelector('#view .cards');
+  { const gt = await pg.locator('#view').innerText(); ok(gt.includes('harita üzerinde') && /Fabrika A/.test(gt), 'rehber: harf ve harita yönü'); ok((await pg.locator('.bcard .bsteps li').count()) > 3 && (await pg.locator('.bcard .bchain .bbox').count()) > 3, 'rehber: fabrika yapım şeması ve adımlar'); ok(/Makineler, santraller ve bant\/boru/.test(await pg.locator('#view details').filter({ hasText: 'İnşaat malzemesi' }).first().textContent()), 'inşaat malzemesine bant/boru eklendi'); await pg.locator('[data-guide]').first().click(); await pg.waitForSelector('#flowbox svg'); ok((await pg.locator('#view').innerText()).includes('Kurulacak makineler'), 'rehber: fabrika şeması ve makine listesi'); { const n0 = await pg.locator('#flowbox g.fn').count(), bb = await pg.locator('#flowbox g.fn rect').first().boundingBox(); await pg.mouse.move(bb.x + 10, bb.y + 10); await pg.mouse.down(); await pg.mouse.move(bb.x + 40, bb.y + 30, { steps: 4 }); await pg.waitForTimeout(300); const n1 = await pg.locator('#flowbox g.fn').count(); await pg.mouse.up(); ok(n0 > 0 && n0 === n1, 'rehber: modül şemasında kutuya dokununca tüm plana dönmez'); } await go('moduller'); }
   { const tx = await pg.locator('#view').innerText(); ok(/\d+ fabrika \+ merkez/.test(tx), 'oyun sonu planı: fabrikalar ve merkez (Depot doldurma payı yok)'); }
   { const n = (await pg.locator('#view .cards > .card').allInnerTexts()).filter(t => /^(Merkez|.*(fabrikası|madeni) ·)/.test(t.trim())).length; ok(n >= 2 && n <= 13, 'oyun sonu planı: otomatik fabrika sayısı makul (' + n + ')'); }
-  await pg.click('[data-tab=harita]'); await pg.evaluate(() => document.querySelector('svg.map [data-fac]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await pg.waitForSelector('.facbar'); ok((await pg.locator('.bcard .bchain .bbox').count()) > 1 && (await pg.locator('.bsteps li').first().innerText()).includes('kur'), 'harita: fabrikaya tıklayınca fabrika paneli açılır'); await pg.click('[data-tab=moduller]'); await pg.waitForSelector('#view .card');
+  await go('harita'); await pg.evaluate(() => document.querySelector('svg.map [data-fac]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await pg.waitForSelector('.facbar'); ok((await pg.locator('.bcard .bchain .bbox').count()) > 1 && (await pg.locator('.bsteps li').first().innerText()).includes('kur'), 'harita: fabrikaya tıklayınca fabrika paneli açılır'); await go('moduller'); await pg.waitForSelector('#view .card');
   await pg.selectOption('#gA', 'Desc_OreIron_C'); await pg.selectOption('#gB', 'Desc_OreCopper_C'); await pg.click('[data-gadd]'); ok((await pg.locator('[data-grm]').count()) === 1, 'fabrika grubu eklendi');
   const bad = errs.filter(e => !/cdn\.tailwindcss|fonts\.g|ERR_|Failed to load resource/.test(e)); ok(!bad.length, 'JS hatası yok ' + bad.join(' | '));
   await b.close(); srv.close();

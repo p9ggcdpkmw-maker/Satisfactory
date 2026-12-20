@@ -70,7 +70,11 @@
   const NAV = [['ana', 'Ana Panel', '⌂'], ['plan', 'Üretim Planlayıcı', '⚙'], ['zincir', 'Fabrika Zinciri', '⛓'], ['rehber', 'Kurulum Rehberi', '✦'], ['fabrika', 'Fabrika Paneli', '▨'], ['moduller', 'Fabrika Genel Bakış', '▦'], ['akis', 'Üretim Akışı', '⇉', 1], ['harita', 'Dünya Haritası', '◍'], ['yerlesim', 'Fabrika Yerleşimi', '▣', 1], ['tasima', 'Lojistik Ağı', '⇄'],
     ['ansiklopedi', 'Tarif Ansiklopedisi', '☰'], ['alt', 'Alternatif Tarifler', '✦'], ['harddrive', 'Hard Drive', '◈'], ['isletme', 'Enerji ve İşletme', '⚡'], ['hammadde', 'Kaynak Analizi', '◉'], ['yol', 'Araştırmalar / Yol haritası', '✎'], ['kayit', 'Kayıtlar ve Planlar', '▤'], ['kaynak', 'Ayarlar ve Kaynak', '☼']];
   const NOPLAN = new Set(['ana', 'harita', 'akis', 'yerlesim', 'ansiklopedi', 'alt', 'harddrive', 'kayit', 'kaynak']); // hedef olmadan da açılan sekmeler
-  function renderTabs() { $('tabs').innerHTML = NAV.map(([k, t, ic, soon0]) => { const soon = k === 'akis' ? !cur : k === 'yerlesim' ? !saveData : soon0; return `<button type="button" role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}${soon ? ' soon' : ''}" data-tab="${k}"><span class="ic" aria-hidden="true">${ic}</span>${t}${soon ? '<span class="badge">veri bekliyor</span>' : ''}</button>`; }).join(''); }
+  // Sadeleştirme: 4 ana sekme (Plan = Fabrika Zinciri, Harita, Malzemeler = Kurulum Rehberi, Ayarlar), kalanı "⋯ Gelişmiş" menüsünde (hiçbiri silinmedi).
+  const MAIN = { zincir: 'Plan', harita: 'Harita', rehber: 'Malzemeler', kaynak: 'Ayarlar' };
+  function renderTabs() { const btn = ([k, t, ic, soon0]) => { const soon = k === 'akis' ? !cur : k === 'yerlesim' ? !saveData : soon0, mn = MAIN[k]; return `<button type="button" role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}${soon ? ' soon' : ''}" data-tab="${k}"><span class="ic" aria-hidden="true">${ic}</span>${mn || t}${soon ? '<span class="badge">veri bekliyor</span>' : ''}</button>`; };
+    const adv = NAV.filter(n => !MAIN[n[0]]); $('tabs').innerHTML = Object.keys(MAIN).map(k => btn(NAV.find(n => n[0] === k))).join('') + `<details class="advnav"${advOpen || !MAIN[tab] ? ' open' : ''}><summary>⋯ Gelişmiş</summary>${adv.map(btn).join('')}</details>`; }
+  let advOpen = false;
   const soonBox = (title, why, needs) => `<div class="soonbox"><h3>${esc(title)} <span class="tag">henüz yok</span></h3><p>${esc(why)}</p><p class="note"><b>Gereken:</b> ${esc(needs)}</p><p class="note">Bu bölüm çalışıyormuş gibi gösterilmez; veri geldiğinde buraya eklenecek.</p></div>`;
   let rendering = false, again = false; // innerHTML değişince odaktaki girdi blur/change tetikler: iç içe çizimi sıraya al
   function view() {
@@ -749,6 +753,7 @@ ${nodeInfo()}</aside></div>`;
   };
   $('warn').addEventListener('click', e => { const b = e.target.closest('[data-scen]'); if (!b) return; const sc = SCEN[+b.dataset.scen]; $('qElevMin').value = sc.min; $('qSloop').value = sc.sl; $('qMinerClock').value = String(sc.mc); elevPlan(true); });
   $('btnElev').onclick = () => elevPlan(false); $('btnEnd').onclick = showScenarios;
+  document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('advnav')) advOpen = e.target.open; }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && mapFull) { mapFull = false; view(); } });
   document.addEventListener('mousemove', e => { const sv = e.target.closest && e.target.closest('svg.map'), o = $('mapXY'); if (!sv || !o) return; const r = sv.getBoundingClientRect(), vb = sv.viewBox.baseVal, B = W.bounds, f = (e.clientX - r.left) / r.width, h = (e.clientY - r.top) / r.height; const x = B.xMin + (vb.x + f * vb.width) / MAPS * (B.xMax - B.xMin), y = B.yMin + (vb.y + h * vb.height) / MAPS * (B.yMax - B.yMin); o.textContent = `x ${Math.round(x / 100)} m, y ${Math.round(y / 100)} m`; });
   $('qItem').onkeydown = e => { if (e.key === 'Enter') addTarget(); };

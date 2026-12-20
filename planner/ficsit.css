@@ -76,3 +76,5 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C
 
 .mapgrid.full{position:fixed;inset:0;z-index:60;background:#0b121a;padding:8px;overflow:auto;grid-template-columns:minmax(0,1fr) 300px}
 .mapgrid.full .mapside{max-height:calc(100vh - 16px)}
+
+.advnav{margin-top:6px}.advnav>summary{cursor:pointer;padding:6px 8px;color:var(--muted,#9ab);list-style:none}.advnav[open]>summary{margin-bottom:4px}
