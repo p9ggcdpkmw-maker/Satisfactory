@@ -1,9 +1,10 @@
 # HANDOFF (yeni sohbet buradan devam eder)
 
-Son güncelleme: 20 Aralık 2026. Bu dosyada TEK güncel yapılacak listesi vardır: aşağıdaki "YAPILACAKLAR". Altındaki bölümler yalnız REFERANS (bitmiş işlerin bilgisi); orada yapılacak listesi YOKTUR.
+Son güncelleme: 20 Aralık 2026 (arazi yüksekliği denemeleri eklendi). Bu dosyada TEK güncel yapılacak listesi vardır: aşağıdaki "YAPILACAKLAR". Altındaki bölümler yalnız REFERANS (bitmiş işlerin bilgisi); orada yapılacak listesi YOKTUR.
 
 ## Oturum başlangıcı ve kurallar
 - CLAUDE.md adımları: caveman + ponytail kontrol/etkinleştir, bu dosya + `YOL-HARITASI.md` oku. Kullanıcı Türkçe konuşur, kısa ve dürüst yanıt ister. "devam" yazılırsa aynı adımlar, sonra kaldığın yerden.
+- **Her işlemden sonra HANDOFF.md güncellenir** (kullanıcı 20 Aralık'ta istedi): ne yapıldı, ne denendi, sonuç, kaldığın yer; sohbet temizlenince öbür oturum buradan devam eder. Yapılacak listesi yalnız "YAPILACAKLAR"da kalır, bilgi notları ilgili maddeye ya da aşağıdaki "Arazi yüksekliği denemeleri"ne yazılır.
 - **KOD YAZMA: kullanıcı "başla" demeden hiçbir kod yazılmaz** (yalnız konuşma ve HANDOFF notu). "başla" denince aşağıdaki Faz 1'den, sırayla, her adım küçük commit.
 - **Kalıcı izin:** testler (`npm test`; `NODE_PATH=$(npm root -g) npm run test:ui` ~3-4 dk, arka planda) geçince sormadan push: `git add -A -- shared planner tests HANDOFF.md && git commit -s -m "..."`, `git push origin claude/keen-curie-i51rb3`, sonra `git fetch -q origin main && git merge-base --is-ancestor origin/main HEAD && git push origin claude/keen-curie-i51rb3:main`. PR YOK. Commit sonu: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` ve `Claude-Session: <oturum linki>`.
 - **Değişmez kurallar:** ham oyun dosyaları (`veri-ham/`, `.sav`, `en-US.json`, `tr.json`) repoya girmez (İSTİSNA: `veri/fmodel/` FModel çıktıları, kullanıcı 20 Aralık'ta izin verdi); kişisel veri yok (repo public); eski motorlar (Oto-Pilot, Kokpit) ve üç eski HTML sekmesi kullanıcı "yüzde yüz doğru" demeden SİLİNMEZ; oyunda ölçülmeyen sayıya "verified/doğrulandı" yazma (etiket: estimated/calculated/manual/unknown), sayı uydurma; geri alınamaz adımdan önce sor; oyun görseli yalnız satisfactory.wiki.gg'den (CC BY-SA, oyun sanatı Coffee Stain Studios, hayran içeriği notu), .pak'tan çıkarılan görsel repoya girmez (TEK İSTİSNA: kullanıcı 20 Aralık'ta FModel ile çıkardığı harita dokusunu `assets/harita-oyun.jpg` olarak commit'lemeye açıkça izin verdi; başka .pak görseli için yeniden sor).
@@ -53,6 +54,13 @@ Açılış sayfası varsayılanı; eski motorların ve üç eski HTML sekmesinin
 
 ### Açık küçük kararlar (başlarken sorma, uygun varsayılanı seç ve not düş)
 Boru mesafesi 2 km; Somersloop bütçesi save yoksa 0; en çok 8 fabrika, <8 makinelik fabrika komşuyla birleşir; "yasaklı eşyalar" Ayarlar'da = kutudaki "üretme" ile aynı liste.
+
+## Arazi yüksekliği denemeleri (20 Aralık, sonuç: kullanılamadı, repoya HİÇBİR ŞEY girmedi)
+Amaç: su–fabrika yükseklik farkını (<=10 m düz boru, 10-55 m pompa) gerçek araziden hesaplamak (Faz 2 madde 7).
+- **`HeightData_Test.hdr`** (kullanıcı verdi, 2048x2048, bilgi dosyası `PF_R16F` diyor): dosya aslında Radiance RGBE (RLE, R=G=B), değerler 0..1 normalize. X/Y eşlemesi oynanabilir harita sınırlarına oturuyor (`x -325000..426000`, `y -375000..375000` cm, flip yok). 1012 noktayla (`satisfactory_map_data.json` düğüm/Mercer/Somersloop/kapsül/gayzer) doğrusal uydurma: `z_cm ~ 65756*h - 34238`, korelasyon 0,73, RMS 58 m. Eğri doğrusal değil, h>0,7'de doygun. Düz bölgede bile aynı piksel değerinde 17-30 m sapma; 500 m'den yakın nokta çiftlerinde göreli yükseklik farkı medyan 14 m hatalı. KARAR: 10 m eşiği için yetersiz, kullanılmadı. Mevcut `water-z.js` + `World.waterLift` (zemin = en yakın kaynak düğümünün z'si) daha güvenilir kalıyor. "Test" dosyası ya da 16-bit -> RGBE dönüşümünde bilgi kaybı olabilir.
+- **`landscape_tiles.json`** (2289 karo, 127 m kare, ~130 `source` = landscape proxy, her karoda z min/max/avg): `x_min_cm/y_min_cm` dünya koordinatı DEĞİL, proxy içi yerel sıra (çoğu `0/127/254/381`; 161 farklı konum, tek konumda 146 karo). 1012 noktanın 931'i hiçbir karoya düşmedi; düşen 81'de z karo aralığında yalnız %58 (rastlantı). KULLANILAMAZ.
+- **Gerekli veri (kullanıcıdan):** her `source` (proxy aktörü) için dünya dönüşümü (`RelativeLocation` x/y/z, `RelativeScale3D`) + bileşen `SectionBaseX/Y`; çıkarıcı betik bileşen konumunu bunlarla toplamalı. Karo çözünürlüğü 127 m ve yalnız min/max/avg olduğundan 10 m eşiği için yine kaba kalabilir. Asıl çözüm: ham `LandscapeHeightmap` dokusunun 16-bit çıktısı (PNG/EXR), aynı hat (kalibrasyon betiği scratchpad'de silindi; yöntem: bilinear örnekle, `z = a*h + b` en küçük kareler, nokta çiftlerinde göreli hata ölç).
+- `drop_pods_guid.json` ile 14 kapsül: zaten yapıldı (118/118, bkz. 20 Aralık veri notu), yeniden işlenmedi.
 
 ---
 # REFERANS (bitmiş işler; yapılacak listesi değildir)
