@@ -58,7 +58,15 @@
     else { pick = 'truck'; why = `Orta hız/mesafe: ${by.truck.count} kamyon, yalnızca yol gerekir.`; }
     return { pick, why, options: opts, status: pick === 'bant' || pick === 'boru' ? 'calculated' : 'estimated' };
   }
-  const api = { setDerate: f => { derate = f > 0 && f <= 1 ? f : 1; }, VEH, options, recommend, stackOf, belts, pipes, pathCost };
+  // Karma bölme (katı eşya, tek bant yetmiyor): tam dolu n bant + kalan hız için en uygun araç. Örn. 3 bant + 1 tren. Durum: kalan kısım estimated.
+  function split(link) {
+    const it = D.items[link.item], bs = belts(); if ((it && it.f !== 'Solid') || !bs.length) return null;
+    const max = bs[bs.length - 1].perMin, n = Math.floor(link.rate / max + 1e-9), rest = link.rate - n * max;
+    if (n < 1 || rest < 1e-6) return null;
+    const rec = recommend({ item: link.item, rate: rest, distanceM: link.distanceM }), o = rec.options.find(x => x.mode === rec.pick);
+    return { belts: n, beltTier: bs[bs.length - 1].name, rest: { rate: rest, mode: rec.pick, count: o.count, why: rec.why }, status: 'estimated' };
+  }
+  const api = { split, setDerate: f => { derate = f > 0 && f <= 1 ? f : 1; }, VEH, options, recommend, stackOf, belts, pipes, pathCost };
   g.SFCore = g.SFCore || {}; g.SFCore.logistics = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

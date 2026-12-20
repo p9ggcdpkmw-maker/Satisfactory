@@ -3,7 +3,7 @@
 // Merkez yok: her fabrika ürününü Depot'a yükler ya da sonraki fabrikaya yollar.
 // shortcut: aile sırası ham maddenin ilk kullanıldığı standart tarifin Tier'ından (oyunda doğrulanmadı); konum/mesafe hesaba katılmaz.
 (function (g) {
-  const C = g.SFCore || {}, D = g.SFData || require('../data/gamedata.js'), G = C.guide || require('./guide.js');
+  const C = g.SFCore || {}, D = g.SFData || require('../data/gamedata.js'), G = C.guide || require('./guide.js'), LG = C.logistics || require('./logistics.js');
   const WATER = 'Desc_Water_C', EPS = 1e-6, sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
   const MINERS = ['Build_MinerMk1_C', 'Build_MinerMk2_C', 'Build_MinerMk3_C'];
 
@@ -71,7 +71,13 @@
     // o.fuel = freedom.compute().fuel; o.noSloopMW = Somersloop'suz toplam MW (verilirse artış ayrı satır).
     const fu = o.fuel, fi = fu ? (facOfRaw[fu.fuel] != null ? facOfRaw[fu.fuel] : (prodOf[fu.fuel] || []).length ? facOfRow[prodOf[fu.fuel][0][0].id] : facs.length - 1) : null;
     const grid = { consumptionMW: plan.totals.powerMW, plants: fu ? [{ factory: letter(fi), gen: fu.gen, count: fu.count, fuel: fu.fuel, rate: fu.rate, water: fu.water }] : [], sloopExtraMW: o.noSloopMW != null ? plan.totals.powerMW - o.noSloopMW : 0 };
-    return { grid, factories: out, links: fl.filter(x => x.f !== x.t).map(x => ({ from: letter(x.f), to: letter(x.t), item: x.item, rate: x.rate })), order: out.map(f => f.letter + ' ' + f.name) };
+    // Taşıma: fabrika konumu = madenci düğümlerinin ortalaması (where, cm). Konumsuz fabrika (montaj) için bağlı fabrikaların ortalaması. Konum yoksa transport null.
+    const cen = out.map(f => { const w = f.miners.flatMap(m => m.where || []); return w.length ? { x: sum(w, n => n.x) / w.length, y: sum(w, n => n.y) / w.length } : null; });
+    const pos = cen.map((c, i) => c || (() => { const nb = fl.filter(x => (x.f === i || x.t === i) && x.f !== x.t).map(x => cen[x.f === i ? x.t : x.f]).filter(Boolean); return nb.length ? { x: sum(nb, n => n.x) / nb.length, y: sum(nb, n => n.y) / nb.length } : null; })());
+    const RAIL_K = 1.25; // shortcut: arazi verisi yok; ray uzunluğu = yatay mesafe x ~1,2-1,3 tahmini, tüm akışlar ayrı tren (ortak ray rotası için sinyal gerekir)
+    const trans = x => { const a = pos[x.f], b = pos[x.t]; if (!a || !b) return null; const d = Math.hypot(a.x - b.x, a.y - b.y) / 100, link = { item: x.item, rate: x.rate, distanceM: d }, rec = LG.recommend(link);
+      return { distanceM: d, pick: rec.pick, why: rec.why, options: rec.options, split: LG.split(link), railM: rec.pick === 'train' ? d * RAIL_K : 0, status: rec.status }; };
+    return { grid, factories: out, links: fl.filter(x => x.f !== x.t).map(x => ({ from: letter(x.f), to: letter(x.t), item: x.item, rate: x.rate, transport: trans(x) })), order: out.map(f => f.letter + ' ' + f.name) };
   }
   const api = { build };
   g.SFCore = g.SFCore || {}; g.SFCore.chain = api;

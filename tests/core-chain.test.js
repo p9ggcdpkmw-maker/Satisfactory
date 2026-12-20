@@ -38,3 +38,10 @@ test('zincir: madenci satırına gerçek düğüm konumu (where) verilir', () =>
   const nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])), ch = Ch.build(c.plan, { nodes });
   const m = ch.factories.flatMap(f => f.miners).find(x => nodes[x.item]); assert.deepEqual(m.where, nodes[m.item]);
 });
+test('taşıma: zincir bağlantısına konumdan mesafe, araç ve adet; karma bölme tam bant + kalan', () => {
+  const LG = require('../shared/core/logistics.js'), F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }];
+  const c = F.compute(Object.assign(st, { maxFactories: 3 })), nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])), ch = Ch.build(c.plan, { nodes });
+  const t = ch.links.filter(l => l.transport); assert.ok(t.length > 0 && t.every(l => l.transport.distanceM >= 0 && l.transport.options.length > 0 && ['bant', 'boru', 'truck', 'train', 'drone'].includes(l.transport.pick)));
+  const s = LG.split({ item: 'Desc_Screw_C', rate: 3600 + 300, distanceM: 4000 }); assert.ok(s.belts >= 2 && s.rest.rate > 0 && s.rest.count >= 1);
+  assert.equal(LG.split({ item: 'Desc_Screw_C', rate: 50, distanceM: 100 }), null);
+});
