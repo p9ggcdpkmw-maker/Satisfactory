@@ -33,3 +33,8 @@ test('zincir: tek şebeke, santral yakıtın fabrikasında, Somersloop MW farkı
   assert.equal(ch.grid.consumptionMW, c.plan.totals.powerMW); assert.equal(ch.grid.sloopExtraMW, 7);
   if (c.fuel) { assert.equal(ch.grid.plants.length, 1); assert.ok(/^[A-Z]$/.test(ch.grid.plants[0].factory)); }
 });
+test('zincir: madenci satırına gerçek düğüm konumu (where) verilir', () => {
+  const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; const c = F.compute(Object.assign(st, { maxFactories: 3 }));
+  const nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])), ch = Ch.build(c.plan, { nodes });
+  const m = ch.factories.flatMap(f => f.miners).find(x => nodes[x.item]); assert.deepEqual(m.where, nodes[m.item]);
+});

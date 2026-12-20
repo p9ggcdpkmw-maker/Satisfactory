@@ -86,15 +86,18 @@
   // Düğüm saflığına göre çıkarıcılar: hücredeki gerçek düğümler (saf > normal > bozuk) sırayla doldurulur, her düğüme bir çıkarıcı.
   // clockMax: çıkarıcı saat üst sınırı (1 = Power Shard yok; 1,5/2/2,5 = 1/2/3 shard). Hücre %100'de yetmezse hız, yalnız gerektiği kadar (en çok 2,5) artar; ondan fazlası "short" olarak başka yerden varsayılır.
   const MULT = { impure: 0.5, normal: 1, pure: 2 };
+  // shortcut: su yüksekliği veride yok, uzaklık eşiği (waterMaxKm, varsayılan 2 km, kullanıcı tercihi) kullanılır; yükseklik verisi gelince fark (<=10 m düz boru) ölçütüne geç.
   function nodeAlloc(e, info, clockMax) {
     const m = D.machines[e.extractor], base = m && m.ex && m.ex.perMin;
     if (!info || !base || !e.rate) return null;
-    const nodes = []; ['pure', 'normal', 'impure'].forEach(k => { for (let i = 0; i < (info.purity[k] || 0); i++) nodes.push(MULT[k]); });
+    // gerçek düğümler (kurulu çıkarıcıların düğümleri hariç, World.setBlocked): saf > normal > bozuk; koordinat cm
+    const real = W.nodes.filter(n => n.res === e.item && n.type !== 'geyser' && n.cell.label === info.label && !W.isBlocked(n.i)).sort((a, b) => MULT[b.purity] - MULT[a.purity]);
+    const nodes = real.map(n => MULT[n.purity]);
     const cap100 = nodes.reduce((a, x) => a + x * base, 0); if (!cap100) return null;
     const clk = Math.max(clockMax || 1, Math.min(2.5, e.rate / cap100)), served = Math.min(e.rate, cap100 * 2.5);
-    let rem = served, n = 0, power = 0, shards = 0;
-    for (const x of nodes) { if (rem <= 1e-9) break; const take = Math.min(rem, x * base * clk), c = take / (x * base); rem -= take; n++; power += m.mw * Math.pow(c, m.exp || 1.321929); if (c > 1 + 1e-9) shards += Math.ceil((c - 1) / 0.5 - 1e-9); }
-    return { count: n, power, shards, short: Math.max(0, e.rate - served), clock: clk, nodes: info.purity };
+    let rem = served, n = 0, power = 0, shards = 0; const list = [];
+    for (const x of nodes) { if (rem <= 1e-9) break; const take = Math.min(rem, x * base * clk), c = take / (x * base); rem -= take; const nd = real[n]; list.push({ i: nd.i, x: nd.x, y: nd.y, z: nd.z, purity: nd.purity, clock: c }); n++; power += m.mw * Math.pow(c, m.exp || 1.321929); if (c > 1 + 1e-9) shards += Math.ceil((c - 1) / 0.5 - 1e-9); }
+    return { count: n, power, shards, short: Math.max(0, e.rate - served), clock: clk, nodes: info.purity, list };
   }
   // çözümden modül nesneleri (modules.split ile aynı biçim) ve bağlantılar
   function build(plan, opts, X) {
@@ -111,7 +114,7 @@
       if (e.item !== 'Desc_Water_C') {
         const m = mods[homeOf[e.item]] || mods.hub, c = S.sup[e.item], info = c && W.sites(e.item).find(x => x.label === c.label), a = nodeAlloc(e, info, opts.minerClock || 1);
         let x = e;
-        if (a) { const sc = Math.ceil(a.short / (e.perExtractor || 1) - 1e-9); x = { ...e, stack: { ...e.stack, machines: a.count + sc }, powerMW: a.power + (e.rate ? e.powerMW * a.short / e.rate : 0), shards: a.shards, nodeClock: a.clock, nodes: a.nodes, short: a.short }; }
+        if (a) { const sc = Math.ceil(a.short / (e.perExtractor || 1) - 1e-9); x = { ...e, stack: { ...e.stack, machines: a.count + sc }, powerMW: a.power + (e.rate ? e.powerMW * a.short / e.rate : 0), shards: a.shards, nodeClock: a.clock, nodes: a.nodes, nodeList: a.list, short: a.short }; }
         (m.extractors = m.extractors || []).push(x); m.machines += x.stack.machines; m.powerMW += x.powerMW; return;
       }
       const gross = Object.values(waterUse).reduce((a, b) => a + b, 0) || 1; // shortcut: tarifler suyu geri de üretir; net çıkarma brüt kullanıma orantılı bölünür, modüller arası su ticareti yok
@@ -126,7 +129,7 @@
     const place = modules => {
       const by = Object.fromEntries(modules.map(m => [m.id, m]));
       modules.forEach(m => {
-        const c = m._cell; delete m._cell; if (m.water) m.water.distKm = Math.round(X.wKm(c || S.hub) * 100) / 100; m.extraCells = []; m.shortfall = false; m.outsideRegion = false;
+        const c = m._cell; delete m._cell; if (m.water) { m.water.distKm = Math.round(X.wKm(c || S.hub) * 100) / 100; m.water.farFromWater = m.water.distKm > (opts.waterMaxKm || 2); } m.extraCells = []; m.shortfall = false; m.outsideRegion = false;
         if (m.id === 'hub') { const h = S.hub, cc = W.cellOf(h.x, h.y); m.placement = { cell: cc.label, biomes: W.biomesOf(cc.gx, cc.gy), x: h.x, y: h.y, why: 'Fabrikalardan gelen ürün akışına göre ağırlıklı merkez (toplam taşıma yükünü en aza indirir).' }; return; }
         const own = m.raw.filter(r => (c.caps[r] || 0) > 0), far = m.raw.filter(r => !(c.caps[r] > 0) || c.caps[r] < rate[r]);
         const sh = far.filter(r => (c.caps[r] || 0) < rate[r]);

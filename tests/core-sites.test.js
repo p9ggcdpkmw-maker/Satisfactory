@@ -72,3 +72,12 @@ test('Depot fabrikada: merkez kurulmaz, hedef ürünler üretildiği fabrikadan 
   assert.ok(b.modules.modules.some(m => m.id === 'hub'), 'hub modunda merkez var');
   const up = a.modules.modules.flatMap(m => Object.keys(m.depotExtra || {})); assert.ok(up.includes('Desc_Motor_C') && up.includes('Desc_ComputerSuper_C'));
 });
+test('düğüm listesi: gerçek koordinat+saflık, kurulu düğüm hariç; uzak su işaretlenir', () => {
+  const W = require('../shared/core/world.js'), F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }];
+  const r = F.compute(Object.assign(st, { maxFactories: 3 })), ex = r.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList);
+  assert.ok(ex.length > 0 && ex.every(e => e.nodeList.length === e.stack.machines - Math.ceil(e.short / (e.perExtractor || 1) - 1e-9) && e.nodeList.every(n => n.x != null && n.purity)));
+  const used = new Set(ex.flatMap(e => e.nodeList.map(n => n.i))); W.setBlocked([...used]);
+  const r2 = F.compute(st); W.setBlocked([]);
+  assert.ok(r2.modules.modules.flatMap(m => m.extractors || []).flatMap(e => e.nodeList || []).every(n => !used.has(n.i)));
+  assert.ok(r.modules.modules.filter(m => m.water).every(m => typeof m.water.farFromWater === 'boolean'));
+});

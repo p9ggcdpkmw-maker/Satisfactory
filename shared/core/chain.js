@@ -50,7 +50,7 @@
     const out = facs.map((f, i) => {
       const miners = f.raws.map(item => plan.raw.find(e => e.item === item)).map(e => {
         const base = D.machines[e.extractor] && D.machines[e.extractor].ex ? D.machines[e.extractor].ex.perMin : 0, opts = MINERS.includes(e.extractor) && base ? MINERS.map(id => ({ id, name: D.machines[id].n, count: Math.ceil(e.rate / (e.perExtractor * D.machines[id].ex.perMin / base) - 1e-9) })).reverse() : [];
-        return { item: e.item, name: nm(e.item), rate: e.rate, extractor: e.extractorName, count: e.stack.machines, perExtractor: e.perExtractor, options: opts, basis: e.basis, powerMW: e.powerMW };
+        return { item: e.item, name: nm(e.item), rate: e.rate, extractor: e.extractorName, count: e.stack.machines, perExtractor: e.perExtractor, options: opts, basis: e.basis, powerMW: e.powerMW, where: (o.nodes || {})[e.item] || null }; // where: gerçek düğümler [{x,y,z,purity,clock}] (sites.layout nodeList)
       });
       if (wRaw && wUse[i] > EPS && wTot > 0) { const u = wRaw.rate * wUse[i] / wTot; miners.push({ item: WATER, name: nm(WATER), rate: u, extractor: wRaw.extractorName, count: Math.ceil(u / wRaw.perExtractor - 1e-9), perExtractor: wRaw.perExtractor, options: [], basis: wRaw.basis, powerMW: wRaw.powerMW * u / wRaw.rate }); }
       // adım sırası: aynı fabrikadaki üreticiler önce
