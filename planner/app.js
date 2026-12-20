@@ -40,7 +40,7 @@
 
   // ---- hesap ----
   function recalc(note) {
-    readForm(); recCache = {};
+    readForm(); recCache = {}; if (!inChange) { effectHtml = ''; hl = new Set(); }
     const warn = $('warn'); warn.innerHTML = '';
     if (!state.targets.length) { cur = null; $('minerBasis').textContent = '-'; view(); return; }
     try {
@@ -62,7 +62,7 @@
     if (rest.length) w.push(`<details class="warnbox"><summary>${rest.length} altyapı / yan ürün uyarısı (engel değil, bilgi)</summary>${rest.map(x => `<div>${esc(x.text)}</div>`).join('')}</details>`);
     if (!cur.roadmap.unlockedKnown) w.push('<div class="info">Hangi tariflerin/binaların açık olduğu bilinmiyor (save okunmadı): yol haritasındaki kilit durumları "bilinmiyor" görünür.</div>');
     const errs = w.filter(x => x.startsWith('<div class="err">')), rest2 = w.filter(x => !x.startsWith('<div class="err">'));
-    $('warn').innerHTML = errs.join('') + (rest2.length ? `<details class="warnbox"><summary>ℹ ${rest2.length} not ve bilgi (engel değil)</summary>${rest2.join('')}</details>` : '');
+    $('warn').innerHTML = effectHtml + errs.join('') + (rest2.length ? `<details class="warnbox"><summary>ℹ ${rest2.length} not ve bilgi (engel değil)</summary>${rest2.join('')}</details>` : '');
   }
 
   // ---- sekmeler ----
@@ -349,16 +349,28 @@
   }
   let facSel = '';
   // Fabrika zinciri: Tier sırasıyla fabrikalar; her kutuda madenciler, adım adım makineler, gönderilen ve gelen.
+  // Satır içi değişiklik: planı yeniden hesaplar, etkiyi yazar ("makine 4 -> 2, güç +2,1 MW, hammadde -%50") ve değişen adımları vurgular (hl).
+  let hl = new Set(), effectHtml = '', inChange = false;
+  function change(fn, note) {
+    const before = cur; fn(); inChange = true; try { recalc(); } finally { inChange = false; }
+    if (!before || !cur || before === cur) return;
+    const old = Object.fromEntries(before.plan.rows.map(r => [r.id, r.stack.machines])); hl = new Set();
+    cur.plan.rows.forEach(r => { if (old[r.id] !== r.stack.machines) hl.add(r.id); }); Object.keys(old).forEach(id => { if (!cur.plan.rows.some(r => r.id === id)) hl.add(id); });
+    const a = before.plan.totals, b = cur.plan.totals, dm = b.machines - a.machines, dp = b.powerMW - a.powerMW, dr = a.rawCost > 0 ? (b.rawCost / a.rawCost - 1) * 100 : 0, sg = x => (x >= 0 ? '+' : '') + f1(x);
+    effectHtml = `<div class="note">${note ? esc(note) + ': ' : ''}makine ${a.machines} → ${b.machines} (${dm >= 0 ? '+' : ''}${dm}), güç ${sg(dp)} MW, hammadde ${sg(dr)}% · ${hl.size} adım etkilendi <span class="tag est">calculated</span></div>`; $('warn').innerHTML = effectHtml; view();
+  }
   // Adım kutusu satır içi ayarlar: hedef hızı, tarif, Somersloop, "bu eşyayı üretme". Değişiklik tüm zinciri yeniden hesaplar (recalc); etki satırı #warn'da (ops.rescale farkı).
   function stepCtl(s) {
-    const main = s.out[0] && s.out[0].item, tg = state.targets.find(t => t.item === main), rec = D.recipes.find(r => r.id === s.id), slots = rec && D.machines[rec.m] && D.machines[rec.m].sloops || 0;
+    const main = s.out[0] && s.out[0].item, tg = state.targets.find(t => t.item === main), rec = D.recipes.find(r => r.id === s.id), mach = rec && D.machines[rec.m], slots = mach && mach.sloops || 0;
     const alts = main ? D.recipes.filter(r => r.o[0][0] === main && D.machines[r.m].kind === 'production' && !(state.forbid || []).includes(r.id)) : [];
-    const sl = (state.sloops || {})[s.id] || 0, r1 = n => f1(Math.round(n * 10) / 10);
+    const sl = state.sloopUser && state.sloopUser[s.id] != null ? String(state.sloopUser[s.id]) : '', ck = (state.clocks || {})[s.id] || 0, open = Array.isArray(state.unlockedAlt) ? new Set(state.unlockedAlt) : null, ids = esc(s.id);
+    const am = k => { const b = C.machine.boost(rec.m, k); return `çıktı ×${b.outMult}, aynı çıktı için girdi ve makine ~1/${b.outMult}, güç/makine ×${f1(b.powerMult)}`; };
     return `<details class="stepctl"><summary class="muted">ayarlar</summary>
-      ${tg ? `<label>Hedef hız <input type="number" min="0" step="any" data-trate="${esc(main)}" value="${r1(tg.rate)}" style="width:5.5em">/dk</label> ` : ''}
-      ${alts.length > 1 ? `<label>Tarif <select data-lock="${esc(main)}"><option value="">otomatik</option>${alts.map(r => `<option value="${esc(r.id)}"${state.locks[main] === r.id ? ' selected' : ''}>${esc(r.n.replace(/^Alternate: /, 'Alt: '))}</option>`).join('')}</select></label> ` : ''}
-      ${slots ? `<label>Somersloop <select data-sloopr="${esc(s.id)}">${Array.from({ length: slots + 1 }, (_, k) => `<option value="${k}"${k === sl ? ' selected' : ''}>${k}/${slots}</option>`).join('')}</select></label> ` : ''}
-      <button type="button" data-forbid="${esc(s.id)}">Bu tarifi üretme</button></details>`;
+      ${tg ? `<label>Hedef hız <button type="button" data-tstep="${esc(main)}" data-dir="-1" aria-label="azalt">−</button><input type="number" min="0" step="any" data-trate="${esc(main)}" value="${f1(Math.round(tg.rate * 10) / 10)}" style="width:5.5em"><button type="button" data-tstep="${esc(main)}" data-dir="1" aria-label="artır">+</button>/dk</label> ` : ''}
+      ${alts.length > 1 ? `<label>Tarif <select data-lock="${esc(main)}"><option value="">otomatik</option>${alts.map(r => `<option value="${esc(r.id)}"${state.locks[main] === r.id ? ' selected' : ''}>${esc(r.n.replace(/^Alternate: /, 'Alt: '))}${r.alt && open && !open.has(r.id) ? ' (Hard Drive gerekir)' : ''}</option>`).join('')}</select></label> ` : ''}
+      <label>Makine hızı <select data-clk="${ids}">${[0, 1, 1.5, 2, 2.5].map(k => `<option value="${k}"${k === ck ? ' selected' : ''}>${k ? '%' + k * 100 : 'genel'}</option>`).join('')}</select></label>
+      ${slots ? `<label>Somersloop <select data-sloopr="${ids}"><option value=""${sl === '' ? ' selected' : ''}>otomatik</option>${Array.from({ length: slots + 1 }, (_, k) => `<option value="${k}"${sl === String(k) ? ' selected' : ''}>${k ? 'tak ' + k + '/' + slots : 'takma'}</option>`).join('')}</select></label> <span class="muted">${esc(am(slots))}</span> ` : ''}
+      <button type="button" data-forbid="${ids}">Bu tarifi üretme</button></details>`;
   }
   const mimg = id => (id ? `<img src="../assets/ikon/makine/${esc(id)}.png" alt="" width="24" height="24" style="vertical-align:middle" onerror="this.remove()"> ` : ''); // wiki.gg, CC BY-SA; yoksa gizlenir
   function vChain() {
@@ -377,8 +389,9 @@
       ${F.map(f => `<div class="bcard chcard"><div class="bhead"><label><input type="checkbox" data-facdone="${esc(f.name)}" ${state.facDone[f.name] ? 'checked' : ''}> kurdum</label> <b>Fabrika ${f.letter} · ${esc(f.name)}</b> <span class="muted">${f.machines} makine · ${r1(f.powerMW)} MW</span></div>
         ${f.ins.length ? `<div class="chbox"><b>Gelen</b><ul>${f.ins.map(x => `<li>${r1(x.rate)}/dk ${name(x.name)} ← Fabrika ${x.letter}</li>`).join('')}</ul></div>` : ''}
         ${f.miners.length ? `<div class="chbox"><b>1. Madenler</b><ul>${f.miners.map(m => `<li>${r1(m.rate)}/dk ${name(m.name)}: ${mimg(m.extractorId)}<b>${m.count} × ${esc(m.extractor)}</b>${m.options.length ? ` <span class="muted">(Mk.3 yoksa ${m.options.slice(1).map(o => o.count + ' × ' + esc(o.name)).join(' ya da ')})</span>` : ''}${m.where ? `<br><span class="muted">nerede: ${m.where.slice(0, 6).map(n => (n.purity === 'pure' ? 'saf' : n.purity === 'normal' ? 'normal' : 'bozuk') + ' (' + Math.round(n.x / 100) + ', ' + Math.round(n.y / 100) + ' m)').join('; ')}${m.where.length > 6 ? '; +' + (m.where.length - 6) + ' düğüm' : ''}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
-        <div class="chbox"><b>${f.miners.length ? '2' : '1'}. Üretim adımları</b><ol>${f.steps.map(s => `<li>${mimg(s.machineId)}<b>${s.count} × ${esc(s.machine)}</b> (${clk(s)}) · ${esc(s.recipe.replace(/^Alternate: /, 'Alternatif: '))}<br><span class="muted">${s.in.map(x => r1(x.rate) + ' ' + name(x.name)).join(' + ')}${s.water ? ' + ' + r1(s.water) + ' Su' : ''} → ${s.out.map(x => r1(x.rate) + ' ' + name(x.name)).join(' + ')}</span>${stepCtl(s)}</li>`).join('')}</ol></div>
+        <div class="chbox"><b>${f.miners.length ? '2' : '1'}. Üretim adımları</b><ol>${f.steps.map(s => `<li${hl.has(s.id) ? ' class="chg"' : ''}>${mimg(s.machineId)}<b>${s.count} × ${esc(s.machine)}</b> (${clk(s)}) · ${esc(s.recipe.replace(/^Alternate: /, 'Alternatif: '))}<br><span class="muted">${s.in.map(x => r1(x.rate) + ' ' + name(x.name)).join(' + ')}${s.water ? ' + ' + r1(s.water) + ' Su' : ''} → ${s.out.map(x => r1(x.rate) + ' ' + name(x.name)).join(' + ')}</span>${stepCtl(s)}</li>`).join('')}</ol></div>
         ${matBox(f)}
+        <p class="muted chfoot"><b>Toplam:</b> ${f.machines} makine · ${r1(f.powerMW)} MW · <b>girdi:</b> ${f.ins.length ? f.ins.map(x => `${r1(x.rate)} ${name(x.name)} ← ${x.letter}`).join(', ') : 'yalnız kendi madenleri'} · <b>çıkış:</b> ${f.sends.length ? f.sends.map(x => `${name(x.name)} ${[...x.to.map(t => '→ ' + t.letter), x.depot > 1e-6 ? '→ Depot' : '', x.left > 1e-6 ? '(artan)' : ''].filter(Boolean).join(' ')}`).join(', ') : '-'}</p>
         ${f.sends.length ? `<div class="chbox"><b>Gönderilen / depolanan</b><ul>${f.sends.map(x => `<li>${name(x.name)}: ${[...x.to.map(t => `Fabrika ${t.letter} ← ${r1(t.rate)}/dk`), x.depot > 1e-6 ? `<b>Depot'a ${r1(x.depot)}/dk</b>` : '', x.left > 1e-6 ? `artan ${r1(x.left)}/dk (sıvı/yakıt)` : ''].filter(Boolean).join(', ')}</li>`).join('')}</ul></div>` : ''}</div>`).join('')}`;
   }
   function vFab() {
@@ -658,7 +671,8 @@ ${nodeInfo()}</aside></div>`;
   const curMods = () => (cur ? cur.modules : { modules: [], links: [] });
   function vSrc() {
     const m = cur ? cur.plan.meta : { gameVersion: D.meta.claimedGameVersion, dataStatus: D.meta.status };
-    return `<p>Oyun sürümü etiketi: <b>${esc(m.gameVersion)}</b> · veri durumu: <b>${esc(m.dataStatus)}</b></p><p class="note">${esc(D.meta.source)}</p><p class="note">${esc(D.meta.crossCheck)}</p>
+    const forb = (state.forbid || []).length ? `<h3>Üretilmeyen tarifler</h3><ul>${state.forbid.map(id => `<li>${esc((D.recipes.find(r => r.id === id) || { n: id }).n)} <button type="button" data-unforbid="${esc(id)}">kaldır</button></li>`).join('')}</ul>` : '<p class="muted">Üretilmeyen tarif yok (adım kutusundaki "Bu tarifi üretme" ile eklenir; sistem kendiliğinden yasaklamaz).</p>';
+    return `${forb}<p>Oyun sürümü etiketi: <b>${esc(m.gameVersion)}</b> · veri durumu: <b>${esc(m.dataStatus)}</b></p><p class="note">${esc(D.meta.source)}</p><p class="note">${esc(D.meta.crossCheck)}</p>
       <p class="note">Hiçbir sayı "doğrulandı" değildir: durumlar <i>calculated</i> (oyun verisinden hesap) ve <i>estimated</i> (tahmin: araç süreleri, kaynak kuyusu gücü, değişken güç ortalaması). Doğrulama için oyun içi ölçüm gerekir.</p>
       <p class="note">Düğüm verisi: ${esc(SFNodes.meta.source)}</p>${vScarcity()}`;
   }
@@ -718,7 +732,7 @@ ${nodeInfo()}</aside></div>`;
   const haveRec = sd => { if (!sd || !sd.buildings) return null; const o = {}; sd.buildings.forEach(b => { if (b.recipe) o[b.recipe] = (o[b.recipe] || 0) + (b.clock || 1); }); return o; };
   // Somersloop yuvaları makine sayısını düşürür, bu yüzden ilk seçim bütçeyi doldurmaz: bütçe aşılmadan, kalan yuvaları yeniden dağıtır (en çok 3 tur).
   // Somersloop'u sistem seçer (ops.sloopAuto: aday satıra tak, planı yeniden çöz, kazanç/maliyet); plan eski imza için korunur.
-  const sloopIter = (plan, bud, mk) => { const r = C.ops.sloopAuto(state, bud, { run: mk, maxSteps: 6 }); return { sloops: r.sloops, used: r.used, rows: r.steps }; };
+  const sloopIter = (plan, bud, mk) => { const r = C.ops.sloopAuto(state, bud, { run: mk, maxSteps: 6, fixed: state.sloopUser }); return { sloops: r.sloops, used: r.used, rows: r.steps }; };
   const logiMat = mods => { const o = {}; ((mods && mods.links) || []).forEach(l => { const t = l.transport, op = t && (t.options || []).find(x => x.mode === t.pick); if (op && op.cost && op.cost.items) Object.entries(op.cost.items).forEach(([k, n]) => { o[k] = (o[k] || 0) + n; }); }); return o; }; // yalnız bant/boru seçilen bağlantılar; tren/kamyon/drone yolu yok
   const genBuild = (res, tot, k) => { try { const pw = C.guide.build(res, null, state.unlockedSchematics, state.playerTier || 0, state.reserve, state.genClock).power, last = pw[pw.length - 1], m = last && last.pick && D.machines[last.pick.id]; if (m && m.cost) m.cost.forEach(([i, a]) => { tot[i] = (tot[i] || 0) + a * last.pick.count * k; }); } catch (e) { /* Rehber kurulamazsa santral eklenmez */ } return tot; };
   const autoK = plan => $('qAutoFac').checked ? C.sites.autoK(plan, { capFactor: state.siteCap, region: state.region, groups: state.groups }, +$('qMaxPer').value).K : Math.max(0, Math.floor(+$('qMaxFac').value || 0));
@@ -768,12 +782,12 @@ ${nodeInfo()}</aside></div>`;
     if (t.id === 'siteCap') { state.siteCap = Math.min(10, Math.max(1, num(t.value) || 1.5)); recalc(); }
     if (t.id === 'beltPct') { state.beltPct = Math.min(100, Math.max(50, Math.round(num(t.value)) || 100)); recalc(); }
     if (t.id === 'maxFac') { state.maxFactories = Math.max(0, Math.floor(num(t.value))); recalc(); }
-    else if (t.dataset.lock !== undefined) { if (t.value) state.locks[t.dataset.lock] = t.value; else delete state.locks[t.dataset.lock]; recalc(); }
+    else if (t.dataset.lock !== undefined) { change(() => { if (t.value) state.locks[t.dataset.lock] = t.value; else delete state.locks[t.dataset.lock]; }, 'Tarif'); }
     else if (t.dataset.done) { state.done = t.checked ? state.done.concat(t.dataset.done) : state.done.filter(x => x !== t.dataset.done); persist(); cur.roadmap.steps.forEach(s => (s.done = state.done.includes(s.id))); view(); }
     else if (t.dataset.have) { const sp = saveProd(saveData && saveData.ex); state.have = Object.assign({}, state.have); if (t.checked) state.have[t.dataset.have] = sp[t.dataset.have]; else delete state.have[t.dataset.have]; recalc(); }
-    else if (t.dataset.trate) { const rate = Math.max(0, num(t.value)), old = state.targets.find(x => x.item === t.dataset.trate), prev = cur, r = rate > 0 && old ? C.ops.rescale(state, prev, { [t.dataset.trate]: rate }) : null;
-      if (old) old.rate = rate; recalc(); if (r && r.ok) { const d = r.diff, ms = Object.entries(d.machines).map(([k, v]) => (v > 0 ? '+' : '') + v + ' ' + k).join(', '); $('warn').innerHTML = `<div class="note">Etki: ${esc(ms || 'makine değişmedi')}; güç ${d.powerMW >= 0 ? '+' : ''}${f1(d.powerMW)} MW${r.affected.length ? '; etkilenen: ' + r.affected.slice(0, 6).map(i => esc(nm(i))).join(', ') : ''} <span class="tag est">calculated</span></div>`; } }
-    else if (t.dataset.sloopr) { const v = Math.floor(num(t.value)); if (v > 0) state.sloops[t.dataset.sloopr] = v; else delete state.sloops[t.dataset.sloopr]; recalc(); }
+    else if (t.dataset.trate) { const it = t.dataset.trate, old = state.targets.find(x => x.item === it); if (old) change(() => { old.rate = Math.max(0, num(t.value)); }, 'Hedef hız'); }
+    else if (t.dataset.clk !== undefined) { change(() => { const k = +t.value; state.clocks = Object.assign({}, state.clocks); if (k > 0) state.clocks[t.dataset.clk] = k; else delete state.clocks[t.dataset.clk]; }, 'Makine hızı'); }
+    else if (t.dataset.sloopr) { change(() => { state.sloops = Object.assign({}, state.sloops); state.sloopUser = Object.assign({}, state.sloopUser); const id = t.dataset.sloopr; if (t.value === '') { delete state.sloopUser[id]; delete state.sloops[id]; } else { const v = Math.floor(num(t.value)); state.sloopUser[id] = v; if (v > 0) state.sloops[id] = v; else delete state.sloops[id]; } }, 'Somersloop'); }
     else if (t.dataset.sloop) { state.sloops[t.dataset.sloop] = Math.min(D.machines[t.dataset.sloop].sloops, Math.floor(num(t.value))); recalc(); }
     else if (t.dataset.built) { state.built[t.dataset.built] = Math.floor(num(t.value)); persist(); view(); }
     else if (t.dataset.dstock || t.dataset.ddraw) { const i = t.dataset.dstock || t.dataset.ddraw; state.depot[i] = Object.assign({}, state.depot[i], { [t.dataset.dstock ? 'stock' : 'draw']: num(t.value) }); persist(); view(); }
@@ -831,7 +845,9 @@ ${nodeInfo()}</aside></div>`;
     if (b && b.dataset.rejalt) { if (!state.forbid.includes(b.dataset.rejalt)) state.forbid.push(b.dataset.rejalt); recalc(); return; }
     if (b && b.dataset.pick) { state.locks[b.dataset.pitem] = b.dataset.pick; recalc(); return; }
     if (b && b.id === 'altCmp') { const r = C.ops.altCompare(state); $('altCmpOut').textContent = r.ok ? `alternatifsiz ${r.std.machines} yapı, ${f1(r.std.powerMW)} MW (alternatifli ${r.withAlt.machines}, ${f1(r.withAlt.powerMW)} MW)` : r.error; return; }
-    if (b && b.dataset.forbid) { state.forbid.push(b.dataset.forbid); recalc(); }
+    if (b && b.dataset.tstep) { const it = b.dataset.tstep, tg = state.targets.find(x => x.item === it); if (tg) { const d = Math.max(0.1, Math.round(tg.rate * 0.1 * 10) / 10); change(() => { tg.rate = Math.max(0, Math.round((tg.rate + (+b.dataset.dir) * d) * 100) / 100); }, 'Hedef hız'); } return; }
+    if (b && b.dataset.unforbid) { change(() => { state.forbid = state.forbid.filter(x => x !== b.dataset.unforbid); }, 'Tarif geri açıldı'); return; }
+    if (b && b.dataset.forbid) { change(() => { state.forbid.push(b.dataset.forbid); }, 'Tarif yasaklandı'); }
     else if (b && b.id === 'scSave') { const n = $('scName').value.trim(); if (!n) { $('warn').innerHTML = '<div class="err">Senaryo adı girin.</div>'; return; } const snap = JSON.parse(JSON.stringify(state)); snap.scenarios = {}; state.scenarios[n] = snap; persist(); view(); }
     else if (b && b.dataset.scload) { const snap = state.scenarios[b.dataset.scload]; if (snap) { const keep = state.scenarios; state = F.migrate(Object.assign({}, snap, { scenarios: keep })); writeForm(); recalc(); tab = 'isletme'; view(); } }
     else if (b && b.dataset.scdel) { delete state.scenarios[b.dataset.scdel]; persist(); view(); }

@@ -147,8 +147,9 @@
     const rows = [];
     model.rec.forEach((r, j) => {
       if (x[j] < EPS) return;
-      let ck = opts.clock || 1, st = MC.stack(x[j] / ck); const p = MC.recipePower(r), am = ampOf(opts, r), p100 = p.avg * opts.powerMult * am.powerMult;
-      const ev = opts.evenClock ? MC.stackEven(x[j], ck, p100, D.machines[r.m].exp) : null; if (ev) { st = ev.stack; st.exact = x[j] / (opts.clock || 1); ck = ev.each; }
+      const ck0 = (opts.clocks && opts.clocks[r.id]) || opts.clock || 1; let ck = ck0, st = MC.stack(x[j] / ck); // opts.clocks: tarif başına makine hızı (kullanıcı), yoksa global opts.clock
+      const p = MC.recipePower(r), am = ampOf(opts, r), p100 = p.avg * opts.powerMult * am.powerMult;
+      const ev = opts.evenClock ? MC.stackEven(x[j], ck, p100, D.machines[r.m].exp) : null; if (ev) { st = ev.stack; st.exact = x[j] / ck0; ck = ev.each; }
       const k = 60 / r.t;
       rows.push({ id: r.id, name: r.n, alt: !!r.alt, machine: r.m, machineName: D.machines[r.m].n, exact: x[j], stack: st,
         inputs: r.i.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),

@@ -122,3 +122,8 @@ test('külfet: planın geri kalanında olmayan yeni hammadde getiren alternatif 
   const p = P.plan({ targets: [{ item: 'Desc_Motor_C', rate: 50 }], explain: false }), r = p.pruned.find(d => /Rigor/.test(d.name));
   assert.ok(r && r.burden > 0 && r.need > 10, 'Quartz yeni hammadde: Rigor Motor tek hedefte külfetli');
 });
+test('tarif başına makine hızı: %200 olan satır yarı makine ister, diğerleri değişmez', () => {
+  const t = [{ item: 'Desc_Motor_C', rate: 20 }], a = P.plan({ targets: t }), r = a.rows.find(x => x.stack.machines >= 4), b = P.plan({ targets: t, clocks: { [r.id]: 2 } }), r2 = b.rows.find(x => x.id === r.id);
+  assert.ok(r2.stack.machines <= Math.ceil(r.stack.machines / 2) + 1 && r2.stack.machines < r.stack.machines);
+  a.rows.filter(x => x.id !== r.id).forEach(x => assert.equal(b.rows.find(y => y.id === x.id).stack.machines, x.stack.machines));
+});

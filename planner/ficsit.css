@@ -78,3 +78,6 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C
 .mapgrid.full .mapside{max-height:calc(100vh - 16px)}
 
 .advnav{margin-top:6px}.advnav>summary{cursor:pointer;padding:6px 8px;color:var(--muted,#9ab);list-style:none}.advnav[open]>summary{margin-bottom:4px}
+
+.chcard li.chg{outline:2px solid #f4a;outline-offset:2px;border-radius:4px}
+.stepctl label{margin-right:8px}
