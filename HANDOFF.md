@@ -552,26 +552,27 @@ Numaralar yukarıdaki "SIRADAKİ İŞLER" maddeleridir (1-28). Bağımlılığa 
 
 **Açık sorular (başlamadan sorma, kodlarken uygun varsayılanı seç ve not düş):** boru mesafe varsayılanı 2 km; Somersloop bütçesi save yoksa 0; fabrika sayısı üst sınırı 8, küçük fabrika (<8 makine) birleşir; "yasaklı eşyalar" listesi Ayarlar'da (kutudaki "üretme" ile aynı).
 
-## FAZ 4: ESKİ BÖLÜMLERDEN TOPLANAN KÜÇÜK İŞLER (20 Aralık, kullanıcı: "sıraya kat")
-Faz 1-3'ten SONRA (ya da ilgili faz sırasında uygun yerde) yapılır. Kaynak: bu dosyanın eski bölümleri (17-19 Aralık). Yeni tasarımla çakışanlar belirtildi.
+## FAZ 4: ESKİ BÖLÜMLERDEN TOPLANAN KÜÇÜK İŞLER (20 Aralık; kodla KONTROL EDİLDİ, yapılanlar ayrıldı)
+Faz 1-3'ten SONRA (ya da ilgili faz sırasında uygun yerde) yapılır. Kaynak: eski bölümler (17-19 Aralık).
 
-**A) Kodla yapılabilir**
-14. **Erken oyun geçici kurulum / yerinde tarif değişimi:** plan yalnız bitmiş tasarımı verir; Tier'a göre "yükseltme noktası" kodlanmadı (ör. A'da şimdilik standart tarif, Tier X açılınca alternatife geç, makine ekle/değiştir). Faz 1-2 (tarif seçimi, save alternatifleri) sonrası, "yıkma sırası" (madde 10) ile birlikte.
-15. **Külfet ağırlıkları ve %10 eşiği manual:** (+1 tarif, +2 makine türü, +3 ham madde, eşik %10) ayarlardan değiştirilebilir yap, "manual" etiketi kalsın.
-16. **Oynama süresini göster** (207,65 saat; yalnız tempo göstergesi, çarpan UYDURMA) ve hesabın neye dayandığını açıkça yaz; kurulum hızı (`#qBuildPace`, blueprint varsayımı) kullanıcı ayarlı, "manual" etiketli. Yapıldı mı kontrol et (eski liste 4. madde belirsiz).
-17. **Eksik maliyetler:** bant/boru/santral/direk/asansör/destek inşaat maliyeti yok (`logistics.pathCost` yalnız bant/boru parçası); "toplam Concrete" girişi; Overflow Splitter adı verilerde yok; santral yakıtı hammaddede (şu an `fuelInPlan` ile ekleniyor, kontrol et), nükleer atık yok.
-18. **Küçük hatalar:** Oto-Pilot `WORLD_MAX_CAPS` Limestone 69.900 -> 69.300; Miner hız tabanı etiketi (kodda 480 = saf düğüm %100, wiki 600 = %250) açıkça etiketle; Kokpit `diluted_pfuel` yanlış ürünün (Fuel) altında (ürün Packaged Fuel); hazır şablon `powerMW` değerleri doğrulanmadı; Oto-Pilot `AP` elle META/STD bayrakları hesaplanmıyor; Oto-Pilot/Kokpit tarif kapsamı (203'ten 113). Eski motorlar SİLİNMEZ (yalnız düzeltme).
-19. **Bağlantı denetimi sınırı:** ayırıcı/birleştirici/akıllı ayırıcı mantığı kısmi (`network.js`); çok hücreli dağıtımda hücreler arası taşıma bedeli yok; direk/asansör/destek dahil değil.
-20. **Metin/çeviri/kozmetik:** eksik tarif/modül/ansiklopedi çevirileri, uzun iki dilli tarif adlarının kısaltılması, "Merkez M (Water)" -> "Montaj merkezi", "HARD DRİVE" büyük harf CSS (lang=tr), Fabrika Paneli'ni uzun planlarda ekran görüntüsüyle kontrol, uydu kenar çözünürlüğü.
-21. **Save yenileme notu:** Alt Tarifler "Açık mı" sütunu Hard Drive araştırması sürerken yeni save ile yenilenmeli (kullanıcı yeniden yüklerse otomatik); düşük RAM'li telefonda denenmedi (kullanıcı: önemli değil).
+**YAPILMIŞ (listeden çıkarıldı, kontrol: kod/test):** Limestone dünya limiti 69.300 (`tests/core-world.test.js`, cockpit); `diluted_pfuel` yanlış ürün (KB-03 düzeltildi, `tests/known-bugs.test.js`); Miner hız tabanı etiketli (plan ham maddesinde `basis: "Mk.3, pure düğüm, %100 saat = 480/dk"`); Sink hızı/gücü (`overflow.js`: 30 MW, 1200/dk, manual); santral yakıt tüketim hızları (`D.genFuel`: Coal 15, Fuel 20, Nükleer 0,2...); santral yakıtı planda (`fuelInPlan`); Converter/Quantum Encoder Somersloop yuvası verisi (2 / 4); Fracking makineleri ve Geothermal verisi mevcut (`Build_FrackingExtractor_C`, `Build_GeneratorGeoThermal_C`); "Merkez M (Water)" başlığı artık kodda yok; Alt Tarifler "Açık mı" sütunu save'den; 19 harita ikonu `assets/ikon/`.
+
+**A) Kodla yapılacak (hâlâ açık)**
+14. **Erken oyun geçici kurulum / yerinde tarif değişimi** (Tier'a göre yükseltme noktası): kodda yok; yıkma sırası (madde 10) ile birlikte.
+15. **Külfet ağırlıkları ve %10 eşiği** ayarlardan değiştirilebilir (`altMinGain` UI'da yok, kod varsayılanı 0,10; ağırlıklar +1/+2/+3 sabit).
+16. **Oynama süresini göster** (save'de `playSeconds` 207,65 saat; yalnız tempo göstergesi, çarpan UYDURMA); kurulum hızı `#qBuildPace` var, etiketi/dayanağı "manual" olarak kontrol et.
+17. **Eksik maliyetler:** direk/asansör/destek/santral inşaat maliyeti (bant/boru parçası var: `logistics.pathCost`); "toplam Concrete" girişi; Overflow Splitter adı verilerde yok; nükleer atık planda yok.
+18. **Küçük hatalar:** hazır şablon `powerMW` değerleri doğrulanmadı; Oto-Pilot `AP` elle META/STD bayrakları hesaplanmıyor; Oto-Pilot/Kokpit tarif kapsamı (203'ten 113). Eski motorlar SİLİNMEZ (yalnız düzeltme).
+19. **Bağlantı denetimi sınırı:** ayırıcı/birleştirici/akıllı ayırıcı mantığı yorumlanmaz (`network.js`, `ops.js`); çok hücreli dağıtımda hücreler arası taşıma bedeli yok.
+20. **Metin/kozmetik:** eksik tarif/modül/ansiklopedi çevirileri, uzun iki dilli tarif adları, "HARD DRİVE" büyük harf CSS (lang=tr, `text-transform: uppercase`), Fabrika Paneli'ni uzun planlarda ekran görüntüsüyle kontrol, uydu kenar çözünürlüğü.
 
 **B) Kullanıcıdan veri/ölçüm gerekir (kodlamadan önce toplu iste, UYDURMA)**
-22. Oyun içi ölçümler: Smelter Iron Ingot, Pure Iron Ingot, Particle Accelerator/Converter MW aralığı, Pure node'da Miner Mk.3, 1 sloop slotu dolu güç, %150 clock MW, sloop/overclock değişken güç ölçeklenmesi. (Madde 21/27 Somersloop güç hesabı bunlara bağlı: kodlarken ölçülmemiş değerler "estimated" etiketli.)
+22. Oyun içi ölçümler: Smelter Iron Ingot, Pure Iron Ingot, Particle Accelerator/Converter MW aralığı, Pure node'da Miner Mk.3, 1 sloop slotu dolu güç, %150 clock MW, sloop/overclock değişken güç ölçeklenmesi (Somersloop güç hesabı bunlara bağlı; ölçülmediyse "estimated").
 23. 14 çözülemeyen Hard Drive pod konumu: FModel ile `Persistent_Level.umap` çıktısı gerekir (save'de GUID yok).
-24. Eksik veri: Sink işleme hızı (eşya/dk), Fracking (Resource Well Pressurizer + extractor) hız/güç/saflık, yakıt tüketim hızları, Alien Power Augmenter, Geothermal saflık eşlemesi, arazi/yükseklik verisi (yalnız x,y,z var), azot kuyusu düğüm verisi. Wiki'den bulunabiliyorsa araştır ve kaynak yaz; bulunamazsa "bilinmiyor", uydurma yok.
-25. Oyun görselleri: `assets/ikon/` 19 harita ikonu var; makine ikonları madde 10 (Faz 3) ile wiki'den.
+24. Eksik veri: Alien Power Augmenter (verilerde yok), Fracking hız/güç/saflık ayrıntısı, arazi/yükseklik (yalnız x,y,z), azot kuyusu düğüm verisi, Geothermal saflık eşlemesi. Wiki'den bulunursa kaynak yaz; yoksa "bilinmiyor".
+25. Makine ikonları (madde 10 Faz 3: wiki'den indir); harita ikonları var.
 
 **C) Kullanıcı kararı/"yüzde yüz doğru" bekler (DOKUNMA)**
-26. Açılış sayfası varsayılanı (planlayıcı önce açılsın mı) ve eski motorlar/üç eski HTML sekmesinin kaldırılması: yalnız kullanıcı "yüzde yüz doğru" derse.
-27. Modül birleştirme/bölme kuralı: yeni zincirde (<8 makine birleşir, <=8 fabrika) kısmen çözüldü; kullanıcı ek kural söylerse güncelle.
-28. Eski "aşama süresi 120 dk mı 480 dk mı" sorusu: yeni hedef modeliyle (madde 17) geçersiz.
+26. Açılış sayfası varsayılanı; eski motorlar ve üç eski HTML sekmesinin kaldırılması: yalnız kullanıcı "yüzde yüz doğru" derse.
+27. Modül birleştirme/bölme kuralı: yeni zincirde kısmen çözüldü (<8 makine birleşir, en çok 8 fabrika).
+28. Eski "aşama süresi 120 mi 480 mi" sorusu yeni hedef modeliyle geçersiz.
