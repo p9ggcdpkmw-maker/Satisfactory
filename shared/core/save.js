@@ -63,6 +63,15 @@
       machines[t] = (machines[t] || 0) + 1;
     }
     out.buildings = buildings; out.machineCounts = machines;
+    // Çıkarıcılar (madenci, petrol pompası, fracking merkezi; su pompası düğümsüz) ve santraller: tür, konum (cm), saat hızı. Düğüme eşleme summarize'da.
+    out.extractors = []; out.generators = [];
+    for (const o of objs) {
+      const t = tail(o.typePath || ''), isEx = /^Build_(MinerMk\d|OilPump|FrackingSmasher|WaterPump)_C$/.test(t), isGen = /^Build_Generator\w+_C$/.test(t);
+      if ((!isEx && !isGen) || !o.properties) continue;
+      const pot = val(o.properties.mCurrentPotential), tr = o.transform && o.transform.translation, row = { machine: t, clock: pot == null ? 1 : pot };
+      if (isGen) { out.generators.push(row); continue; }
+      out.extractors.push(Object.assign(row, { x: tr ? Math.round(tr.x) : null, y: tr ? Math.round(tr.y) : null, z: tr ? Math.round(tr.z) : null }));
+    }
     // Bağlantı grafiği: yalnız tarifli üretim makineleri için (portlar, hangi makinelerden/dış kaynaklardan beslendiği, ilk bant hızı).
     const NET = g.SFCore && g.SFCore.network || (typeof require !== 'undefined' ? require('./network.js') : null);
     if (NET) { const named = objs.filter(o => PRODUCTION.test(tail(o.typePath || '')) && o.properties && o.properties.mCurrentRecipe).map(o => ({ name: o.instanceName })); const net = NET.build(byName, named); buildings.forEach((b, i) => (b.net = net[i])); out.hasNet = true; } else out.unknown.push('network');
@@ -82,7 +91,15 @@
     const names = new Set(ex.collectedNames), collected = {};
     const byType = {};
     (C.items || []).forEach(it => { const [type, x, y, , nm] = it; if (nm && names.has(nm)) { collected[type + ':' + Math.round(x) + ',' + Math.round(y)] = true; byType[type] = (byType[type] || 0) + 1; } });
+    // Kurulu çıkarıcı -> en yakın aynı tür düğüm (nodes.js; <= 30 m yoksa eşlenmez). Fracking: merkez (Smasher) çekirdek düğümüne. Santral: kurulu MW (gamedata ortalaması, clock ile).
+    const NS = (typeof SFNodes !== 'undefined' && SFNodes) || g.SFNodes || (typeof require !== 'undefined' ? require('../data/nodes.js') : null), nodes = NS ? NS.nodes : [];
+    const kindOf = m => (/Miner/.test(m) ? ['node'] : /OilPump/.test(m) ? ['node'] : /Smasher/.test(m) ? ['frackingCore'] : null);
+    const extractors = (ex.extractors || []).map(e => { const kinds = kindOf(e.machine); let best = null;
+      if (kinds && e.x != null) nodes.forEach((n, i) => { if (!kinds.includes(n[2])) return; const d = Math.hypot(n[3] - e.x, n[4] - e.y); if (d <= 3000 && (!best || d < best.d)) best = { node: i, item: n[0], purity: n[1], d }; });
+      return { machine: e.machine, clock: e.clock, node: best ? best.node : null, item: best ? best.item : null, purity: best ? best.purity : null }; });
+    const plants = {}; let installedMW = 0; (ex.generators || []).forEach(gn => { plants[gn.machine] = (plants[gn.machine] || 0) + 1; const m = D.machines[gn.machine]; if (m && m.gen) installedMW += m.gen.mw * gn.clock; });
     return {
+      extractors, usedNodes: [...new Set(extractors.filter(e => e.node != null).map(e => e.node))], plants, installedMW,
       altOpen: altOpenIds, altClosed: alts.filter(r => !open.has(r.id)).map(r => r.id),
       depot: DP.fromSchematics(ex.schematics), collected, collectedByType: byType,
       sloops: { inventory: (ex.player && ex.player.inventory.Desc_WAT1_C) || 0, depot: ex.depotStock.Desc_WAT1_C || 0 },

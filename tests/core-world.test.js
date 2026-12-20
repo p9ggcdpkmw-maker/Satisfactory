@@ -54,3 +54,8 @@ test('bölge kıtlığı: yalnız daire içindeki düğümler sayılır; bölged
   const none = W.scarcity({ x: c.x, y: c.y, km: 0.001 }); assert.ok(none.every(o => o.count === 0)); assert.ok(isFinite(none[0].weight));
   assert.equal(W.scarcity().length, W.scarcity({ x: c.x, y: c.y, km: 99 }).length);
 });
+test('setBlocked: kurulu düğüm sites() sayımından düşer', () => {
+  const W = require('../shared/core/world.js'), res = 'Desc_OreIron_C', n0 = W.sites(res).reduce((a, s) => a + s.count, 0), ids = W.nodes.filter(n => n.res === res && n.type !== 'geyser').slice(0, 3).map(n => n.i);
+  W.setBlocked(ids); const n1 = W.sites(res).reduce((a, s) => a + s.count, 0); W.setBlocked([]);
+  assert.equal(n0 - n1, 3); assert.equal(W.sites(res).reduce((a, s) => a + s.count, 0), n0);
+});

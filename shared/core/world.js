@@ -20,7 +20,9 @@
   const centerOf = (gx, gy) => ({ x: ((gx + 0.5) * CELL_M + X0_M) * 100, y: (Y0_M - (gy + 0.5) * CELL_M) * 100 });
   const biomesOf = (gx, gy) => BIOMES.filter(b => gx >= b[1] && gx <= b[3] && gy >= b[2] && gy <= b[4]).map(b => b[0]);
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) / 100; // metre (yatay)
-  const nodes = N.nodes.map(([res, purity, type, x, y, z]) => ({ res, purity, type, x, y, z, cell: cellOf(x, y) }));
+  const nodes = N.nodes.map(([res, purity, type, x, y, z], i) => ({ i, res, purity, type, x, y, z, cell: cellOf(x, y) }));
+  let blocked = new Set(); // kurulu çıkarıcıların düğümleri (save): plan başka düğüm önerir; nodes dizisi indeksi
+  const setBlocked = a => { blocked = new Set(a || []); };
 
   const COLL = (g.SFCollect || require('../data/collectibles.js')).items.map(([type, x, y, z]) => ({ type, x, y, z, cell: cellOf(x, y) }));
 
@@ -38,7 +40,7 @@
     opts = opts || {};
     const rate = res === 'Desc_Water_C' ? 120 : (D.machines.Build_MinerMk3_C.ex.perMin);
     const by = {};
-    nodes.filter(n => n.res === res && (opts.types ? opts.types.includes(n.type) : n.type !== 'geyser')).forEach(n => {
+    nodes.filter(n => !blocked.has(n.i) && n.res === res && (opts.types ? opts.types.includes(n.type) : n.type !== 'geyser')).forEach(n => {
       const k = n.cell.label; const s = by[k] || (by[k] = { cell: n.cell, label: k, count: 0, purity: { impure: 0, normal: 0, pure: 0 }, mult: 0, x: 0, y: 0 });
       s.count++; s.purity[n.purity]++; s.mult += MULT[n.purity]; s.x += n.x; s.y += n.y;
     });
@@ -80,7 +82,7 @@
       return Object.assign(o, { missing: miss && !!region, weight: r === 'Desc_Water_C' ? WATER_W : mw, mapWeight: mw }); }).sort((a, b) => b.cap - a.cap);
   }
   const resourceWeights = region => Object.fromEntries(scarcity(region).map(o => [o.res, o.weight]));
-  const api = { waterNear, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  const api = { setBlocked, waterNear, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

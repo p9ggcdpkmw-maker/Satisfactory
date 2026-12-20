@@ -181,7 +181,7 @@
       saveWorker.onmessage = e => {
         saveInfo.busy = false; saveWorker.terminate(); saveWorker = null;
         if (!e.data.ok) { saveInfo.error = e.data.error || 'bilinmeyen hata'; return view(); }
-        const ex = e.data.ex, sum = C.save.summarize(ex, D, SFCollect, SFDepot);
+        const ex = e.data.ex, sum = C.save.summarize(ex, D, SFCollect, SFDepot); C.world.setBlocked(sum.usedNodes); // kurulu çıkarıcıların düğümleri plana kapalı
         saveData = { ex, sum, ms: e.data.ms }; { const sl = ex.sloops ? (ex.sloops.inventory || 0) + (ex.sloops.depot || 0) : 0; if (sl > 0 && $('qSloop')) $('qSloop').value = sl; } // Somersloop bütçesi: save'de elde duran (envanter + Depot) adet
         try { state = F.applyUnlocks(state, { format: 'SatisfactoryUnlocks', schematics: ex.schematics, recipes: ex.recipes }); } catch (err) { saveInfo.error = String(err.message || err); }
         Object.assign(state.collected, sum.collected);
