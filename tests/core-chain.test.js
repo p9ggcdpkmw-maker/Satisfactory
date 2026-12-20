@@ -60,3 +60,9 @@ test('zincir: her fabrikada neden-yer metni; tek banta sığmayan akış uyarıs
   const big = Ch.build(P.plan({ targets: [{ item: 'Desc_Computer_C', rate: 400 }] })); assert.ok(Array.isArray(big.warnings));
   big.warnings.forEach(w => assert.ok(w.type === 'cok-hat' && /paralel hat/.test(w.text)));
 });
+test('zincir: Depot ve fabrika akışı ayrı satır; fabrikaya giden her akışta araç ve tampon sandık', () => {
+  const c = Ch.build(plan(), { depotItems: ['Desc_Motor_C'] }), to = c.factories.flatMap(f => f.sends.flatMap(s => s.to.map(t => ({ s, t }))));
+  assert.ok(to.length > 0 && to.every(({ t }) => t.buffer.items > 0 && t.buffer.minutes > 0 && 'transport' in t));
+  const m = c.factories.flatMap(f => f.sends).filter(s => s.item === 'Desc_Motor_C'), depot = m.reduce((a, s) => a + s.depot, 0);
+  assert.ok(Math.abs(depot - 50) < 1e-6, 'Depot payı yalnız hedef; tüketim payı to[] içinde');
+});

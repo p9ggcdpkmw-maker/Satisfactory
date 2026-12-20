@@ -85,7 +85,11 @@
       f.why = f.miners.length ? `Ham madde (${f.miners.filter(m => m.item !== WATER).map(m => m.name).join(', ') || 'su'}) burada çıkarılıyor${w.length ? `: ${w.length} düğüm (${w.filter(n => n.purity === 'pure').length} saf)` : ''}; ham madde ailesine göre yer, Tier sırasıyla.` : 'Ham maddesi başka fabrikalardan gelir; en büyük girdisinin yanına kurulur.'; if (big && !f.miners.length) f.why += ` En büyük girdi: ${big.name} ${Math.round(big.rate)}/dk (Fabrika ${big.letter}).`; });
     const warnings = [];
     fl.filter(x => x.f !== x.t && !(D.items[x.item] && D.items[x.item].f !== 'Solid') && x.rate > BELT).forEach(x => warnings.push({ type: 'cok-hat', text: `${letter(x.f)} → ${letter(x.t)}: ${nm(x.item)} ${Math.round(x.rate)}/dk tek banta (${Math.round(BELT)}/dk) sığmaz: en az ${Math.ceil(x.rate / BELT - 1e-9)} paralel hat ya da tren.` }));
-    return { warnings, grid, factories: out, links: fl.filter(x => x.f !== x.t).map(x => ({ from: letter(x.f), to: letter(x.t), item: x.item, rate: x.rate, transport: trans(x) })), order: out.map(f => f.letter + ' ' + f.name) };
+    const links = fl.filter(x => x.f !== x.t).map(x => ({ from: letter(x.f), to: letter(x.t), item: x.item, rate: x.rate, transport: trans(x) }));
+    // İki ayrı stok: Depot'tan banda/makineye çekilemez; sends[].depot oyuncu stoğu (ayrı üretim kapasitesi), sends[].to[] fabrikaya giden akış. Her to[] aracı ve alıcı fabrikanın tampon sandığını (48 slot x stack, estimated) taşır.
+    const ST = g.SFStacks || require('../data/stacks.js'), SLOTS = 48;
+    out.forEach(f => f.sends.forEach(s => s.to.forEach(t => { const l = links.find(x => x.from === f.letter && x.to === t.letter && x.item === s.item), cap = SLOTS * ((ST.stacks || {})[s.item] || 100); t.transport = l ? l.transport : null; t.buffer = { items: cap, minutes: cap / t.rate }; })));
+    return { warnings, grid, factories: out, links, order: out.map(f => f.letter + ' ' + f.name) };
   }
   const api = { build };
   g.SFCore = g.SFCore || {}; g.SFCore.chain = api;
