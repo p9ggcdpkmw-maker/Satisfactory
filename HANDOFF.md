@@ -1,5 +1,7 @@
 # HANDOFF (yeni sohbet buradan devam eder)
 
+> **ÖNCE OKU: en alttaki "UYGULAMA SIRASI" bölümü (20 Aralık) en günceldir.** Kullanıcı "başla" demeden KOD YAZILMAZ (yalnız konuşma/not). Başla denince Faz 1'den, sırayla, her adımda test + HANDOFF + dev ve main'e push (kalıcı izin).
+
 Son güncelleme: 18 Aralık 2026 (en üstteki "YENİ SOHBET: BURADAN BAŞLA" bölümü en güncel). **"devam" yazılırsa: en alttaki "SOHBET TEMİZLENDİ → DEVAM TALİMATI" bölümünü uygula.** Önce bu dosyayı, sonra `YOL-HARITASI.md`'yi oku. Başka bir şeyi baştan keşfetme.
 
 ## Oyun sonu senaryo paneli
@@ -525,3 +527,27 @@ Kalıcı izin: testler (`npm test`, `NODE_PATH=$(npm root -g) npm run test:ui`) 
 27. **Somersloop seçimi (sistem, kodla; kullanıcı onayı):** sistem hangi makineye takılacağını seçer. Zincirde AŞAĞI doğru: örn. Ballistic Warp Drive'a takılınca onun 4 girdisi (Thermal Rocket, Singularity Cell, Superposition Oscillator, Dark Matter Crystal) değerliyse onlara da takar; takılanların hammaddesi yarıya iner ve altlarına yayılır, takılmayanlar sabit kalır. DEPO PAYI ayrı hesaplanır: her eşya için "zincir ihtiyacı + Depot'a ayrılan" toplamı makine adedini belirler (Somersloop'lu makinede aynı toplam daha az makine). Kutuda: "Warp Drive: 1 Manufacturer (4 Somersloop), ihtiyaç 1/dk + Depot 0,2/dk". SEÇİM ÖLÇÜSÜ ÖNERİSİ: Sink puanı (`sloopPick`) yerine GERÇEK KAZANÇ: aday satıra sloop takıp planı yeniden hesapla; kazanç = azalan makine + hammadde, maliyet = ek güç; sloop başına en çok kazandıranı seç, bütçe bitene dek açgözlü tekrarla. Bütçe = save'deki Somersloop (envanter+Depot), save yoksa elle (varsayılan 0 = öneri yok). Planner satırlarında `sloops` alanı ve `opts` ile takma desteği var (satır başına yuva). Madde 21 ve 26b ile birlikte.
    - **KARAR (madde 27b, kullanıcı):** Sink puanı KULLANILMAZ; sistem her olasılığı (hangi satıra kaç yuva) planı yeniden hesaplayarak değerlendirir, en çok kazandıranı önerir. KULLANICI ÖZGÜR: her üretim hattında öneriyi değiştirebilir ("burada takma" ya da "buraya tak" kilidi/zorlaması); sistem öneriyi kullanıcının seçimine göre REVİZE eder (kilitli yuvalar sabit, kalan bütçe yeniden dağıtılır, canlı hesap madde 18 ile). Satır başına anahtar: otomatik / takma / tak (1..max yuva).
 28. **Üretim adımı kutusunda satır içi ayarlar (kullanıcı isteği):** her adım kutusu (makine+tarif+hız) içinde: hedef hız [x] /dk (+/-), tarif açılır listesi (alternatifler; kilitli olanlar "Hard Drive gerekir"), makine hızı (%100/150/200/250, Power Shard), Somersloop (otomatik / takma / tak [1..max yuva]) + öneri ve etkisi ("4 yuva -> girdi yarıya, +2,1 MW"), Depot payı [x] /dk, "Bu eşyayı üretme" onay kutusu (forbid). Değişiklik anında tüm zincir yeniden hesaplanır (madde 18), kutunun altında etki yazar: "makine 4 -> 2, güç +2,1 MW, hammadde -%50", etkilenen diğer kutular vurgulanır. Ayrı ayar sayfası yok; hepsi kutudan. Kutu altı: girdiler, çıkışlar (-> Fabrika D, tren 1 hat; Depot 0,2), toplam makine/MW. Madde 12-13, 17-18, 20-21, 23, 26-27 ile birlikte.
+
+## UYGULAMA SIRASI (20 Aralık, kullanıcı onayı: "mantıklı sıraya göre başlarsın")
+Numaralar yukarıdaki "SIRADAKİ İŞLER" maddeleridir (1-28). Bağımlılığa göre sıralandı: önce motor (arayüzsüz), sonra veri, sonra arayüz, en son sadeleştirme. Her adım: küçük commit, `npm test` (+ ilgili UI testi), HANDOFF güncelle, dev+main push. Kullanıcı arayüzü beğenmezse sonra değiştirilir.
+
+**FAZ 1: Motor (hedef, tarif, canlı hesap, enerji)**
+1. **Hedef modeli (17, 20):** toplam adet + hız, Depot payı "+1000" kaldır, Depot kapasitesi = 5 stack x stack boyutu, Depot payı ayrı üretilir (üst makinelerin girdisinden çekilmez), iki ayrı stok. Liste yalnız Milestone+Asansör+kullanıcı inşaatı. (Not: mevcut `endgame.sizing` totalMode değişir.)
+2. **Tarif seçimi zincire bağlı (4, 22, 23):** save varsa save'deki alternatifler (Tier 9 varsayımı kapanır), kilitli faydalı alternatif listesi, hacim artıran tarifler (vida, tel) tüketici fabrikada, "bu eşyayı üretme" (forbid) listesi, alternatif/standart karşılaştırma sütunu.
+3. **Canlı yeniden hesap (18):** tarifler sabit, doğrusal ölçekleme ile anlık; fark gösterimi.
+4. **Somersloop + makine hızı (21, 26b, 27, 27b):** gerçek kazanç ölçüsü (Sink yok), zincirde aşağı yayılma, kullanıcı kilidi (otomatik/takma/tak), bütçe = save; maksimum makine hızı %100-250 (shard).
+5. **Enerji tek şebeke (madde 3 + 12 Aralık enerji kararı):** santraller yakıt fabrikası kutusunda, Tier takvimi (A'da biyokütle başlangıç), güç hattı, Somersloop güç satırı.
+
+**FAZ 2: Save ve konum verisi**
+6. **Save'den okuma (1, 5, 16):** çıkarıcılar (kurulu düğümler YASAK), santraller, binaların ana haritada gösterimi, "mevcut fabrikalarımı hesaba katma" seçeneği (envanter/Depot/Tier kalır).
+7. **Tam konum (2, 9, 11):** düğüm bazlı net konum (düğüm sayısı sınırı, aynı noktada çok hammadde = ayrı kutular aynı yer), su lojistiği (yükseklik farkı birincil, mesafe 2 km ikincil, paketleme).
+8. **Taşıma (24, 25, 26e):** akışa göre adet ve bölme (bant Mk.6 1200/dk, "2 hat, 10 makineye böl"), akış başına ayrı tren + ortak ray, çok bacaklı rota, tren/kamyon kapasitesi wiki verisiyle (vagon 32 slot x stack, ~27 sn yanaşma).
+
+**FAZ 3: Arayüz**
+9. **Adım kutusu satır içi ayarlar + oklar (28, 26d):** hız, tarif, makine hızı, Somersloop, Depot payı, üretme; ok bazlı gönderilen/depolanan; bölme gösterimi.
+10. **Makine görselleri (7):** `assets/ikon/` zaten 19 harita ikonu içeriyor (wiki, CC BY-SA); eksik makine ikonlarını `https://satisfactory.wiki.gg/images/<Ad>.png` ile indir, 96 px küçült, atıf. Oyun dosyasından çıkarılan görsel konmaz.
+11. **Harita (13, 14, 15):** tam ekran + zoom, katman düğmeleri üstte, düğüm filtresi, mesafe cetveli, fabrika pinleri, bağlantı çizgileri (araç rengi), numaralı rota, kullanılan düğümler kırmızı.
+12. **Kurulum yardımcıları (10):** kurdum işareti + ilerleme, malzeme listesi/envanter, yıkma sırası, bant/boru hesabı, bugün ne kuruyorum, çıktı alma.
+13. **Sadeleştirme (6, 8, 12):** 4 ana sekme (Plan, Harita, Malzemeler, Ayarlar) + "Gelişmiş" menüsü, tek ekran akışı, kısa metin/ayrıntı tıklayınca, uyarı renkleri, "Yeni plan" butonu. Tarayıcı testleri güncellenir.
+
+**Açık sorular (başlamadan sorma, kodlarken uygun varsayılanı seç ve not düş):** boru mesafe varsayılanı 2 km; Somersloop bütçesi save yoksa 0; fabrika sayısı üst sınırı 8, küçük fabrika (<8 makine) birleşir; "yasaklı eşyalar" listesi Ayarlar'da (kutudaki "üretme" ile aynı).
