@@ -156,7 +156,7 @@
       ${row('Depot stoğu', Object.keys(ex.depotStock).length + ' kalem', 'real')}
     </tbody></table>
     ${cur ? `<p>Plan ${need} Somersloop ister, sende ${have} var${need > have ? ` → <b>${need - have} eksik</b>` : ' → yeter'}.</p>` : ''}
-    ${near.length ? `<p class="note">Oyuncu konumuna en yakın toplanmamış Somersloop (yatay, kuş uçuşu): ${near.map(n => f1(n.dKm) + ' km').join(', ')}. Hard Drive kapsülleri save'de GUID ile saklanır; ${ex.lootedDropPods - (sum.collectedByType.harddrive || 0)} açılmış kapsül konuma eşlenemedi.</p>` : ''}
+    ${near.length ? `<p class="note">Oyuncu konumuna en yakın toplanmamış Somersloop (yatay, kuş uçuşu): ${near.map(n => f1(n.dKm) + ' km').join(', ')}. Hard Drive kapsülleri save'de GUID ile saklanır (oyun dosyasındaki GUID ile eşlenir); ${Math.max(0, ex.lootedDropPods - (sum.collectedByType.harddrive || 0))} açılmış kapsül konuma eşlenemedi.</p>` : ''}
     <p class="note adv">Açık alternatif tarifler plana otomatik uygulandı (Planlayıcı > Açık/kapalı). Kilidi açık olmayan tarifler planda önerilmez; Alt Tarifler sekmesinde kapalılar görünür.</p>`;
   }
   let showInt = false;

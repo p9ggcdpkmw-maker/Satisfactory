@@ -54,6 +54,8 @@
     // Hard Drive kapsülleri GUID ile saklanır (konuma eşlenemez); yalnız sayı. Haritada işaretlenen, collectables adı eşleşenlerdir (kısmi).
     const sc = first(/FGScannableSubsystem$/);
     out.lootedDropPods = sc && sc.properties.mLootedDropPods ? (sc.properties.mLootedDropPods.values || []).length : null;
+    // Açılmış kapsül GUID'leri (4 x uint32) -> 'AAAAAAAA-BBBBBBBB-CCCCCCCC-DDDDDDDD'; collectibles.js harddrive 6. eleman (mDropPodGuid) ile eşlenir.
+    out.lootedGuids = sc && sc.properties.mLootedDropPods ? (sc.properties.mLootedDropPods.values || []).filter(v => Array.isArray(v) && v.length === 4).map(v => v.map(n => (n >>> 0).toString(16).toUpperCase().padStart(8, '0')).join('-')) : [];
     const machines = {}; const buildings = [];
     for (const o of objs) {
       const t = tail(o.typePath || '');
@@ -88,9 +90,9 @@
     const sch = new Set(ex.schematics), open = new Set(altOpen);
     D.schematics.filter(x => x.t === 'Alternate' && sch.has(x.id)).forEach(x => x.rec.forEach(r => open.add(r)));
     const altOpenIds = alts.filter(r => open.has(r.id)).map(r => r.id);
-    const names = new Set(ex.collectedNames), collected = {};
+    const names = new Set(ex.collectedNames), guids = new Set(ex.lootedGuids || []), collected = {};
     const byType = {};
-    (C.items || []).forEach(it => { const [type, x, y, , nm] = it; if (nm && names.has(nm)) { collected[type + ':' + Math.round(x) + ',' + Math.round(y)] = true; byType[type] = (byType[type] || 0) + 1; } });
+    (C.items || []).forEach(it => { const [type, x, y, , nm, gd] = it; if ((nm && names.has(nm)) || (gd && guids.has(gd))) { collected[type + ':' + Math.round(x) + ',' + Math.round(y)] = true; byType[type] = (byType[type] || 0) + 1; } });
     // Kurulu çıkarıcı -> en yakın aynı tür düğüm (nodes.js; <= 30 m yoksa eşlenmez). Fracking: merkez (Smasher) çekirdek düğümüne. Santral: kurulu MW (gamedata ortalaması, clock ile).
     const NS = (typeof SFNodes !== 'undefined' && SFNodes) || g.SFNodes || (typeof require !== 'undefined' ? require('../data/nodes.js') : null), nodes = NS ? NS.nodes : [];
     const kindOf = m => (/Miner/.test(m) ? ['node'] : /OilPump/.test(m) ? ['node'] : /Smasher/.test(m) ? ['frackingCore'] : null);
