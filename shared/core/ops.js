@@ -188,7 +188,31 @@
     const rw = Object.fromEntries(cur.plan.raw.map(e => [e.item, e.rate])); res.plan.raw.forEach(e => { const d = e.rate - (rw[e.item] || 0); if (Math.abs(d) > 1e-6) raw[e.item] = d; });
     return { ok: true, result: res, status: 'calculated', diff: { machines, powerMW: res.plan.totals.powerMW - cur.plan.totals.powerMW, raw }, affected };
   }
-  const api = { rescale, altCompare, recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks, connections };
+  // Somersloop'u SİSTEM seçer (Sink puanı değil): aday satıra tam yuva takıp planı yeniden çözer; kazanç = göreli makine + hammadde azalması,
+  // maliyet = takılan Somersloop (+ek güç raporlanır). Açgözlü, bütçe bitene dek; etki alt zincire yayılır (yeniden çözüm). fixed: {tarifId: yuva} kullanıcı seçimi (dokunulmaz, bütçeden düşer).
+  // Dönüş: {sloops, used, steps:[{id, slots, sloops, machinesDelta, rawPct, powerDeltaMW}], result}. Durum: calculated (kısmi/sloop güç ölçeği oyunda yalnız tam dolu doğrulandı).
+  function sloopAuto(state, budget, opts) {
+    opts = opts || {}; const D = g.SFData || require('../data/gamedata.js'), fixed = opts.fixed || {}, maxSteps = opts.maxSteps || 12;
+    const usedOf = c => c.plan.rows.reduce((a, r) => a + (r.sloops || 0) * r.stack.machines, 0), run = opts.run || (sl => F.compute(Object.assign({}, state, { sloops: sl })));
+    let sloops = Object.assign({}, fixed), cur = run(sloops); const steps = [];
+    if (!cur.ok) return { ok: false, error: cur.error };
+    for (let k = 0; k < maxSteps; k++) {
+      const left = budget - usedOf(cur); if (left <= 0) break;
+      let best = null; // her aday için tam LP pahalı (~1 sn): önce ucuz tahminle (tam dolu = x2 çıktı → exact/2 makine, sloop başına) ilk topK seçilir, yalnız onlar çözülür
+      const cand = cur.plan.rows.map(r => ({ r, slots: D.machines[r.machine] && D.machines[r.machine].sloops || 0 })).filter(({ r, slots }) => slots && sloops[r.id] == null && fixed[r.id] == null && r.stack.machines * slots <= left)
+        .map(x => Object.assign(x, { est: x.r.stack.exact / 2 / (x.r.stack.machines * x.slots) })).sort((a, b) => b.est - a.est).slice(0, opts.topK || 3);
+      cand.forEach(({ r, slots }) => {
+        const c = run(Object.assign({}, sloops, { [r.id]: slots })); if (!c.ok) return;
+        const dm = cur.plan.totals.machines - c.plan.totals.machines, rawPct = cur.plan.totals.rawCost > 0 ? 1 - c.plan.totals.rawCost / cur.plan.totals.rawCost : 0, n = Math.max(1, usedOf(c) - usedOf(cur));
+        const score = (dm / Math.max(1, cur.plan.totals.machines) + rawPct) / n;
+        if (score > 1e-9 && (!best || score > best.score)) best = { score, id: r.id, slots, c, dm, rawPct, n };
+      });
+      if (!best) break;
+      sloops[best.id] = best.slots; steps.push({ id: best.id, item: cur.plan.rows.find(x => x.id === best.id).outputs[0].item, slots: best.slots, sloops: best.n, machinesDelta: -best.dm, rawPct: -best.rawPct * 100, powerDeltaMW: best.c.plan.totals.powerMW - cur.plan.totals.powerMW }); cur = best.c;
+    }
+    return { ok: true, sloops, used: usedOf(cur), steps, result: cur, status: 'calculated' };
+  }
+  const api = { sloopAuto, rescale, altCompare, recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks, connections };
   g.SFCore = g.SFCore || {}; g.SFCore.ops = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

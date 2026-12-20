@@ -99,3 +99,11 @@ test('rescale: tarifler sabit kalır, hız artınca makine ve güç artar, fark 
   assert.deepEqual(r.result.plan.rows.map(x => x.id).sort(), cur.plan.rows.map(x => x.id).sort());
   const same = O.rescale(st, cur, { Desc_Motor_C: 50 }); assert.ok(Math.abs(same.diff.powerMW) < 1e-6); assert.deepEqual(same.diff.machines, {});
 });
+test('sloopAuto: bütçe aşılmaz, adım makine ya da hammaddeyi azaltır, kullanıcı seçimi korunur', () => {
+  const O = require('../shared/core/ops.js'), F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_ModularFrameHeavy_C', rate: 10 }, { item: 'Desc_Motor_C', rate: 50 }];
+  const base = F.compute(st), r = O.sloopAuto(st, 40, { maxSteps: 2 });
+  assert.ok(r.ok && r.used <= 40 && r.steps.length > 0 && r.result.plan.totals.rawCost < base.plan.totals.rawCost + 1e-9);
+  assert.equal(O.sloopAuto(st, 0).steps.length, 0);
+  const id = base.plan.rows.find(x => x.machine === 'Build_ConstructorMk1_C').id, f = O.sloopAuto(st, 40, { maxSteps: 2, fixed: { [id]: 1 } });
+  assert.equal(f.sloops[id], 1); assert.ok(!f.steps.some(x => x.id === id));
+});

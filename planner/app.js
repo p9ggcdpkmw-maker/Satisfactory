@@ -694,15 +694,8 @@ ${nodeInfo()}</aside></div>`;
   // Save'deki kurulu makineler tarife göre (kurulu sayı x saat = makine eşdeğeri).
   const haveRec = sd => { if (!sd || !sd.buildings) return null; const o = {}; sd.buildings.forEach(b => { if (b.recipe) o[b.recipe] = (o[b.recipe] || 0) + (b.clock || 1); }); return o; };
   // Somersloop yuvaları makine sayısını düşürür, bu yüzden ilk seçim bütçeyi doldurmaz: bütçe aşılmadan, kalan yuvaları yeniden dağıtır (en çok 3 tur).
-  const sloopIter = (plan, bud, mk) => {
-    let b = bud, best = C.endgame.sloopPick(plan, bud);
-    for (let i = 0; i < 3; i++) {
-      const pk = i ? C.endgame.sloopPick(plan, b) : best, c = mk(pk.sloops); if (!c.ok) break;
-      const used = c.modules.modules.reduce((a, m) => a + m.rows.reduce((q, r) => q + (r.sloops || 0) * r.stack.machines, 0), 0);
-      if (used > bud) break; pk.used = used; best = pk; if (used >= bud * 0.95) break; b += bud - used;
-    }
-    return best;
-  };
+  // Somersloop'u sistem seçer (ops.sloopAuto: aday satıra tak, planı yeniden çöz, kazanç/maliyet); plan eski imza için korunur.
+  const sloopIter = (plan, bud, mk) => { const r = C.ops.sloopAuto(state, bud, { run: mk, maxSteps: 6 }); return { sloops: r.sloops, used: r.used, rows: r.steps }; };
   const logiMat = mods => { const o = {}; ((mods && mods.links) || []).forEach(l => { const t = l.transport, op = t && (t.options || []).find(x => x.mode === t.pick); if (op && op.cost && op.cost.items) Object.entries(op.cost.items).forEach(([k, n]) => { o[k] = (o[k] || 0) + n; }); }); return o; }; // yalnız bant/boru seçilen bağlantılar; tren/kamyon/drone yolu yok
   const genBuild = (res, tot, k) => { try { const pw = C.guide.build(res, null, state.unlockedSchematics, state.playerTier || 0, state.reserve, state.genClock).power, last = pw[pw.length - 1], m = last && last.pick && D.machines[last.pick.id]; if (m && m.cost) m.cost.forEach(([i, a]) => { tot[i] = (tot[i] || 0) + a * last.pick.count * k; }); } catch (e) { /* Rehber kurulamazsa santral eklenmez */ } return tot; };
   const autoK = plan => $('qAutoFac').checked ? C.sites.autoK(plan, { capFactor: state.siteCap, region: state.region, groups: state.groups }, +$('qMaxPer').value).K : Math.max(0, Math.floor(+$('qMaxFac').value || 0));
