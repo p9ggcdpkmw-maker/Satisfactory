@@ -79,7 +79,13 @@
     const RAIL_K = 1.25; // shortcut: arazi verisi yok; ray uzunluğu = yatay mesafe x ~1,2-1,3 tahmini, tüm akışlar ayrı tren (ortak ray rotası için sinyal gerekir)
     const trans = x => { const a = pos[x.f], b = pos[x.t]; if (!a || !b) return null; const d = Math.hypot(a.x - b.x, a.y - b.y) / 100, link = { item: x.item, rate: x.rate, distanceM: d }, rec = LG.recommend(link);
       return { distanceM: d, pick: rec.pick, why: rec.why, options: rec.options, split: LG.split(link), railM: rec.pick === 'train' ? d * RAIL_K : 0, status: rec.status }; };
-    return { grid, factories: out, links: fl.filter(x => x.f !== x.t).map(x => ({ from: letter(x.f), to: letter(x.t), item: x.item, rate: x.rate, transport: trans(x) })), order: out.map(f => f.letter + ' ' + f.name) };
+    // "Neden bu yer" (düğüm sayısı/saflık, en büyük gelen akış) ve darboğaz uyarıları (tek hat yetmez, çıkarıcı eksik, konum yok). Durum: calculated.
+    const BELT = Math.max(...LG.belts().map(b => b.perMin), 1);
+    out.forEach((f, i) => { const w = f.miners.flatMap(m => m.where || []), big = f.ins.slice().sort((a, b) => b.rate - a.rate)[0];
+      f.why = f.miners.length ? `Ham madde (${f.miners.filter(m => m.item !== WATER).map(m => m.name).join(', ') || 'su'}) burada çıkarılıyor${w.length ? `: ${w.length} düğüm (${w.filter(n => n.purity === 'pure').length} saf)` : ''}; ham madde ailesine göre yer, Tier sırasıyla.` : 'Ham maddesi başka fabrikalardan gelir; en büyük girdisinin yanına kurulur.'; if (big && !f.miners.length) f.why += ` En büyük girdi: ${big.name} ${Math.round(big.rate)}/dk (Fabrika ${big.letter}).`; });
+    const warnings = [];
+    fl.filter(x => x.f !== x.t && !(D.items[x.item] && D.items[x.item].f !== 'Solid') && x.rate > BELT).forEach(x => warnings.push({ type: 'cok-hat', text: `${letter(x.f)} → ${letter(x.t)}: ${nm(x.item)} ${Math.round(x.rate)}/dk tek banta (${Math.round(BELT)}/dk) sığmaz: en az ${Math.ceil(x.rate / BELT - 1e-9)} paralel hat ya da tren.` }));
+    return { warnings, grid, factories: out, links: fl.filter(x => x.f !== x.t).map(x => ({ from: letter(x.f), to: letter(x.t), item: x.item, rate: x.rate, transport: trans(x) })), order: out.map(f => f.letter + ' ' + f.name) };
   }
   const api = { build };
   g.SFCore = g.SFCore || {}; g.SFCore.chain = api;

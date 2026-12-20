@@ -55,3 +55,8 @@ test('zincir: fabrika yapım malzemesi makine maliyeti x adet toplamı', () => {
   f.steps.forEach(s => (D.machines[s.machineId].cost || []).forEach(([i, a]) => { want[i] = (want[i] || 0) + a * s.count; })); f.miners.forEach(m => ((D.machines[m.extractorId] || {}).cost || []).forEach(([i, a]) => { want[i] = (want[i] || 0) + a * m.count; }));
   assert.deepEqual(f.materials, want); assert.ok(Object.keys(want).length > 0);
 });
+test('zincir: her fabrikada neden-yer metni; tek banta sığmayan akış uyarısı', () => {
+  const ch = Ch.build(plan()); assert.ok(ch.factories.every(f => typeof f.why === 'string' && f.why.length > 10));
+  const big = Ch.build(P.plan({ targets: [{ item: 'Desc_Computer_C', rate: 400 }] })); assert.ok(Array.isArray(big.warnings));
+  big.warnings.forEach(w => assert.ok(w.type === 'cok-hat' && /paralel hat/.test(w.text)));
+});

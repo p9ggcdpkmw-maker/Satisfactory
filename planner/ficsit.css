@@ -81,3 +81,5 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C
 
 .chcard li.chg{outline:2px solid #f4a;outline-offset:2px;border-radius:4px}
 .stepctl label{margin-right:8px}
+
+@media print{.sidenav,.topbar,header,#warn,.noprint,aside,.mapbar{display:none!important}body,main,#view{background:#fff!important;color:#000!important}.bcard,.chcard,.card{break-inside:avoid;border:1px solid #999!important}details>*{display:block!important}.stepctl{display:none!important}}
