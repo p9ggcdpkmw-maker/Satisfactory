@@ -51,7 +51,7 @@ test('milestone hedefleri: yüksek Tier\'dan başlayan oyuncuda daha az malzeme,
 
 test('boyutlandırma: BWD hızı en büyük aşama / süre + Depot dolumu; inşaat Tier\'a göre; aşama süresi büyüdükçe hız düşer', () => {
   const r = E.sizing({ stageMin: 120 }), b = r.rows.find(x => x.item === 'Desc_SpaceElevatorPart_11_C');
-  assert.equal(b.stage, 'Faz 5'); assert.ok(Math.abs(b.rate - 200 / 120) < 1e-9); assert.ok(Math.abs(b.depotFill - 250) < 1e-9);
+  assert.equal(b.stage, 'Faz 5'); assert.ok(Math.abs(b.rate - 200 / 120) < 1e-9); assert.equal(b.depotRate, undefined); assert.ok(b.depotCap > 0);
   const np = r.rows.find(x => x.item === 'Desc_SpaceElevatorPart_9_C'); assert.equal(np.q, 1000); // 100 (Faz 4) ve 1000 (Faz 5): en büyük aşama
   const r2 = E.sizing({ stageMin: 240 }); assert.ok(r2.rows.find(x => x.item === 'Desc_SpaceElevatorPart_11_C').rate < b.rate);
   const st = F.blank(); st.targets = r.targets.map(t => ({ item: t.item, rate: t.rate })); st.maxFactories = 0;

@@ -48,10 +48,10 @@
     if (o.totalMode) { const sum = {}, dur = stages.reduce((a, s) => a + win(s.kind), 0); stages.forEach(s => Object.entries(s.items).forEach(([i, n]) => { if (n > EPS) sum[i] = (sum[i] || 0) + n; }));
       Object.keys(sum).forEach(i => { peak[i] = { stage: 'toplam', kind: 'toplam', q: sum[i], rate: sum[i] / dur }; }); }
     const rows = Object.entries(peak).filter(([i]) => !skip.has(i)).map(([item, pk]) => {
-      const stack = (ST.stacks[item] || 100), fill = Math.max(0, stack * o.depotStacks - ((o.depotStock || {})[item] || 0)), it = D.items[item], solid = !it || it.f === 'Solid';
-      return { item, stage: pk.stage, kind: pk.kind, q: pk.q, rate: pk.rate, depotFill: solid ? fill : 0, depotRate: solid ? fill / o.stageMin : 0 };
+      const cap = (ST.stacks[item] || 100) * o.depotStacks; // Depot kapasitesi (eşya başı); doldurma payı YOK, hız yalnız ihtiyaçtan
+      return { item, stage: pk.stage, kind: pk.kind, q: pk.q, rate: pk.rate, depotCap: cap, needsStorage: pk.q > cap };
     }).sort((a, b) => b.rate - a.rate);
-    return { totalMode: o.totalMode, stageMin: o.stageMin, buildMin: o.buildMin, stages: stages.map(s => ({ id: s.id, kind: s.kind, items: Object.keys(s.items).length })), rows, targets: rows.map(r => ({ item: r.item, rate: r.rate + r.depotRate })), depotExtra: Object.fromEntries(rows.filter(r => r.depotRate > EPS).map(r => [r.item, r.depotRate])), status: SE.status === 'manual' ? 'manual' : 'calculated' };
+    return { totalMode: o.totalMode, stageMin: o.stageMin, buildMin: o.buildMin, stages: stages.map(s => ({ id: s.id, kind: s.kind, items: Object.keys(s.items).length })), rows, targets: rows.map(r => ({ item: r.item, rate: r.rate })), depotExtra: {}, status: SE.status === 'manual' ? 'manual' : 'calculated' };
   }
   // have: save'deki kurulu makineler {binaId: adet}, kopyası tüketilir (verilen nesne değişmez). Planlanan makinelerin yapım malzemesi, makinenin açıldığı Tier'a göre: {tier: {eşya: adet}}. extraPct: kendi ekstra yapıların için yüzde. Bant/boru/santral/direk dahil değil.
   // have: makine türüne göre kurulu sayı; haveRecipe: tarife göre kurulu makine eşdeğeri (kurulu makine x saat). haveRecipe verilirse yalnız o tarifin kurulu makineleri düşülür (daha kesin).

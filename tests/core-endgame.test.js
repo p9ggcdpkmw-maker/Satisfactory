@@ -20,3 +20,9 @@ test('toplam modu: hız = toplam ihtiyaç ÷ toplam süre, tepe aşama hızında
   const a = E.sizing({ playerTier: -1, stageMin: 340 }), b = E.sizing({ playerTier: -1, stageMin: 340, totalMode: true }), f = r => r.rows.find(x => x.item === 'Desc_IronPlate_C');
   assert.ok(f(b).rate < f(a).rate && f(b).q === 13055);
 });
+test('Depot doldurma payı yok: hedef hızı yalnız ihtiyaçtan; kapasite aşılırsa depolama uyarısı', () => {
+  const r = E.sizing({ playerTier: -1, stageMin: 340, totalMode: true });
+  r.rows.forEach(x => { assert.equal(x.depotRate, undefined); assert.equal(x.needsStorage, x.q > x.depotCap); });
+  assert.deepEqual(r.depotExtra, {});
+  assert.ok(r.rows.some(x => x.needsStorage) && r.rows.some(x => !x.needsStorage));
+});
