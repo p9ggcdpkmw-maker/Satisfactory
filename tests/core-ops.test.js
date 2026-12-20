@@ -88,3 +88,7 @@ test('connections: bağlı olmayan giriş, gelmeyen eşya, yetersiz bant bulunur
   const f = O.connections([smelt, Object.assign({}, wrong, { recipe: 'Recipe_IronRod_C' }), { machine: 'x', recipe: 'Recipe_IngotCopper_C', clock: 1, boost: 1, net: smelt.net }]); assert.equal(f.machines, 3);
   const slow = ok(0); slow.net.item.in[0].beltMax = 20; assert.ok(O.connections([smelt, slow]).findings.some(x => /bant\/boru 20/.test(x.text)));
 });
+test('altCompare: iki plan da hesaplanır', () => {
+  const O = require('../shared/core/ops.js'), F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Computer_C', rate: 5 }];
+  const r = O.altCompare(st); assert.ok(r.ok && r.std.machines > 0 && r.withAlt.machines > 0);
+});

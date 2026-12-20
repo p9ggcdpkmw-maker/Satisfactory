@@ -419,7 +419,7 @@
       <td>${r.inputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td><td>${r.outputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td>
       <td><button type="button" data-forbid="${r.id}">Yasakla</button></td></tr>`;
     }).join('');
-    return `${flowSvg()}<p><b>${t.machines}</b> yapı · <b>${f1(t.powerMW)}</b> MW <span class="tag est">${esc(p.status)}</span> · amaç: ${esc(p.objectiveLabel)}${state.forbid.length ? ` · <button type="button" id="clrForbid">${state.forbid.length} yasağı kaldır</button>` : ''}${Object.keys(state.locks).length ? ` · <button type="button" id="clrLocks">kilitleri kaldır</button>` : ''}</p>
+    return `${flowSvg()}<p><b>${t.machines}</b> yapı · <b>${f1(t.powerMW)}</b> MW <span class="tag est">${esc(p.status)}</span> · amaç: ${esc(p.objectiveLabel)} · <button type="button" id="altCmp">alternatifsiz karşılaştır</button> <span id="altCmpOut"></span>${state.forbid.length ? ` · <button type="button" id="clrForbid">${state.forbid.length} yasağı kaldır</button>` : ''}${Object.keys(state.locks).length ? ` · <button type="button" id="clrLocks">kilitleri kaldır</button>` : ''}</p>
     <table><thead><tr><th>Ürün</th><th>Tarif ve neden</th><th>Makine</th><th class="n">Adet</th><th class="n">MW</th><th>Girdi /dk</th><th>Çıktı /dk</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     ${shardLine()}
     ${intPanel(p)}
@@ -805,6 +805,7 @@ ${nodeInfo()}</aside></div>`;
     if (b && b.dataset.intlayout !== undefined) { showInt = b.dataset.intlayout === '1'; view(); return; }
     if (b && b.dataset.rejalt) { if (!state.forbid.includes(b.dataset.rejalt)) state.forbid.push(b.dataset.rejalt); recalc(); return; }
     if (b && b.dataset.pick) { state.locks[b.dataset.pitem] = b.dataset.pick; recalc(); return; }
+    if (b && b.id === 'altCmp') { const r = C.ops.altCompare(state); $('altCmpOut').textContent = r.ok ? `alternatifsiz ${r.std.machines} yapı, ${f1(r.std.powerMW)} MW (alternatifli ${r.withAlt.machines}, ${f1(r.withAlt.powerMW)} MW)` : r.error; return; }
     if (b && b.dataset.forbid) { state.forbid.push(b.dataset.forbid); recalc(); }
     else if (b && b.id === 'scSave') { const n = $('scName').value.trim(); if (!n) { $('warn').innerHTML = '<div class="err">Senaryo adı girin.</div>'; return; } const snap = JSON.parse(JSON.stringify(state)); snap.scenarios = {}; state.scenarios[n] = snap; persist(); view(); }
     else if (b && b.dataset.scload) { const snap = state.scenarios[b.dataset.scload]; if (snap) { const keep = state.scenarios; state = F.migrate(Object.assign({}, snap, { scenarios: keep })); writeForm(); recalc(); tab = 'isletme'; view(); } }

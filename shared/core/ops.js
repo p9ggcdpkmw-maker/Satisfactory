@@ -169,7 +169,13 @@
     return res;
   }
 
-  const api = { recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks, connections };
+  // Alternatif/standart karşılaştırması: aynı hedefler yalnız standart tarifle. Durum: calculated.
+  function altCompare(state) {
+    const a = F.compute(state), b = F.compute(Object.assign({}, state, { standardOnly: true }));
+    if (!a.ok || !b.ok) return { ok: false, error: (a.ok ? b : a).error };
+    return { ok: true, status: 'calculated', withAlt: { machines: a.plan.totals.machines, powerMW: a.plan.totals.powerMW }, std: { machines: b.plan.totals.machines, powerMW: b.plan.totals.powerMW } };
+  }
+  const api = { altCompare, recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks, connections };
   g.SFCore = g.SFCore || {}; g.SFCore.ops = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
