@@ -346,7 +346,7 @@
   let facSel = '';
   // Fabrika zinciri: Tier sırasıyla fabrikalar; her kutuda madenciler, adım adım makineler, gönderilen ve gelen.
   function vChain() {
-    const ch = C.chain.build(cur.plan, { nm, maxFactories: state.maxFactories, depotItems: (state.targets || []).map(t => t.item).concat(Object.keys(state.depotExtra || {})) }), F = ch.factories, r1 = n => f1(Math.round(n * 10) / 10), name = x => esc(x.replace(/ \(.*\)$/, ''));
+    const ch = C.chain.build(cur.plan, { nm, maxFactories: state.maxFactories, depotItems: (state.targets || []).map(t => t.item).concat(Object.keys(state.depotExtra || {})), fuel: cur.fuel }), F = ch.factories, r1 = n => f1(Math.round(n * 10) / 10), name = x => esc(x.replace(/ \(.*\)$/, ''));
     const clk = s => s.count <= 1 ? `%${Math.round((s.full ? 1 : s.clockLast) * 100)}` : s.full >= s.count ? '%100' : `${s.full} × %100` + (s.clockLast > 0.005 ? ` + 1 × %${Math.round(s.clockLast * 100)}` : '');
     const strip = F.map(f => `<b>${f.letter}</b> ${name(f.name.replace(' fabrikası', ''))}`).join(' → ');
     const links = ch.links.reduce((o, l) => { const k = l.from + '→' + l.to; (o[k] = o[k] || []).push(`${name(nm(l.item))} ${r1(l.rate)}`); return o; }, {});

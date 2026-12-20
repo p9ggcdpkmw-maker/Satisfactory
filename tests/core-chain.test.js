@@ -27,3 +27,9 @@ test('zincir: hacim artıran tarif (Vida, Tel) tüketicisiyle aynı fabrikada, d
   const vol = r => r.outputs.reduce((a, x) => a + x.rate, 0) > r.inputs.reduce((a, x) => a + x.rate, 0) * (1 + 1e-6);
   p.rows.filter(vol).forEach(r => { const cs = p.rows.filter(q => q !== r && q.inputs.some(i => r.outputs.some(o => o.item === i.item))); if (cs.length) assert.equal(at[r.id], Math.min(...cs.map(q => at[q.id])), r.id); });
 });
+test('zincir: tek şebeke, santral yakıtın fabrikasında, Somersloop MW farkı ayrı', () => {
+  const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_ModularFrameHeavy_C', rate: 10 }, { item: 'Desc_Motor_C', rate: 50 }];
+  const c = F.compute(st), ch = Ch.build(c.plan, { fuel: c.fuel, noSloopMW: c.plan.totals.powerMW - 7 });
+  assert.equal(ch.grid.consumptionMW, c.plan.totals.powerMW); assert.equal(ch.grid.sloopExtraMW, 7);
+  if (c.fuel) { assert.equal(ch.grid.plants.length, 1); assert.ok(/^[A-Z]$/.test(ch.grid.plants[0].factory)); }
+});

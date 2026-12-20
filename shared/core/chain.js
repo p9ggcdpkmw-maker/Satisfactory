@@ -67,7 +67,11 @@
       const names = f.raws.map(r => nm(r).replace(/ \(.*\)$/, ''));
       return { i, letter: letter(i), name: (names.length ? names.join(' + ') : 'Montaj') + ' fabrikası', miners, steps, sends, ins, machines, powerMW };
     });
-    return { factories: out, links: fl.filter(x => x.f !== x.t).map(x => ({ from: letter(x.f), to: letter(x.t), item: x.item, rate: x.rate })), order: out.map(f => f.letter + ' ' + f.name) };
+    // Tek ortak şebeke: her fabrika kendi enerjisini yapmaz. Santraller yakıtın bulunduğu fabrikaya konur (ham madde ya da üreten satırın fabrikası), güç hattı oradan "Gelen"e gider.
+    // o.fuel = freedom.compute().fuel; o.noSloopMW = Somersloop'suz toplam MW (verilirse artış ayrı satır).
+    const fu = o.fuel, fi = fu ? (facOfRaw[fu.fuel] != null ? facOfRaw[fu.fuel] : (prodOf[fu.fuel] || []).length ? facOfRow[prodOf[fu.fuel][0][0].id] : facs.length - 1) : null;
+    const grid = { consumptionMW: plan.totals.powerMW, plants: fu ? [{ factory: letter(fi), gen: fu.gen, count: fu.count, fuel: fu.fuel, rate: fu.rate, water: fu.water }] : [], sloopExtraMW: o.noSloopMW != null ? plan.totals.powerMW - o.noSloopMW : 0 };
+    return { grid, factories: out, links: fl.filter(x => x.f !== x.t).map(x => ({ from: letter(x.f), to: letter(x.t), item: x.item, rate: x.rate })), order: out.map(f => f.letter + ' ' + f.name) };
   }
   const api = { build };
   g.SFCore = g.SFCore || {}; g.SFCore.chain = api;
