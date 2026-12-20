@@ -212,7 +212,26 @@
     }
     return { ok: true, sloops, used: usedOf(cur), steps, result: cur, status: 'calculated' };
   }
-  const api = { sloopAuto, rescale, altCompare, recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks, connections };
+  // Yerleşime duyarlı tarif seçimi: LP tek başına hangi fabrikaya düşeceğini bilmez (Coated Iron Plate gibi petrol girdili alternatif, demir ürünlerini petrol fabrikasına iter).
+  // Açgözlü: plandaki her alternatifi (en büyük topK) yasaklayıp yeniden çözer; fabrikalar arası toplam akış >= minDrop düşüyor ve makine artışı <= maxMach ise en iyisini yasakla.
+  // Kullanıcı kilitleri (state.locks) ve yasakları korunur; sonuç öneridir (forbid listesi), state'i değiştirmez. Durum: calculated.
+  function placeAware(state, o) {
+    o = o || {}; const run = o.run || F.compute, Ch = C.chain || require('./chain.js'), topK = o.topK || 8, maxSteps = o.maxSteps || 3, minDrop = o.minDrop == null ? 0.1 : o.minDrop, maxMach = o.maxMach == null ? 0.1 : o.maxMach;
+    const cross = c => Ch.build(c.plan, { maxFactories: state.maxFactories }).links.reduce((a, l) => a + l.rate, 0), forbid = [], steps = [];
+    let cur = run(state); if (!cur.ok || !cur.plan) return { ok: false, forbid, steps };
+    let curX = cross(cur); const startX = curX, startM = cur.plan.totals.machines;
+    for (let it = 0; it < maxSteps; it++) {
+      const cand = cur.plan.rows.filter(r => r.alt && (state.locks || {})[r.outputs[0].item] !== r.id).sort((a, b) => b.stack.machines - a.stack.machines).slice(0, topK); let best = null;
+      for (const r of cand) {
+        const c = run(Object.assign({}, state, { forbid: (state.forbid || []).concat(forbid, r.id) })); if (!c.ok || !c.plan) continue;
+        const x = cross(c), dm = (c.plan.totals.machines - cur.plan.totals.machines) / Math.max(cur.plan.totals.machines, 1), drop = (curX - x) / Math.max(curX, 1e-9);
+        if (drop >= minDrop && dm <= maxMach && (!best || drop > best.drop)) best = { id: r.id, name: r.name, drop, dm, c, x };
+      }
+      if (!best) break; forbid.push(best.id); steps.push({ id: best.id, name: best.name, crossDropPct: best.drop * 100, machDeltaPct: best.dm * 100 }); cur = best.c; curX = best.x;
+    }
+    return { ok: true, forbid, steps, result: cur, crossBefore: startX, crossAfter: curX, machinesBefore: startM, machinesAfter: cur.plan.totals.machines, status: 'calculated' };
+  }
+  const api = { placeAware, sloopAuto, rescale, altCompare, recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks, connections };
   g.SFCore = g.SFCore || {}; g.SFCore.ops = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -66,3 +66,8 @@ test('zincir: Depot ve fabrika akışı ayrı satır; fabrikaya giden her akış
   const m = c.factories.flatMap(f => f.sends).filter(s => s.item === 'Desc_Motor_C'), depot = m.reduce((a, s) => a + s.depot, 0);
   assert.ok(Math.abs(depot - 50) < 1e-6, 'Depot payı yalnız hedef; tüketim payı to[] içinde');
 });
+test('ops.placeAware: yasaklanan alternatifler fabrikalar arası akışı azaltır, makine artışı sınırlı', () => {
+  const F = require('../shared/core/freedom.js'), O = require('../shared/core/ops.js'), st = F.blank(); st.allOpen = true; st.altMinGain = 0; st.targets = [{ item: 'Desc_ModularFrameHeavy_C', rate: 20 }, { item: 'Desc_Computer_C', rate: 10 }];
+  const r = O.placeAware(st, { topK: 4, maxSteps: 1 }); assert.ok(r.ok && r.crossAfter <= r.crossBefore + 1e-6 && r.machinesAfter <= r.machinesBefore * 1.1 + 1e-6);
+  assert.equal(r.forbid.length, r.steps.length); assert.ok(!st.forbid.length, 'state değişmez');
+});
