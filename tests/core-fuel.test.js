@@ -19,3 +19,7 @@ test('kurulu fabrika sayılırsa (have) plandan düşer', () => {
   const a = F.compute(st); st.have = { Desc_ComputerSuper_C: 2 }; const b = F.compute(st);
   assert.ok(b.plan.totals.machines < a.plan.totals.machines);
 });
+test('save açık alternatif listesi allOpen varsayımını ezer (2b)', () => {
+  const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_IronPlate_C', rate: 60 }]; st.allOpen = true; st.unlockedAlt = [];
+  assert.ok(F.compute(st).plan.rows.every(r => !r.alt));
+});
