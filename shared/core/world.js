@@ -2,7 +2,7 @@
 // Düğüm koordinatları oyun verisinden (gerçek); biyom adı wiki ızgara tablosundan (yaklaşık, hücre düzeyi).
 (function (g) {
   const N = g.SFNodes || require('../data/nodes.js');
-  const D = g.SFData || require('../data/gamedata.js'), WT = g.SFWater || require('../data/water.js');
+  const D = g.SFData || require('../data/gamedata.js'), WT = g.SFWater || require('../data/water.js'), WZ = g.SFWaterZ || require('../data/water-z.js');
   // Arka plan görseli oyunun tüm harita sınırını kaplar: 5000 px = x -324698,83..425301,83 cm, y -375000..375000 cm (150 cm/px; y güneye artar). Doğrulama: save'deki 50 madenci düğüm verisine <=1 cm, 667 toplanabilir nesne verideki konuma ortanca 47 cm; düğümlerin 0/460'ı, toplanabilirlerin 18/1764'ü su maskesinde (eski hizada 40 ve 270).
   // Wiki görselindeki basılı ızgara (X0 sol kenarı px 95, Y0 güney kenarı px 4550, hücre 684,3 px) bu çerçevede metreye çevrilir; hücre adları ve biyom tablosu bu ızgaraya göredir.
   const IMG_X0_CM = -324698.83, IMG_Y0_CM = -375000, CM_PX = 150;
@@ -33,7 +33,18 @@
     const px = (x - IMG_X0_CM) / CM_PX * WT.imgPx / 5000, py = (y - IMG_Y0_CM) / CM_PX * WT.imgPx / 5000;
     const k = Math.round(px / 8) + ',' + Math.round(py / 8); if (WCACHE[k]) return WCACHE[k];
     let b = Infinity, bp = null; WSET.forEach(p => { const d = Math.hypot(p[0] - px, p[1] - py); if (d < b) { b = d; bp = p; } });
-    return (WCACHE[k] = { distM: Math.max(0, b - WT.block / 2) * M_PER_PX, source: 'estimated' });
+    return (WCACHE[k] = { distM: Math.max(0, b - WT.block / 2) * M_PER_PX, nx: bp[0] * 5000 / WT.imgPx * CM_PX + IMG_X0_CM, ny: bp[1] * 5000 / WT.imgPx * CM_PX + IMG_Y0_CM, source: 'estimated' }); // nx, ny: en yakın su bloğunun merkezi (cm)
+  }
+  // Su yüzeyi yüksekliği: en yakın bilinen su noktasının z'si (water-z.js: düzlem/göl/yarı saydam/okyanus merkezleri). Kıyı çizgisi yok => estimated; nokta 1,5 km'den uzaksa null.
+  function waterLevel(x, y) { let b = Infinity, bp = null; WZ.pts.forEach(p => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < b) { b = d; bp = p; } }); return bp && b <= 150000 ? { zM: bp[2] / 100, refM: b / 100, kind: bp[3] } : null; }
+  // Zemin yüksekliği tahmini: en yakın kaynak düğümünün z'si (<= 3 km); arazi yükseklik verisi yok. Üretim yeri düğümlerin ortalaması olduğundan kaba.
+  function groundZ(x, y) { let b = Infinity, bz = null; nodes.forEach(n => { const d = Math.hypot(n.x - x, n.y - y); if (d < b) { b = d; bz = n.z; } }); return b <= 300000 ? bz / 100 : null; }
+  // Su lojistiği (kullanıcı kuralı): birincil ölçüt YÜKSEKLİK FARKI (zemin - su), ikincil yatay uzaklık. <=10 m düz boru; 10-55 m Mk.2 pompa (N = ceil(akış/600 m³/dk), Pump Mk.2 yük 55 m); >55 m paketleme ya da fabrikayı suya yaklaştır. Durum: estimated.
+  function waterLift(x, y, o) {
+    o = o || {}; const w = waterNear(x, y), lv = waterLevel(w.nx, w.ny), gz = groundZ(x, y);
+    if (!lv || gz == null) return { ok: false, distM: w.distM, source: 'estimated', verdict: 'bilinmiyor', note: lv ? 'zemin yüksekliği yok' : 'yakın su yüksekliği yok' };
+    const dz = gz - lv.zM, v = dz <= 10 ? 'duz' : dz <= 55 ? 'pompa' : 'yuksek';
+    return { ok: true, distM: w.distM, groundZM: gz, waterZM: lv.zM, dzM: dz, verdict: v, pumps: v === 'pompa' ? Math.max(1, Math.ceil((o.perMin || 0) / 600 - 1e-9)) : 0, refM: lv.refM, refKind: lv.kind, source: 'estimated' };
   }
   // Kaynak için bölge (hücre) listesi: düğüm sayısı, saflık dağılımı, %100 saatte Mk.3 kapasitesi (/dk, katı için).
   function sites(res, opts) {
@@ -82,7 +93,7 @@
       return Object.assign(o, { missing: miss && !!region, weight: r === 'Desc_Water_C' ? WATER_W : mw, mapWeight: mw }); }).sort((a, b) => b.cap - a.cap);
   }
   const resourceWeights = region => Object.fromEntries(scarcity(region).map(o => [o.res, o.weight]));
-  const api = { setBlocked, isBlocked, waterNear, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  const api = { setBlocked, isBlocked, waterNear, waterLevel, groundZ, waterLift, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -38,3 +38,6 @@ Lisans notu: türev sayılar (oranlar, güç) olgu verisidir; rockfactory MIT te
 
 ## Ek: oyun içi harita dokusu (20 Aralık)
 `assets/harita-oyun.jpg`: kullanıcı FModel ile kendi oyun dosyalarından çıkardı (2000x2000, JPEG q88'e çevrildi). Hiza: mevcut harita sınırı (x -324699..425302, y ±375000); kaydırma/ölçek taramasında sıfır kayma en iyi çıktı, 215 su noktasının %54'ü mavi piksele denk geldi (kaba doğrulama). Kullanıcı public repoya konmasını açıkça onayladı. Oyun sanatı Coffee Stain Studios'a aittir (hayran içeriği).
+
+## Ek: su yüzeyi yüksekliği (20 Aralık)
+`shared/data/water-z.js`: kullanıcının FModel ile `Persistent_Level.umap`'tan çıkardığı su nesneleri (BP_Water_C, BP_LakeWater_C, BP_TranslucentWater_C, okyanus spline noktaları), 420 nokta, z = yüzey (metre = z_cm/100). Ham dosya repoya girmez. Durum estimated: yalnız merkez noktaları (kıyı çizgisi yok), nesne ölçeği birimi doğrulanmadı ve kullanılmadı; FGWaterVolume kutu merkezi yüzeyin ~25 m altında olduğundan atlandı. Karar kuralı (düz boru/pompa/yüksek) kullanıcıdan.

@@ -3,7 +3,7 @@
 // Merkez yok: her fabrika ürününü Depot'a yükler ya da sonraki fabrikaya yollar.
 // shortcut: aile sırası ham maddenin ilk kullanıldığı standart tarifin Tier'ından (oyunda doğrulanmadı); konum/mesafe hesaba katılmaz.
 (function (g) {
-  const C = g.SFCore || {}, D = g.SFData || require('../data/gamedata.js'), G = C.guide || require('./guide.js'), LG = C.logistics || require('./logistics.js');
+  const C = g.SFCore || {}, D = g.SFData || require('../data/gamedata.js'), G = C.guide || require('./guide.js'), LG = C.logistics || require('./logistics.js'), W = C.world || require('./world.js');
   const WATER = 'Desc_Water_C', EPS = 1e-6, sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
   const MINERS = ['Build_MinerMk1_C', 'Build_MinerMk2_C', 'Build_MinerMk3_C'];
 
@@ -76,6 +76,8 @@
     // Taşıma: fabrika konumu = madenci düğümlerinin ortalaması (where, cm). Konumsuz fabrika (montaj) için bağlı fabrikaların ortalaması. Konum yoksa transport null.
     const cen = out.map(f => { const w = f.miners.flatMap(m => m.where || []); return w.length ? { x: sum(w, n => n.x) / w.length, y: sum(w, n => n.y) / w.length } : null; });
     const pos = cen.map((c, i) => c || (() => { const nb = fl.filter(x => (x.f === i || x.t === i) && x.f !== x.t).map(x => cen[x.f === i ? x.t : x.f]).filter(Boolean); return nb.length ? { x: sum(nb, n => n.x) / nb.length, y: sum(nb, n => n.y) / nb.length } : null; })());
+    // Su: fabrikada su kullanan adım varsa konumundan en yakın suya yükseklik farkı (zemin - su) ve boru/pompa kararı (world.waterLift, estimated).
+    out.forEach((f, i) => { const use = sum(f.steps, s => s.water || 0); f.waterLift = use > 0 && pos[i] ? Object.assign({ perMin: use }, W.waterLift(pos[i].x, pos[i].y, { perMin: use })) : null; });
     const RAIL_K = 1.25; // shortcut: arazi verisi yok; ray uzunluğu = yatay mesafe x ~1,2-1,3 tahmini, tüm akışlar ayrı tren (ortak ray rotası için sinyal gerekir)
     const trans = x => { const a = pos[x.f], b = pos[x.t]; if (!a || !b) return null; const d = Math.hypot(a.x - b.x, a.y - b.y) / 100, link = { item: x.item, rate: x.rate, distanceM: d }, rec = LG.recommend(link);
       return { distanceM: d, pick: rec.pick, why: rec.why, options: rec.options, split: LG.split(link), railM: rec.pick === 'train' ? d * RAIL_K : 0, status: rec.status }; };

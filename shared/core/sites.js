@@ -129,7 +129,7 @@
     const place = modules => {
       const by = Object.fromEntries(modules.map(m => [m.id, m]));
       modules.forEach(m => {
-        const c = m._cell; delete m._cell; if (m.water) { m.water.distKm = Math.round(X.wKm(c || S.hub) * 100) / 100; m.water.farFromWater = m.water.distKm > (opts.waterMaxKm || 2); } m.extraCells = []; m.shortfall = false; m.outsideRegion = false;
+        const c = m._cell; delete m._cell; if (m.water) { m.water.distKm = Math.round(X.wKm(c || S.hub) * 100) / 100; m.water.farFromWater = m.water.distKm > (opts.waterMaxKm || 2); const lp = c || S.hub; m.water.lift = W.waterLift(lp.x, lp.y, { perMin: m.water.perMin }); } m.extraCells = []; m.shortfall = false; m.outsideRegion = false;
         if (m.id === 'hub') { const h = S.hub, cc = W.cellOf(h.x, h.y); m.placement = { cell: cc.label, biomes: W.biomesOf(cc.gx, cc.gy), x: h.x, y: h.y, why: 'Fabrikalardan gelen ürün akışına göre ağırlıklı merkez (toplam taşıma yükünü en aza indirir).' }; return; }
         const own = m.raw.filter(r => (c.caps[r] || 0) > 0), far = m.raw.filter(r => !(c.caps[r] > 0) || c.caps[r] < rate[r]);
         const sh = far.filter(r => (c.caps[r] || 0) < rate[r]);

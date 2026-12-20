@@ -59,3 +59,15 @@ test('setBlocked: kurulu düğüm sites() sayımından düşer', () => {
   W.setBlocked(ids); const n1 = W.sites(res).reduce((a, s) => a + s.count, 0); W.setBlocked([]);
   assert.equal(n0 - n1, 3); assert.equal(W.sites(res).reduce((a, s) => a + s.count, 0), n0);
 });
+
+test('su yüksekliği: waterLift zemin-su farkına göre düz boru / pompa / yüksek karar verir', () => {
+  const W = require('../shared/core/world.js'), v = new Set(); let ok = 0;
+  W.nodes.filter((n, i) => i % 9 === 0).forEach(n => { const l = W.waterLift(n.x, n.y, { perMin: 1300 }); if (!l.ok) return; ok++; v.add(l.verdict);
+    assert.ok(l.distM >= 0 && l.source === 'estimated'); assert.equal(l.verdict, l.dzM <= 10 ? 'duz' : l.dzM <= 55 ? 'pompa' : 'yuksek'); assert.equal(l.pumps, l.verdict === 'pompa' ? 3 : 0, 'pompa sayısı akıştan: 1300 m³/dk -> 3'); });
+  assert.ok(ok > 30 && v.size === 3, 'üç karar da görülür: ' + [...v]);
+});
+test('zincir: su kullanan fabrikaya su yüksekliği (waterLift) yazılır', () => {
+  const F = require('../shared/core/freedom.js'), Ch = require('../shared/core/chain.js'), st = F.blank(); st.maxFactories = 4; st.targets = [{ item: 'Desc_AluminumPlate_C', rate: 120 }, { item: 'Desc_Motor_C', rate: 20 }];
+  const c = F.compute(st), nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])), w = Ch.build(c.plan, { nodes }).factories.map(f => f.waterLift).filter(Boolean);
+  assert.ok(w.length > 0 && w.every(x => x.perMin > 0 && 'verdict' in x));
+});
