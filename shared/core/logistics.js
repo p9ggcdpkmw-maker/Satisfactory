@@ -40,8 +40,9 @@
       if (!payload) continue;
       const travel = 2 * (d / 1000) / v.kmh * 3600 + v.loadSec * 2; // gidiş-dönüş + iki yükleme (sn)
       const perVehicle = payload * 60 / travel; // /dk
-      out.push({ mode: k, feasible: true, count: Math.max(1, Math.ceil(link.rate / perVehicle)), perVehicle, roundTripSec: travel, payload,
-        detail: `${v.name}: yük ${payload}, gidiş-dönüş ~${Math.round(travel)} sn, araç başı ~${perVehicle.toFixed(1)}/dk`, status: 'estimated', src: v.src, stackKnown: fluid ? true : stackKnown(link.item) });
+      const feed = fluid ? 0 : Math.ceil(link.rate / belts().slice(-1)[0].perMin - 1e-9); // istasyonu besleyen bantlar akışı taşımak zorunda (wiki: istasyon hızı bantlarla sınırlı); kamyon/tren sayısından bağımsız alt sınır
+      out.push({ mode: k, feasible: true, count: Math.max(1, Math.ceil(link.rate / perVehicle)), perVehicle, roundTripSec: travel, payload, feedLines: feed,
+        detail: `${v.name}: yük ${payload}, gidiş-dönüş ~${Math.round(travel)} sn, araç başı ~${perVehicle.toFixed(1)}/dk${feed > 1 ? `; istasyona en az ${feed} bant girer` : ''}`, status: 'estimated', src: v.src, stackKnown: fluid ? true : stackKnown(link.item) });
     }
     return out;
   }

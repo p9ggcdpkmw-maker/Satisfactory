@@ -71,3 +71,7 @@ test('ops.placeAware: yasaklanan alternatifler fabrikalar arası akışı azalt�
   const r = O.placeAware(st, { topK: 4, maxSteps: 1 }); assert.ok(r.ok && r.crossAfter <= r.crossBefore + 1e-6 && r.machinesAfter <= r.machinesBefore * 1.1 + 1e-6);
   assert.equal(r.forbid.length, r.steps.length); assert.ok(!st.forbid.length, 'state değişmez');
 });
+test('taşıma: kamyon/tren seçeneği istasyonu besleyen bant sayısını yazar (hız / en iyi bant)', () => {
+  const LG = require('../shared/core/logistics.js'), o = LG.options({ item: 'Desc_IronScrew_C', rate: 5600, distanceM: 4000 }).filter(x => x.mode === 'truck' || x.mode === 'train');
+  assert.ok(o.length === 2 && o.every(x => x.feedLines >= 5 && /bant girer/.test(x.detail)));
+});
