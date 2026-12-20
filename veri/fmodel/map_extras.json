@@ -1,0 +1,426 @@
+{
+  "world_bounds_cm": {
+    "min_x_cm": -923932.75,
+    "max_x_cm": 1003941,
+    "min_y_cm": -2407871,
+    "max_y_cm": 2225388.8,
+    "min_z_cm": -42875.2,
+    "max_z_cm": 46942.09
+  },
+  "biomes_count": 49,
+  "biomes": [
+    {
+      "name": "FGAmbient_CraterLakes_Main",
+      "x_cm": -52361.82,
+      "y_cm": -33527.73,
+      "z_cm": 24455.83,
+      "z_m": 244.56
+    },
+    {
+      "name": "FGAmbient_DesertCanyon_Main",
+      "x_cm": 157060,
+      "y_cm": -109370,
+      "z_cm": -9860,
+      "z_m": -98.6
+    },
+    {
+      "name": "FGAmbient_DesertCanyon_WildLife",
+      "x_cm": 152290,
+      "y_cm": -54280,
+      "z_cm": 6420,
+      "z_m": 64.2
+    },
+    {
+      "name": "FGAmbient_DuneDesert_Crawlers",
+      "x_cm": 390130,
+      "y_cm": -118990,
+      "z_cm": 5810,
+      "z_m": 58.1
+    },
+    {
+      "name": "FGAmbient_DuneDesert_WildLife",
+      "x_cm": 281500,
+      "y_cm": -244780,
+      "z_cm": 3390,
+      "z_m": 33.9
+    },
+    {
+      "name": "FGAmbient_DuneDesert_Wind",
+      "x_cm": 264790,
+      "y_cm": -103130,
+      "z_cm": 4310,
+      "z_m": 43.1
+    },
+    {
+      "name": "FGAmbient_MazeCanyons_Main_Atmos",
+      "x_cm": 125250,
+      "y_cm": -18840,
+      "z_cm": 11890,
+      "z_m": 118.9
+    },
+    {
+      "name": "FGAmbient_RockyDesert_Main_ArcWinds",
+      "x_cm": -165098.73,
+      "y_cm": -122197.5,
+      "z_cm": -235.97,
+      "z_m": -2.36
+    },
+    {
+      "name": "FGAmbient_RockyDesert_Main_Winds",
+      "x_cm": -139534.78,
+      "y_cm": -124365.34,
+      "z_cm": 535.72,
+      "z_m": 5.36
+    },
+    {
+      "name": "FGAmbient_Savannah_Main_Atmos",
+      "x_cm": -198673.28,
+      "y_cm": -153648.88,
+      "z_cm": 7610.45,
+      "z_m": 76.1
+    },
+    {
+      "name": "FGAmbient_Swamp_Main_Atmos",
+      "x_cm": 284110,
+      "y_cm": 89610,
+      "z_cm": -1340,
+      "z_m": -13.4
+    },
+    {
+      "name": "FGAmbient_WestDuneForest_Main",
+      "x_cm": -143770.9,
+      "y_cm": 191927.55,
+      "z_cm": -151.69,
+      "z_m": -1.52
+    },
+    {
+      "name": "FGAmbientVolume115_3",
+      "x_cm": 93340,
+      "y_cm": -134200,
+      "z_cm": 810,
+      "z_m": 8.1
+    },
+    {
+      "name": "FGAmbientVolume152_6",
+      "x_cm": 155180,
+      "y_cm": -185020,
+      "z_cm": -1730,
+      "z_m": -17.3
+    },
+    {
+      "name": "FGAmbientVolume153_9",
+      "x_cm": -1690,
+      "y_cm": -213070,
+      "z_cm": 500,
+      "z_m": 5
+    },
+    {
+      "name": "FGAmbientVolume154_12",
+      "x_cm": 185260,
+      "y_cm": -334290,
+      "z_cm": -12440,
+      "z_m": -124.4
+    },
+    {
+      "name": "FGAmbientVolume179_3",
+      "x_cm": 440400,
+      "y_cm": -250700,
+      "z_cm": -1100,
+      "z_m": -11
+    },
+    {
+      "name": "FGAmbientVolume185_48",
+      "x_cm": 20390,
+      "y_cm": 255420,
+      "z_cm": -20,
+      "z_m": -0.2
+    },
+    {
+      "name": "FGAmbientVolume219_15",
+      "x_cm": 263760,
+      "y_cm": 59330,
+      "z_cm": -1310,
+      "z_m": -13.1
+    },
+    {
+      "name": "FGAmbientVolume258",
+      "x_cm": 160843.97,
+      "y_cm": 50108.97,
+      "z_cm": 8562.39,
+      "z_m": 85.62
+    },
+    {
+      "name": "FGAmbientVolume259",
+      "x_cm": 140040.4,
+      "y_cm": 44255.52,
+      "z_cm": 7300.93,
+      "z_m": 73.01
+    },
+    {
+      "name": "FGAmbientVolume260",
+      "x_cm": 79166.26,
+      "y_cm": 29570.16,
+      "z_cm": 6546.72,
+      "z_m": 65.47
+    },
+    {
+      "name": "FGAmbientVolume3_2",
+      "x_cm": 10630,
+      "y_cm": 86160,
+      "z_cm": 34340,
+      "z_m": 343.4
+    },
+    {
+      "name": "FGAmbientVolume472_6",
+      "x_cm": 219904.88,
+      "y_cm": -163311.2,
+      "z_cm": 2769.52,
+      "z_m": 27.7
+    },
+    {
+      "name": "FGAmbientVolume50_9",
+      "x_cm": 112540,
+      "y_cm": 129520,
+      "z_cm": 7630,
+      "z_m": 76.3
+    },
+    {
+      "name": "FGAmbientVolume83_8",
+      "x_cm": 20898.01,
+      "y_cm": -11186.73,
+      "z_cm": 21520,
+      "z_m": 215.2
+    },
+    {
+      "name": "FGAmbientVolume84",
+      "x_cm": 9672.13,
+      "y_cm": -16723.87,
+      "z_cm": 22098.59,
+      "z_m": 220.99
+    },
+    {
+      "name": "FGAmbientVolume85_12",
+      "x_cm": 64090,
+      "y_cm": -77250,
+      "z_cm": 12440,
+      "z_m": 124.4
+    },
+    {
+      "name": "FGAmbientVolume91_6",
+      "x_cm": 136750,
+      "y_cm": 50400,
+      "z_cm": 11860,
+      "z_m": 118.6
+    },
+    {
+      "name": "FGAmbientVolume9_3",
+      "x_cm": -174010,
+      "y_cm": 150670,
+      "z_cm": -1450,
+      "z_m": -14.5
+    },
+    {
+      "name": "FGAmbientVolume_2",
+      "x_cm": -172320,
+      "y_cm": 161140,
+      "z_cm": -1370,
+      "z_m": -13.7
+    },
+    {
+      "name": "FGAmbientVolume_23",
+      "x_cm": -191005.31,
+      "y_cm": 34070.97,
+      "z_cm": 12670,
+      "z_m": 126.7
+    },
+    {
+      "name": "FGAmbientVolume_27",
+      "x_cm": -177575.52,
+      "y_cm": 109393.73,
+      "z_cm": 18670,
+      "z_m": 186.7
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD70D8401_1169228840",
+      "x_cm": -61340,
+      "y_cm": -120480,
+      "z_cm": 10560,
+      "z_m": 105.6
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD71B7901_1219189689",
+      "x_cm": 296640,
+      "y_cm": -150010,
+      "z_cm": -12170,
+      "z_m": -121.7
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD7237D01_1512367320",
+      "x_cm": -286194.22,
+      "y_cm": -90502.23,
+      "z_cm": -9600,
+      "z_m": -96
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD72C7D01_2039563905",
+      "x_cm": 220820,
+      "y_cm": -110430,
+      "z_cm": 1740,
+      "z_m": 17.4
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD72E7C01_1490180200",
+      "x_cm": 26381.17,
+      "y_cm": -47524.96,
+      "z_cm": 16610,
+      "z_m": 166.1
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD73B6001_1699679920",
+      "x_cm": -182890,
+      "y_cm": 7480,
+      "z_cm": 28950,
+      "z_m": 289.5
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD7456001_1918628681",
+      "x_cm": -170390,
+      "y_cm": 33790,
+      "z_cm": 20510,
+      "z_m": 205.1
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD74A7B01_1092244072",
+      "x_cm": 42200,
+      "y_cm": 209840,
+      "z_cm": -4301.38,
+      "z_m": -43.01
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD7727801_1422843944",
+      "x_cm": 7170,
+      "y_cm": 42790,
+      "z_cm": 32330,
+      "z_m": 323.3
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD7777801_1417502824",
+      "x_cm": 140180,
+      "y_cm": 25190,
+      "z_cm": 17510,
+      "z_m": 175.1
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD78A7C01_1493285392",
+      "x_cm": -93970,
+      "y_cm": 237700,
+      "z_cm": 30,
+      "z_m": 0.3
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD7A97E01_1686318962",
+      "x_cm": -141987.42,
+      "y_cm": 37371.61,
+      "z_cm": 19020,
+      "z_m": 190.2
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD7CC7C01_1233800008",
+      "x_cm": 246608.66,
+      "y_cm": -166631.58,
+      "z_cm": 10000,
+      "z_m": 100
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD7E67A01_1203298473",
+      "x_cm": 233675.45,
+      "y_cm": -205839.31,
+      "z_cm": 2300,
+      "z_m": 23
+    },
+    {
+      "name": "FGAmbientVolume_UAID_581122C73CD7FD8401_2016267080",
+      "x_cm": 196360,
+      "y_cm": 78230,
+      "z_cm": 3220,
+      "z_m": 32.2
+    },
+    {
+      "name": "FGAmbientVolumeDunesWindMountian",
+      "x_cm": 165420,
+      "y_cm": -132620,
+      "z_cm": 24670,
+      "z_m": 246.7
+    }
+  ],
+  "resource_summary": {
+    "geysers": {
+      "RP_Inpure": 9,
+      "Unknown": 13,
+      "RP_Pure": 9
+    },
+    "BlueprintGeneratedClass'Desc_NitrogenGas_C'": {
+      "RP_Pure": 36,
+      "Unknown": 7,
+      "RP_Inpure": 2
+    },
+    "BlueprintGeneratedClass'Desc_Water_C'": {
+      "RP_Inpure": 7,
+      "Unknown": 12,
+      "RP_Pure": 36
+    },
+    "BlueprintGeneratedClass'Desc_LiquidOil_C'": {
+      "RP_Inpure": 18,
+      "Unknown": 18,
+      "RP_Pure": 12
+    },
+    "BlueprintGeneratedClass'Desc_SAM_C'": {
+      "RP_Inpure": 10,
+      "RP_Pure": 3,
+      "Unknown": 6
+    },
+    "BlueprintGeneratedClass'Desc_Stone_C'": {
+      "Unknown": 50,
+      "RP_Pure": 29,
+      "RP_Inpure": 15
+    },
+    "BlueprintGeneratedClass'Desc_OreIron_C'": {
+      "Unknown": 42,
+      "RP_Pure": 46,
+      "RP_Inpure": 39
+    },
+    "BlueprintGeneratedClass'Desc_OreCopper_C'": {
+      "Unknown": 29,
+      "RP_Pure": 13,
+      "RP_Inpure": 13
+    },
+    "BlueprintGeneratedClass'Desc_OreGold_C'": {
+      "RP_Pure": 8,
+      "Unknown": 9
+    },
+    "BlueprintGeneratedClass'Desc_Coal_C'": {
+      "Unknown": 31,
+      "RP_Pure": 16,
+      "RP_Inpure": 15
+    },
+    "BlueprintGeneratedClass'Desc_RawQuartz_C'": {
+      "RP_Pure": 7,
+      "RP_Inpure": 3,
+      "Unknown": 7
+    },
+    "BlueprintGeneratedClass'Desc_Sulfur_C'": {
+      "RP_Inpure": 6,
+      "Unknown": 5,
+      "RP_Pure": 5
+    },
+    "BlueprintGeneratedClass'Desc_OreBauxite_C'": {
+      "Unknown": 6,
+      "RP_Inpure": 5,
+      "RP_Pure": 6
+    },
+    "BlueprintGeneratedClass'Desc_OreUranium_C'": {
+      "RP_Inpure": 3,
+      "Unknown": 2
+    }
+  }
+}
