@@ -76,3 +76,9 @@ test('taşıma: kamyon/tren seçeneği istasyonu besleyen bant sayısını yazar
   const LG = require('../shared/core/logistics.js'), o = LG.options({ item: 'Desc_IronScrew_C', rate: 5600, distanceM: 4000 }).filter(x => x.mode === 'truck' || x.mode === 'train');
   assert.ok(o.length === 2 && o.every(x => x.feedLines >= 5 && /bant girer/.test(x.detail)));
 });
+test('zincir: bant/boru parça adedi yalnız bant/boru seçilen bağlantıları sayar', () => {
+  const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; const c = F.compute(Object.assign(st, { maxFactories: 3 }));
+  const nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])), ch = Ch.build(c.plan, { nodes });
+  const want = ch.links.filter(l => l.transport && ['bant', 'boru'].includes(l.transport.pick)).length;
+  assert.equal(Object.values(ch.parts).reduce((a, e) => a + e.n, 0), want); Object.values(ch.parts).forEach(e => assert.ok(e.pieces > 0));
+});

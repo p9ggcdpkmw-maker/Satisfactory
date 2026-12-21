@@ -93,7 +93,9 @@
     // İki ayrı stok: Depot'tan banda/makineye çekilemez; sends[].depot oyuncu stoğu (ayrı üretim kapasitesi), sends[].to[] fabrikaya giden akış. Her to[] aracı ve alıcı fabrikanın tampon sandığını (48 slot x stack, estimated) taşır.
     const ST = g.SFStacks || require('../data/stacks.js'), SLOTS = 48;
     out.forEach(f => f.sends.forEach(s => s.to.forEach(t => { const l = links.find(x => x.from === f.letter && x.to === t.letter && x.item === s.item), cap = SLOTS * ((ST.stacks || {})[s.item] || 100); t.transport = l ? l.transport : null; t.buffer = { items: cap, minutes: cap / t.rate }; })));
-    return { warnings, grid, factories: out, links, order: out.map(f => f.letter + ' ' + f.name) };
+    // Bant/boru parça adedi: yalnız taşıması bant/boru seçilen bağlantılar (2 m parça); direk, destek, yükseltici, araç yolu dahil değil. Durum: calculated.
+    const parts = {}; links.forEach(l => { const t = l.transport, op = t && (t.options || []).find(x => x.mode === t.pick); if (op && op.cost) { const e = parts[op.cost.tier] || (parts[op.cost.tier] = { n: 0, pieces: 0 }); e.n++; e.pieces += op.cost.pieces; } });
+    return { warnings, grid, factories: out, links, parts, order: out.map(f => f.letter + ' ' + f.name) };
   }
   const api = { build };
   g.SFCore = g.SFCore || {}; g.SFCore.chain = api;

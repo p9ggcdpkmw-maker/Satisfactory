@@ -31,7 +31,7 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 **Faz 3: Arayüz**
 - C1. Makine görselleri: gözle kontrol (yalnız Constructor, Miner Mk.2 bakıldı), [Madenci]->[Makine xN]->...->[Depot] soldan sağa düzen, Fabrika Paneli/Rehber/harita yan kutularında ikon, Dimensional Depot ikonu.
 - C2. Harita: tam genişlik + katman düğmeleri üst şeritte, hammadde filtresi lejanttan ayrı, düğüm ayrıntısı, haritada çift tık zoom (çift tık şimdi yalnız akış şemasında), fabrika pinleri (harf+ikon), araca göre renkli bağlantı çizgileri + tıklayınca açıklama, numaralı rota, "kuruldu" işareti, su yakınlığı katmanı, harita PNG dışa aktarımı (PNG şimdi yalnız üretim şemasında). Harita ekran görüntüsüyle HİÇ kontrol edilmedi.
-- C3. Kurulum: bant/boru PARÇA adedi listesi (malzeme toplamına giriyor, adet listesi yok), plan A/B ekranı, telefon çıktısı (yalnız yazdır), fabrika adı değişince "kurdum" işareti kaybolur.
+- C3. Kurulum: plan A/B ekranı, telefon çıktısı (yalnız yazdır), fabrika adı değişince "kurdum" işareti kaybolur.
 - C4. Sadeleştirme: tek ekran akışı (üstte [hedef][hız][Save yükle][Planı çıkar]), sağ panel ayarları "Gelişmiş ayarlar"a, kısa metin/ayrıntı tıklayınca, tek "Nasıl okunur?" kutusu, uyarılar kırmızı/sarı/gri, açılış sekmesi (şimdi Ana Panel), gerçek "Malzemeler" sekmesi.
 
 **Faz 4: Küçük işler**
@@ -40,7 +40,7 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 - D4. Bağlantı denetimi sınırı: ayırıcı/birleştirici mantığı yorumlanmaz (`network.js`, `ops.js`); çok hücreli dağıtımda hücreler arası taşıma bedeli yok.
 - D5. Kozmetik: eksik çeviriler, uzun iki dilli tarif adları, Fabrika Paneli uzun planda ekran görüntüsü, uydu kenar çözünürlüğü.
 
-**BİTTİ (21 Aralık denetimi, listeden çıktı):** belirgin "Yeni plan" düğmesi (`#btnReset`, save kalır), külfet ağırlıkları ayarlarda (`state.burdenW`), Tier takvimi zincir enerji kutusunda, maksimum makine hızı girişi (`oMClk`), Power Shard satırı, santral yapım maliyeti, oynama süresi, alternatif eşiği ayarı, "HARD DRİVE" büyük harf, hazır şablon/Oto-Pilot bayrakları (eski motor, kapsam dışı), Ayarlar'da "Üretilmeyen tarifler", tek şebeke, canlı yeniden hesap, Somersloop otomatik/elle, iki ayrı stok, tarif seçimi zincire bağlı, save'den çıkarıcı/santral/küme, gerçek düğüm konumu, su yüksekliği (FModel), taşıma önerisi, 4 ana sekme, tam ekran harita, kurdum/malzeme/yıkma sırası.
+**BİTTİ (21 Aralık denetimi, listeden çıktı):** bant/boru parça adedi özeti (`chain.parts`, zincir enerji kutusunda), belirgin "Yeni plan" düğmesi (`#btnReset`, save kalır), külfet ağırlıkları ayarlarda (`state.burdenW`), Tier takvimi zincir enerji kutusunda, maksimum makine hızı girişi (`oMClk`), Power Shard satırı, santral yapım maliyeti, oynama süresi, alternatif eşiği ayarı, "HARD DRİVE" büyük harf, hazır şablon/Oto-Pilot bayrakları (eski motor, kapsam dışı), Ayarlar'da "Üretilmeyen tarifler", tek şebeke, canlı yeniden hesap, Somersloop otomatik/elle, iki ayrı stok, tarif seçimi zincire bağlı, save'den çıkarıcı/santral/küme, gerçek düğüm konumu, su yüksekliği (FModel), taşıma önerisi, 4 ana sekme, tam ekran harita, kurdum/malzeme/yıkma sırası.
 
 ---
 ## Eski liste metni (REFERANS: ayrıntı, ölçüm, kullanıcı kararları; yapılacak listesi DEĞİL, güncel liste yukarıda)
