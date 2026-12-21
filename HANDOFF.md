@@ -17,7 +17,7 @@ Denetim yöntemi: her madde kodda `grep` ile arandı (`shared/`, `planner/`). A�
 Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabuk planlayıcıyı açıyor); `autopilot/` `cockpit/` klasörleri yalnız `tests/` karşılaştırması için duruyor. Artık yapılacak işte yok; klasör silme kararı kullanıcının.
 
 **Faz 1: Motor**
-- A1. Hedef adet + süre ayarının ARAYÜZÜ (`endgame.sizing({overrides})` motoru var, `app.js`'te bağlı değil); "Depot payı" satırı, çıkış okları (şu kadarı X'e, şu kadarı Depot'a).
+- A1. Çıkış okları düzenlemesi (şu kadarı X'e, şu kadarı Depot'a). (Hedef adet+süre arayüzü YAPILDI: Rehber > "Üretim hızları nereden geliyor?" tablosunda adet/süre/Uygula, `state.sizingOv`; "Depot payı" satırı kullanıcı isteğiyle kaldırıldı, yapılmayacak.)
 - A2. `ops.placeAware` plan düzeyinde hız (`run`); "Bu eşyayı üretme" eşya bazlı (şimdi tarif bazlı).
 - A3. Somersloop satırında net MW etkisi (şimdi yalnız çarpan notu); hız ölçülmedi.
 
