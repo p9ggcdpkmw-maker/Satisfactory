@@ -20,7 +20,6 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 - A1. Hedef adet + süre ayarının ARAYÜZÜ (`endgame.sizing({overrides})` motoru var, `app.js`'te bağlı değil); "Depot payı" satırı, çıkış okları (şu kadarı X'e, şu kadarı Depot'a).
 - A2. `ops.placeAware` plan düzeyinde hız (`run`); "Bu eşyayı üretme" eşya bazlı (şimdi tarif bazlı).
 - A3. Somersloop satırında net MW etkisi (şimdi yalnız çarpan notu); hız ölçülmedi.
-- A4. Tier takvimi (`guide.power`, Rehber'de var) Fabrika Zinciri enerji kutusuna bağlanacak.
 
 **Faz 2: Save ve konum**
 - B1. Haritada: makine türüne göre ikon, çıkarıcı/santral katmanı, Frack satelliti eşlemesi.
@@ -42,7 +41,7 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 - D4. Bağlantı denetimi sınırı: ayırıcı/birleştirici mantığı yorumlanmaz (`network.js`, `ops.js`); çok hücreli dağıtımda hücreler arası taşıma bedeli yok.
 - D5. Kozmetik: eksik çeviriler, uzun iki dilli tarif adları, Fabrika Paneli uzun planda ekran görüntüsü, uydu kenar çözünürlüğü.
 
-**BİTTİ (21 Aralık denetimi, listeden çıktı):** maksimum makine hızı girişi (`oMClk`), Power Shard satırı, santral yapım maliyeti, oynama süresi, alternatif eşiği ayarı, "HARD DRİVE" büyük harf, hazır şablon/Oto-Pilot bayrakları (eski motor, kapsam dışı), Ayarlar'da "Üretilmeyen tarifler", tek şebeke, canlı yeniden hesap, Somersloop otomatik/elle, iki ayrı stok, tarif seçimi zincire bağlı, save'den çıkarıcı/santral/küme, gerçek düğüm konumu, su yüksekliği (FModel), taşıma önerisi, 4 ana sekme, tam ekran harita, kurdum/malzeme/yıkma sırası.
+**BİTTİ (21 Aralık denetimi, listeden çıktı):** Tier takvimi zincir enerji kutusunda, maksimum makine hızı girişi (`oMClk`), Power Shard satırı, santral yapım maliyeti, oynama süresi, alternatif eşiği ayarı, "HARD DRİVE" büyük harf, hazır şablon/Oto-Pilot bayrakları (eski motor, kapsam dışı), Ayarlar'da "Üretilmeyen tarifler", tek şebeke, canlı yeniden hesap, Somersloop otomatik/elle, iki ayrı stok, tarif seçimi zincire bağlı, save'den çıkarıcı/santral/küme, gerçek düğüm konumu, su yüksekliği (FModel), taşıma önerisi, 4 ana sekme, tam ekran harita, kurdum/malzeme/yıkma sırası.
 
 ---
 ## Eski liste metni (REFERANS: ayrıntı, ölçüm, kullanıcı kararları; yapılacak listesi DEĞİL, güncel liste yukarıda)
