@@ -22,7 +22,10 @@ Hedef: oyunun son sürümüyle birebir uyumlu, oyun sonu eşyasını ve hızın�
 - Ham oyun dosyaları herkese açık repoya konmaz; yalnızca türetilen veri ve kaynak notu konur.
 - Her sayının yanında kaynak ve doğrulama durumu gösterilir. Kesin "%100 birebir" iddiası yazılmaz.
 
-## Durum (16 Aralık 2026)
+## Güncel durum (21 Aralık 2026)
+Tek güncel yapılacak listesi `HANDOFF.md` "YAPILACAKLAR" bölümündedir (kodla denetlendi); bu dosya vizyon, aşamalar ve kararlar içindir. Eski Oto-Pilot/Kokpit sekmeleri sitede görünmez (yalnız `tests/` karşılaştırması için klasörleri duruyor). Aşama 0-7 çekirdeği tamam; Fabrika Zinciri (plan, enerji şebekesi, taşıma, Depot + Sink taşması, kurulum yardımcıları, harita pinleri) çalışıyor. Askıda: harita çözünürlüğü (orijinal doku bekleniyor), su hattı tepe sınırı (karo verisi bekleniyor). Açık işler: A/B/C/D maddeleri, ayrıntı HANDOFF'ta.
+
+## Durum (16 Aralık 2026, tarihsel)
 Aşama 0-7 çekirdek tamam: veri (`shared/data`), LP planlayıcı (`shared/core`), harita/biyom, modüller, taşıma, yol haritası, özgürlük katmanı, yeni "Planlayıcı" sekmesi. 17 Aralık turu: tarayıcıda .sav okuma (Web Worker), açık alt tarif ve öneri, Depot modu, tam sayı makine + Sink, Uzay Asansörü hedefi, oyun Türkçe adları eklendi. Açık kalanlar: bağlantı grafiği denetimi, gerçek ikonlar, oyun ölçümleri. Ayrıntı: `HANDOFF.md` ("DEVAM turu sonucu").
 
 ## Bilinen hatalar (KB-01 ve KB-03 düzeltildi; ayrıntı docs/faz0/BILINEN-HATALAR.md)
