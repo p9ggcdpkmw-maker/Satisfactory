@@ -168,6 +168,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   { const n = (await pg.locator('#view .cards > .card').allInnerTexts()).filter(t => /^(Merkez|.*(fabrikası|madeni) ·)/.test(t.trim())).length; ok(n >= 2 && n <= 13, 'oyun sonu planı: otomatik fabrika sayısı makul (' + n + ')'); }
   await go('harita'); await pg.evaluate(() => document.querySelector('svg.map [data-fac]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await pg.waitForSelector('.facbar'); ok((await pg.locator('.bcard .bchain .bbox').count()) > 1 && (await pg.locator('.bsteps li').first().innerText()).includes('kur'), 'harita: fabrikaya tıklayınca fabrika paneli açılır'); await go('moduller'); await pg.waitForSelector('#view .card');
   await pg.selectOption('#gA', 'Desc_OreIron_C'); await pg.selectOption('#gB', 'Desc_OreCopper_C'); await pg.click('[data-gadd]'); ok((await pg.locator('[data-grm]').count()) === 1, 'fabrika grubu eklendi');
+  { await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '1'); await pg.click('#btnAdd'); const had = await pg.locator('#targets li').count(); pg.once('dialog', d => d.accept()); await pg.click('#btnReset'); await pg.waitForTimeout(300); ok(had > 0 && (await pg.locator('#targets li').count()) === 0, 'yeni plan: hedefler temizlenir'); }
   const bad = errs.filter(e => !/cdn\.tailwindcss|fonts\.g|ERR_|Failed to load resource/.test(e)); ok(!bad.length, 'JS hatası yok ' + bad.join(' | '));
   await b.close(); srv.close();
 })();

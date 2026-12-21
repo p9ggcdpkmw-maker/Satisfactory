@@ -925,7 +925,7 @@ ${nodeInfo()}</aside></div>`;
   $('btnExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([F.exportState(state)], { type: 'application/json' })); a.download = 'Satisfactory_Planlayici_Plan.json'; a.click(); URL.revokeObjectURL(a.href); };
   $('fileImport').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { state = F.importState(await f.text()); writeForm(); recalc(); } catch (err) { $('warn').innerHTML = `<div class="err">Plan yüklenemedi: ${esc(err.message)}. Mevcut plan değişmedi.</div>`; } e.target.value = ''; };
   $('fileUnlock').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { state = F.applyUnlocks(state, JSON.parse(await f.text())); writeForm(); recalc(); } catch (err) { $('warn').innerHTML = `<div class="err">Açık şematik dosyası okunamadı: ${esc(err.message)}.</div>`; } e.target.value = ''; };
-  $('btnReset').onclick = () => { if (confirm('Plan sıfırlansın mı?')) { state = F.blank(); writeForm(); recalc(); } };
+  $('btnReset').onclick = () => { if (confirm('Yeni plan: hedefler, kilitler ve ayarlar temizlensin mi? (yüklü save kalır)')) { state = F.blank(); if (saveData) { const ex = saveData.ex; state = F.applyUnlocks(state, { format: 'SatisfactoryUnlocks', schematics: ex.schematics, recipes: ex.recipes }); Object.assign(state.collected, saveData.sum.collected); } writeForm(); recalc(); } };
   window.__plannerExport = () => F.exportState(state);
 
   try { const s = F.load(localStorage); if (s) state = s; } catch (e) { /* bozuk kayıt: boş başla */ }
