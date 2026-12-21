@@ -24,7 +24,7 @@
     const st = migrate(state); LG.setDerate((st.beltPct || 100) / 100);
     if (!st.targets.length) return { ok: false, error: 'hedef yok' };
     const scarce = st.objective === 'scarce';
-    const base = () => ({ targets: st.targets, objective: scarce ? 'raw' : st.objective, weights: scarce ? Object.assign(WD.resourceWeights(st.region), st.weights) : st.weights, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: st.node, powerMult: st.powerMult, clock: st.clock, clocks: st.clocks, evenClock: st.evenClock, sloops: st.sloops,
+    const base = () => ({ targets: st.targets, objective: scarce ? 'raw' : st.objective, weights: scarce ? Object.assign(WD.resourceWeights(st.region), st.weights) : st.weights, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: st.node, powerMult: st.powerMult, clock: st.clock, clocks: st.clocks, evenClock: st.evenClock, sloops: st.sloops, altMinGain: st.altMinGain,
       unlockedAlt: Array.isArray(st.unlockedAlt) ? st.unlockedAlt : st.allOpen ? null : (st.allOpen === false && st.playerTier != null ? altsByTier(st.playerTier) : null), explain: false });
     const solve = extra => {
       const tg = {}; st.targets.concat(extra).forEach(t => { tg[t.item] = (tg[t.item] || 0) + t.rate; });
