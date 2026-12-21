@@ -141,7 +141,7 @@
     const near = ex.player ? C.save.nearestUncollected(SFCollect.items, state.collected, 'sloop', ex.player, 3) : [];
     const need = cur ? cur.plan.rows.reduce((a, r) => a + (r.sloops || 0) * r.stack.machines, 0) : 0, have = sum.sloops.inventory + sum.sloops.depot;
     return `<table><tbody>
-      ${row('Oyun sürümü (build)', ex.build == null ? 'bilinmiyor' : ex.build, 'real')}${row('Okuma süresi / nesne', Math.round(ms) + ' ms · ' + ex.objectCount, 'real')}
+      ${row('Oyun sürümü (build)', ex.build == null ? 'bilinmiyor' : ex.build, 'real')}${row('Oynama süresi', ex.playSeconds == null ? 'bilinmiyor' : Math.floor(ex.playSeconds / 3600) + ' sa ' + Math.floor(ex.playSeconds % 3600 / 60) + ' dk', 'real')}${row('Okuma süresi / nesne', Math.round(ms) + ' ms · ' + ex.objectCount, 'real')}
       ${row('Düğüm saflığı ayarı', ex.nodePurity || 'bilinmiyor', 'real')}
       ${row('Faz', ex.phase ? `şimdi ${ex.phase.current}, hedef ${ex.phase.target}` : 'bilinmiyor', 'real')}
       ${row('Açık alternatif tarif', `${sum.altOpen.length} / ${sum.altOpen.length + sum.altClosed.length}`, 'real')}

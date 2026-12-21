@@ -39,7 +39,7 @@ Sıra bağımlılığa göredir: önce motor (arayüzsüz), sonra save/konum ver
 ### FAZ 4: Küçük işler (kodla kontrol edildi)
 14. Erken oyun geçici kurulum / yerinde tarif değişimi (yıkma sırasıyla birlikte).
 15. [YAPILDI 21 Aralık: Rehber ayarlarında "Alternatif tarif eşiği %" girişi (`state.altMinGain`, boş = %10), `freedom.js` `base()` planner'a geçirir. KALAN: külfet ağırlıkları (1/2/3) hâlâ koda gömülü, ayarlanamaz.] Külfet ağırlıkları ve %10 eşiği (`altMinGain`, varsayılan 0,10) ayarlardan değiştirilebilsin.
-16. Oynama süresini göster (save `playSeconds`, yalnız tempo, çarpan UYDURMA); `#qBuildPace` etiketini "manual" olarak kontrol et.
+16. [YAPILDI 21 Aralık: Kayıtlar > save özetinde "Oynama süresi" satırı (`ex.playSeconds`, save'den gerçek). `#qBuildPace` artık kodda/arayüzde YOK (inşaat penceresi başka yoldan), etiket kontrolü gereksiz.] Oynama süresini göster (save `playSeconds`, yalnız tempo, çarpan UYDURMA).
 17. Eksik maliyetler: direk/asansör/destek/santral inşaat maliyeti; "toplam Concrete"; Overflow Splitter adı; nükleer atık.
 18. Küçük hatalar: hazır şablon `powerMW` değerleri doğrulanmadı; Oto-Pilot `AP` META/STD bayrakları; Oto-Pilot/Kokpit tarif kapsamı 113/203 (eski motorlar SİLİNMEZ).
 19. Bağlantı denetimi sınırı: ayırıcı/birleştirici mantığı yorumlanmaz (`network.js`, `ops.js`); çok hücreli dağıtımda hücreler arası taşıma bedeli yok.
