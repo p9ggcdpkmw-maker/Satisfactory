@@ -22,7 +22,7 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 - A3. Somersloop satırında net MW etkisi (şimdi yalnız çarpan notu); hız ölçülmedi.
 
 **Faz 2: Save ve konum**
-- B1. Haritada: çıkarıcı/santral katmanı, Frack satelliti eşlemesi. (Kurulu fabrika kümesinde baskın makine ikonu YAPILDI, ekran görüntüsüyle bakıldı: varsayılan zoomda ~8 px, küçük.)
+- B1. Haritada: çıkarıcı katmanı (kurulu düğümler zaten kırmızı halkalı; santral katmanı YAPILDI), Frack satelliti eşlemesi. (Kurulu fabrika kümesinde baskın makine ikonu YAPILDI, ekran görüntüsüyle bakıldı: varsayılan zoomda ~8 px, küçük.)
 - B2. Su hattı tepe sınırı (karo `z_max`, küçük türetilmiş veri + `World.waterLift` hat taraması, estimated; "Arazi yüksekliği denemeleri"ne bak).
 - B3. Paketleme adımlarını (Packager/Unpackager) plana makine olarak ekle (şimdi yalnız metin uyarısı).
 - B4. Karma ham madde aynı noktada ayrı kutular; düğüm başı saat/shard <=%250; `sites.layout` gerçek düğüm dağılımının zincir boyutlandırmasına taşınması (şimdi zincir her ham maddeyi saf düğüm %100 sayıyor); koordinatın oyun içi biçimi.

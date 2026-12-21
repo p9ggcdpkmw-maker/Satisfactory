@@ -71,7 +71,7 @@
       const t = tail(o.typePath || ''), isEx = /^Build_(MinerMk\d|OilPump|FrackingSmasher|WaterPump)_C$/.test(t), isGen = /^Build_Generator\w+_C$/.test(t);
       if ((!isEx && !isGen) || !o.properties) continue;
       const pot = val(o.properties.mCurrentPotential), tr = o.transform && o.transform.translation, row = { machine: t, clock: pot == null ? 1 : pot };
-      if (isGen) { out.generators.push(row); continue; }
+      if (isGen) { out.generators.push(Object.assign(row, { x: tr ? Math.round(tr.x) : null, y: tr ? Math.round(tr.y) : null })); continue; }
       out.extractors.push(Object.assign(row, { x: tr ? Math.round(tr.x) : null, y: tr ? Math.round(tr.y) : null, z: tr ? Math.round(tr.z) : null }));
     }
     // Bağlantı grafiği: yalnız tarifli üretim makineleri için (portlar, hangi makinelerden/dış kaynaklardan beslendiği, ilk bant hızı).
