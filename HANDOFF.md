@@ -23,13 +23,13 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 
 **Faz 2: Save ve konum**
 - B1. Haritada: çıkarıcı katmanı (kurulu düğümler zaten kırmızı halkalı; santral katmanı YAPILDI), Frack satelliti eşlemesi. (Kurulu fabrika kümesinde baskın makine ikonu YAPILDI, ekran görüntüsüyle bakıldı: varsayılan zoomda ~8 px, küçük.)
-- B2. Su hattı tepe sınırı (karo `z_max`, küçük türetilmiş veri + `World.waterLift` hat taraması, estimated; "Arazi yüksekliği denemeleri"ne bak).
+- B2. [ENGELLİ: `landscape_tiles.json` (karo verisi) repoda ve makinede YOK, kullanıcıdan yeniden istenmeli] Su hattı tepe sınırı (karo `z_max`, küçük türetilmiş veri + `World.waterLift` hat taraması, estimated; "Arazi yüksekliği denemeleri"ne bak).
 - B3. Paketleme adımlarını (Packager/Unpackager) plana makine olarak ekle (şimdi yalnız metin uyarısı).
 - B4. Karma ham madde aynı noktada ayrı kutular; düğüm başı saat/shard <=%250; `sites.layout` gerçek düğüm dağılımının zincir boyutlandırmasına taşınması (şimdi zincir her ham maddeyi saf düğüm %100 sayıyor); koordinatın oyun içi biçimi.
 - B5. Taşıma: vagon kapasitesi `logistics.VEH`'e (32 slot x stack, platform 48, ~27,08 sn yanaşma), eşya başı tren çizelgesi/durak filtresi metni, çok bacaklı rota, zincir bağlantılarının harita çizgileri.
 
 **Faz 3: Arayüz**
-- C1. Makine görselleri: gözle kontrol (yalnız Constructor, Miner Mk.2 bakıldı), [Madenci]->[Makine xN]->...->[Depot] soldan sağa düzen, Fabrika Paneli/Rehber/harita yan kutularında ikon, Dimensional Depot ikonu.
+- C1. Makine görselleri (23 ikonun hepsi gözle kontrol edildi 21 Aralık, adlarıyla uyuşuyor): [Madenci]->[Makine xN]->...->[Depot] soldan sağa düzen, Fabrika Paneli/Rehber/harita yan kutularında ikon, Dimensional Depot ikonu.
 - C2. Harita: tam genişlik + katman düğmeleri üst şeritte, hammadde filtresi lejanttan ayrı, düğüm ayrıntısı, fabrika pinleri (harf+ikon), araca göre renkli bağlantı çizgileri + tıklayınca açıklama, numaralı rota, "kuruldu" işareti, harita PNG dışa aktarımı (PNG şimdi yalnız üretim şemasında). Harita ekran görüntüsüyle HİÇ kontrol edilmedi.
 - C3. Kurulum: plan A/B ekranı, telefon çıktısı (yalnız yazdır), fabrika adı değişince "kurdum" işareti kaybolur.
 - C4. Sadeleştirme: tek ekran akışı (üstte [hedef][hız][Save yükle][Planı çıkar]), sağ panel ayarları "Gelişmiş ayarlar"a, kısa metin/ayrıntı tıklayınca, tek "Nasıl okunur?" kutusu, uyarılar kırmızı/sarı/gri, açılış sekmesi (şimdi Ana Panel), gerçek "Malzemeler" sekmesi.
