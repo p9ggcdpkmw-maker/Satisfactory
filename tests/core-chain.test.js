@@ -87,3 +87,8 @@ test('zincir: gelen akış için hat sayısı akışı karşılar, hat başına 
   ch.factories.forEach(f => f.ins.forEach(x => { if (!x.feed) return; n++; const cap = (x.feed.fluid ? L.pipes() : L.belts()).slice(-1)[0].perMin; assert.ok(x.feed.lines * cap >= x.rate - 1e-6); assert.ok(x.feed.perLine * x.feed.lines >= x.feed.machines); }));
   assert.ok(n > 0);
 });
+test('zincir: Depot\'a giden katı akış için Sink sayısı akışı karşılar, puansız eşya Sink\'e gidemez', () => {
+  const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; const c = F.compute(st), ch = Ch.build(c.plan, { depotItems: ['Desc_Motor_C'] }), D = require('../shared/data/gamedata.js');
+  const dep = ch.factories.flatMap(f => f.sends).filter(x => x.depot > 1e-6); assert.ok(dep.length > 0);
+  dep.forEach(x => { if ((D.items[x.item].s || 0) > 0) { assert.ok(x.sink.count * 1200 >= x.depot - 1e-6); assert.equal(x.sink.mw, x.sink.count * 30); } else { assert.equal(x.sink, null); assert.ok(x.sinkBlocked); } });
+});

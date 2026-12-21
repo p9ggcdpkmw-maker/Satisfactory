@@ -4,6 +4,7 @@
 // shortcut: aile sırası ham maddenin ilk kullanıldığı standart tarifin Tier'ından (oyunda doğrulanmadı); konum/mesafe hesaba katılmaz.
 (function (g) {
   const C = g.SFCore || {}, D = g.SFData || require('../data/gamedata.js'), G = C.guide || require('./guide.js'), LG = C.logistics || require('./logistics.js'), W = C.world || require('./world.js');
+  const SINK = { mw: 30, itemsPerMin: 1200 }; // AWESOME Sink (manual; overflow.js ile aynı)
   const WATER = 'Desc_Water_C', EPS = 1e-6, sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
   const MINERS = ['Build_MinerMk1_C', 'Build_MinerMk2_C', 'Build_MinerMk3_C'];
 
@@ -60,7 +61,9 @@
       // gönderilen: eşya -> hedefler
       const sends = Object.keys(prod[i]).map(item => {
         const to = fl.filter(x => x.f === i && x.item === item && x.t !== i).map(x => ({ to: x.t, letter: letter(x.t), rate: x.rate })), own = sum(fl.filter(x => x.f === i && x.t === i && x.item === item), x => x.rate), sent = sum(to, x => x.rate), rest = prod[i][item] - own - sent;
-        return { item, name: nm(item), made: prod[i][item], own, to, depot: rest > EPS && depotSet.has(item) && D.items[item] && D.items[item].f === 'Solid' ? rest : 0, left: rest > EPS && !(depotSet.has(item) && D.items[item] && D.items[item].f === 'Solid') ? rest : 0 };
+        const dep = rest > EPS && depotSet.has(item) && D.items[item] && D.items[item].f === 'Solid' ? rest : 0, pts = (D.items[item] || {}).s || 0, n = dep > EPS && pts > 0 ? Math.ceil(dep / SINK.itemsPerMin - 1e-9) : 0;
+        // Depot dolunca çıkış tıkanmasın: Akıllı Ayırıcı'nın taşan çıkışı ayrı bantla AWESOME Sink'e (Depot doluyken tüm Depot akışı Sink'e gider). Puansız eşya Sink'e gidemez.
+        return { item, name: nm(item), made: prod[i][item], own, to, sink: n ? { count: n, mw: n * SINK.mw } : null, sinkBlocked: dep > EPS && !(pts > 0), depot: rest > EPS && depotSet.has(item) && D.items[item] && D.items[item].f === 'Solid' ? rest : 0, left: rest > EPS && !(depotSet.has(item) && D.items[item] && D.items[item].f === 'Solid') ? rest : 0 };
       }).filter(s => s.to.length || s.depot > EPS || s.left > EPS).sort((a, b) => (b.to.length > 0) - (a.to.length > 0) || b.made - a.made);
       const ins = fl.filter(x => x.t === i && x.f !== i).map(x => ({ item: x.item, name: nm(x.item), from: x.f, letter: letter(x.f), rate: x.rate })).sort((a, b) => a.from - b.from);
       // Fabrika içi bölme: gelen akış kaç banta (sıvıda boruya) bölünür, her hat kaç tüketici makineyi besler. Durum: calculated.

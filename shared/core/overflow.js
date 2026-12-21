@@ -1,6 +1,6 @@
 // Fabrika başına fazla üretim: önce Depot'a (hız ve kapasite sınırlı), dolunca AWESOME Sink'e; hat tıkanmasın diye Sink hızı yeter.
 // Fazla = tam sayı yerleşimin (hepsi %100) artığı; üreticilerin çıktı payına göre modüllere dağıtılır.
-// Sink: 30 MW, 1200 eşya/dk (manual). Sıvı/gaz ve puansız eşya Sink'e gidemez: uyarı. Taşan akışı ayıran bina adı (Overflow Splitter) veride yok, doğrulanmadı.
+// Sink: 30 MW, 1200 eşya/dk (manual). Sıvı/gaz ve puansız eşya Sink'e gidemez: uyarı. Taşan akışı ayıran bina: Akıllı Ayırıcı'nın taşan (overflow) çıkışı, ayrı bantla Sink'e (kullanıcı açıklaması; "Overflow Splitter" adlı ayrı bir bina YOK).
 (function (g) {
   const D = g.SFData || require('../data/gamedata.js');
   const I = (g.SFCore && g.SFCore.integer) || require('./integer.js'), DM = (g.SFCore && g.SFCore.depotmode) || require('./depotmode.js');
