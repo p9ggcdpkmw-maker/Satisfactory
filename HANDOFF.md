@@ -42,6 +42,20 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 - D6. HARİTA NETLİĞİ: `assets/harita-oyun.jpg` 2000x2000 (552 KB), yakınlaşınca bulanık; kullanıcının FModel orijinali (yüksek çözünürlük) repoda/makinede YOK. Orijinal gelince 4096+ px JPEG ya da karo piramidi üret (kullanıcı bu dokunun commit'ine izin verdi). Önce orijinalin boyutunu sor.
 - D5. Kozmetik: eksik çeviriler, uzun iki dilli tarif adları, Fabrika Paneli uzun planda ekran görüntüsü, uydu kenar çözünürlüğü.
 
+**SORULAR (kullanıcıdan toplu; cevap gelince ilgili maddeye yaz ve bu listeden sil):**
+1. "Bu eşyayı üretme" (A2): (a) o eşyayı üreten TÜM tarifler yasaklansın, eşya dışarıdan/Depot'tan gelir varsayılsın; (b) yalnız alternatif tarifler yasaklansın, standart kalsın; (c) şimdiki gibi tarif bazlı kalsın?
+2. Taşıma (B5): tren/vagon için wiki değerleri (platform 48 slot, ~27,08 sn yanaşma) kullanılsın mı, yoksa mevcut temkinli 60 sn yükleme tahmini kalsın?
+3. Paketleme (B3): su uzak ve boru yetmezse Packager/Unpackager adımları plana otomatik mi girsin, yoksa yalnız öneri olarak çıkıp onaylayınca mı eklensin?
+4. Çıkış okları (A1): Depot'a giden miktarı elle belirleyince sabit adet/dk mi, yüzde mi girilsin?
+5. Sadeleştirme (C4): açılış sekmesi Plan mı Ana Panel mi olsun? "Malzemeler" sekmesi şimdiki Kurulum Rehberi mi kalsın, yoksa tüm fabrikaların toplam malzeme listesi + envanter karşılaştırması mı olsun?
+6. Uyarı renkleri (C4): kırmızı = plan çalışmaz (eksik kaynak, tıkanma), sarı = çalışır ama varsayım/verimsiz, gri = bilgi şeklinde olsun mu?
+7. Erken oyun geçici kurulum (D1): plan her Tier için ayrı fabrika sürümü mü versin (Tier 3'te şu tarifle kur, Tier 5'te şuna geç), yoksa yalnız yıkma/dönüştürme sırası mı yeterli?
+8. A/B plan ekranı (C3): hangi iki plan kıyaslansın: kayıtlı (dışa aktarılmış) iki plan mı, aynı hedefin iki ayarı (alternatif açık/kapalı, Somersloop var/yok) mı?
+9. Telefon çıktısı (C3): yazdır yeterli mi, yoksa ayrı sade sayfa (tek sütun, onay kutuları) mı?
+10. Harita PNG (C2): tüm harita mı, ekranda görünen bölge mi dışa aktarılsın?
+11. Nükleer atık (D3): yalnız uyarı notu mu yazılsın, yoksa atık depolama/Sink kısıtı ve Plutonyum döngüsü de modellensin mi?
+12. Direk/asansör/destek maliyeti (D3): wiki'den maliyet tablosu alınıp manual etiketle eklensin mi, adet de bant uzunluğundan tahmin edilsin mi (tahmin etiketli)?
+
 **BİTTİ (21 Aralık denetimi, listeden çıktı):** haritada plan fabrika pinleri (harf, kuruldu ✓) ve araca göre renkli bağlantı çizgileri (açıklama üzerine gelince tooltip, tıklayınca DEĞİL; konum yalnız "En fazla fabrika" > 0 iken var, yoksa haritada uyarı yazar), Overflow/Sink mantığı (kullanıcı açıkladı: "Overflow Splitter" ayrı bina DEĞİL; Depot (eşya başı 5 stack, 240/dk yükleme) dolunca Akıllı Ayırıcı'nın taşan çıkışı ayrı bantla AWESOME Sink'e gider ki fabrika durmasın; `chain.sends[].sink`, zincirde Depot satırında yazar), harita çift tık zoom, harita "Su noktaları" katmanı (`SFWaterZ`, noktalar; kıyı çizgisi yok), fabrika içi bölme metni (`ins[].feed`, "N banta böl, her hat ~M makine"), bant/boru parça adedi özeti (`chain.parts`, zincir enerji kutusunda), belirgin "Yeni plan" düğmesi (`#btnReset`, save kalır), külfet ağırlıkları ayarlarda (`state.burdenW`), Tier takvimi zincir enerji kutusunda, maksimum makine hızı girişi (`oMClk`), Power Shard satırı, santral yapım maliyeti, oynama süresi, alternatif eşiği ayarı, "HARD DRİVE" büyük harf, hazır şablon/Oto-Pilot bayrakları (eski motor, kapsam dışı), Ayarlar'da "Üretilmeyen tarifler", tek şebeke, canlı yeniden hesap, Somersloop otomatik/elle, iki ayrı stok, tarif seçimi zincire bağlı, save'den çıkarıcı/santral/küme, gerçek düğüm konumu, su yüksekliği (FModel), taşıma önerisi, 4 ana sekme, tam ekran harita, kurdum/malzeme/yıkma sırası.
 
 ---
