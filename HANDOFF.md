@@ -30,7 +30,7 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 
 **Faz 3: Arayüz**
 - C1. Makine görselleri: gözle kontrol (yalnız Constructor, Miner Mk.2 bakıldı), [Madenci]->[Makine xN]->...->[Depot] soldan sağa düzen, Fabrika Paneli/Rehber/harita yan kutularında ikon, Dimensional Depot ikonu.
-- C2. Harita: tam genişlik + katman düğmeleri üst şeritte, hammadde filtresi lejanttan ayrı, düğüm ayrıntısı, haritada çift tık zoom (çift tık şimdi yalnız akış şemasında), fabrika pinleri (harf+ikon), araca göre renkli bağlantı çizgileri + tıklayınca açıklama, numaralı rota, "kuruldu" işareti, su yakınlığı katmanı, harita PNG dışa aktarımı (PNG şimdi yalnız üretim şemasında). Harita ekran görüntüsüyle HİÇ kontrol edilmedi.
+- C2. Harita: tam genişlik + katman düğmeleri üst şeritte, hammadde filtresi lejanttan ayrı, düğüm ayrıntısı, fabrika pinleri (harf+ikon), araca göre renkli bağlantı çizgileri + tıklayınca açıklama, numaralı rota, "kuruldu" işareti, su yakınlığı katmanı, harita PNG dışa aktarımı (PNG şimdi yalnız üretim şemasında). Harita ekran görüntüsüyle HİÇ kontrol edilmedi.
 - C3. Kurulum: plan A/B ekranı, telefon çıktısı (yalnız yazdır), fabrika adı değişince "kurdum" işareti kaybolur.
 - C4. Sadeleştirme: tek ekran akışı (üstte [hedef][hız][Save yükle][Planı çıkar]), sağ panel ayarları "Gelişmiş ayarlar"a, kısa metin/ayrıntı tıklayınca, tek "Nasıl okunur?" kutusu, uyarılar kırmızı/sarı/gri, açılış sekmesi (şimdi Ana Panel), gerçek "Malzemeler" sekmesi.
 

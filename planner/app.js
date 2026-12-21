@@ -917,6 +917,7 @@ ${nodeInfo()}</aside></div>`;
         if (!nodeDrag.raf) nodeDrag.raf = requestAnimationFrame(() => { if (!nodeDrag) return; nodeDrag.raf = 0; const t = document.createElement('div'); t.innerHTML = flowSvg(lastSub); const ng = t.querySelector('#fg'), og = $('fg'); if (ng && og) og.innerHTML = ng.innerHTML; }); return; }
       if (!drag) return; if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) < 4 && !drag.moved) return; drag.moved = true; flowMoved = true; flowT.auto = false; flowT.x = e.clientX - drag.x; flowT.y = e.clientY - drag.y; setT(); });
     window.addEventListener('mouseup', () => { drag = null; if (nodeDrag && nodeDrag.moved) { flowHist.push(nodeDrag.snap); if (flowHist.length > 50) flowHist.shift(); flowFut = []; setTimeout(() => { flowMoved = false; }, 0); view(); try { localStorage.setItem('sf-flowpos', JSON.stringify(flowPos)); } catch (e) { /* kota */ } } nodeDrag = null; });
+    V.addEventListener('dblclick', e => { const m = e.target.closest('svg.map'); if (m && !measuring && !picking) { const q = svgPt(m, e); zoomMap(0.5, q.x, q.y); } });
     V.addEventListener('dblclick', e => { if (e.target.closest('svg[aria-label="Üretim akış şeması"]')) { flowT.auto = true; view(); } });
   }
   document.addEventListener('fullscreenchange', () => { // tam ekranda kutuyu yeniden çizme (çıkar); yerinde sığdır
