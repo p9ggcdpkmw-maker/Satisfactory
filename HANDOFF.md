@@ -1,6 +1,6 @@
 # HANDOFF (yeni sohbet buradan devam eder)
 
-Son güncelleme: 20 Aralık 2026 (arazi yüksekliği: heightmap kullanılamaz, karo verisi konumu çözüldü, bkz. "Arazi yüksekliği denemeleri"). Bu dosyada TEK güncel yapılacak listesi vardır: aşağıdaki "YAPILACAKLAR". Altındaki bölümler yalnız REFERANS (bitmiş işlerin bilgisi); orada yapılacak listesi YOKTUR.
+Son güncelleme: 20 Aralık 2026 (arazi yüksekliği: heightmap kullanılamaz, karo verisi konumu çözüldü, bkz. "Arazi yüksekliği denemeleri"). Bu dosyada TEK güncel yapılacak listesi vardır: aşağıdaki "YAPILACAKLAR" (21 Aralık'ta kodla denetlendi). Altındaki bölümler yalnız REFERANS (bitmiş işlerin bilgisi); orada yapılacak listesi YOKTUR.
 
 ## Oturum başlangıcı ve kurallar
 - CLAUDE.md adımları: caveman + ponytail kontrol/etkinleştir, bu dosya + `YOL-HARITASI.md` oku. Kullanıcı Türkçe konuşur, kısa ve dürüst yanıt ister. "devam" yazılırsa aynı adımlar, sonra kaldığın yerden.
@@ -12,7 +12,40 @@ Son güncelleme: 20 Aralık 2026 (arazi yüksekliği: heightmap kullanılamaz, k
 
 **20 Aralık veri notu:** kullanıcı FModel çıktısı verdi (`veri/fmodel/` altında repoda, kullanıcı izin verdi; `satisfactory_map_data.json`: dünya koordinatlı 180 su düzlemi, 9 göl, 217 su hacmi, 27 yarı saydam su, 31 okyanus çizgisi, 191 şelale, 459 kaynak düğümü + 118 fracking uydusu + 31 gayzer, 118 Hard Drive kapsülü; ham FModel dosyaları `veri/fmodel/`'de, README'si var). Su yüksekliği ölçütü (Faz 2 madde 7) bunu kullanacak: kıyıdaki en yakın su kaynağının z'si, estimated (göl kıyı çizgisi yok, yalnız merkez noktası). 14 çözülemeyen Hard Drive ÇÖZÜLDÜ 20 Aralık: kullanıcının FModel `drop_pods_guid.json` dosyasındaki `mDropPodGuid` (HEX-HEX-HEX-HEX) `collectibles.js` harddrive satırlarına 6. eleman olarak eklendi (`tools/data/add-droppod-guids.cjs`, 118/118), save `lootedGuids` ile eşleşir: 65 açılmış kapsülün 65'i haritada (51 isimle + 14 GUID ile; FModel `location` alanı göreli, KULLANILMADI, konum satisfactorytools'tan).
 
-## YAPILACAKLAR (tek güncel liste, sırayla; kullanıcı onaylı kararlar dahil)
+## YAPILACAKLAR (tek güncel liste; 21 Aralık'ta kodla tek tek denetlendi, biten işler çıkarıldı)
+Denetim yöntemi: her madde kodda `grep` ile arandı (`shared/`, `planner/`). Aşağıdakiler kodda YOK ya da yarım. Ayrıntı, ölçüm ve kullanıcı kararları hemen altındaki "Eski liste metni"nde (referans).
+Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabuk planlayıcıyı açıyor); `autopilot/` `cockpit/` klasörleri yalnız `tests/` karşılaştırması için duruyor. Artık yapılacak işte yok; klasör silme kararı kullanıcının.
+
+**Faz 1: Motor**
+- A1. Hedef adet + süre ayarının ARAYÜZÜ (`endgame.sizing({overrides})` motoru var, `app.js`'te bağlı değil); "Depot payı" satırı, çıkış okları (şu kadarı X'e, şu kadarı Depot'a).
+- A2. `ops.placeAware` plan düzeyinde hız (`run`); "Bu eşyayı üretme" eşya bazlı (şimdi tarif bazlı).
+- A3. Somersloop satırında net MW etkisi (şimdi yalnız çarpan notu); hız ölçülmedi.
+- A4. Tier takvimi (`guide.power`, Rehber'de var) Fabrika Zinciri enerji kutusuna bağlanacak.
+
+**Faz 2: Save ve konum**
+- B1. Haritada: makine türüne göre ikon, çıkarıcı/santral katmanı, Frack satelliti eşlemesi.
+- B2. Su hattı tepe sınırı (karo `z_max`, küçük türetilmiş veri + `World.waterLift` hat taraması, estimated; "Arazi yüksekliği denemeleri"ne bak).
+- B3. Paketleme adımlarını (Packager/Unpackager) plana makine olarak ekle (şimdi yalnız metin uyarısı).
+- B4. Karma ham madde aynı noktada ayrı kutular; düğüm başı saat/shard <=%250; `sites.layout` gerçek düğüm dağılımının zincir boyutlandırmasına taşınması (şimdi zincir her ham maddeyi saf düğüm %100 sayıyor); koordinatın oyun içi biçimi.
+- B5. Taşıma: vagon kapasitesi `logistics.VEH`'e (32 slot x stack, platform 48, ~27,08 sn yanaşma), eşya başı tren çizelgesi/durak filtresi metni, çok bacaklı rota, fabrika içi bölme metni, "sandık + Uploader" Depot metni, zincir bağlantılarının harita çizgileri, ortak ray sinyal notu.
+
+**Faz 3: Arayüz**
+- C1. Makine görselleri: gözle kontrol (yalnız Constructor, Miner Mk.2 bakıldı), [Madenci]->[Makine xN]->...->[Depot] soldan sağa düzen, Fabrika Paneli/Rehber/harita yan kutularında ikon, Dimensional Depot ikonu.
+- C2. Harita: tam genişlik + katman düğmeleri üst şeritte, hammadde filtresi lejanttan ayrı, düğüm ayrıntısı, haritada çift tık zoom (çift tık şimdi yalnız akış şemasında), fabrika pinleri (harf+ikon), araca göre renkli bağlantı çizgileri + tıklayınca açıklama, numaralı rota, "kuruldu" işareti, su yakınlığı katmanı, harita PNG dışa aktarımı (PNG şimdi yalnız üretim şemasında). Harita ekran görüntüsüyle HİÇ kontrol edilmedi.
+- C3. Kurulum: bant/boru PARÇA adedi listesi (malzeme toplamına giriyor, adet listesi yok), plan A/B ekranı, telefon çıktısı (yalnız yazdır), fabrika adı değişince "kurdum" işareti kaybolur.
+- C4. Sadeleştirme: tek ekran akışı (üstte [hedef][hız][Save yükle][Planı çıkar]), sağ panel ayarları "Gelişmiş ayarlar"a, kısa metin/ayrıntı tıklayınca, tek "Nasıl okunur?" kutusu, uyarılar kırmızı/sarı/gri, belirgin "Yeni plan" düğmesi, açılış sekmesi (şimdi Ana Panel), gerçek "Malzemeler" sekmesi.
+
+**Faz 4: Küçük işler**
+- D1. Erken oyun geçici kurulum / yerinde tarif değişimi (yıkma sırasıyla).
+- D2. Külfet ağırlıkları (tarif 1, makine türü 2, hammadde türü 3) ayarlanabilsin (eşik yapıldı).
+- D3. Eksik maliyetler: direk/asansör/destek (veride yok, uydurulmaz), "toplam Concrete" (ne istendiği belirsiz, kullanıcıya sor), Overflow Splitter adı (veride yok), nükleer atık.
+- D4. Bağlantı denetimi sınırı: ayırıcı/birleştirici mantığı yorumlanmaz (`network.js`, `ops.js`); çok hücreli dağıtımda hücreler arası taşıma bedeli yok.
+- D5. Kozmetik: eksik çeviriler, uzun iki dilli tarif adları, Fabrika Paneli uzun planda ekran görüntüsü, uydu kenar çözünürlüğü.
+
+**BİTTİ (21 Aralık denetimi, listeden çıktı):** maksimum makine hızı girişi (`oMClk`), Power Shard satırı, santral yapım maliyeti, oynama süresi, alternatif eşiği ayarı, "HARD DRİVE" büyük harf, hazır şablon/Oto-Pilot bayrakları (eski motor, kapsam dışı), Ayarlar'da "Üretilmeyen tarifler", tek şebeke, canlı yeniden hesap, Somersloop otomatik/elle, iki ayrı stok, tarif seçimi zincire bağlı, save'den çıkarıcı/santral/küme, gerçek düğüm konumu, su yüksekliği (FModel), taşıma önerisi, 4 ana sekme, tam ekran harita, kurdum/malzeme/yıkma sırası.
+
+---
+## Eski liste metni (REFERANS: ayrıntı, ölçüm, kullanıcı kararları; yapılacak listesi DEĞİL, güncel liste yukarıda)
 Sıra bağımlılığa göredir: önce motor (arayüzsüz), sonra save/konum verisi, sonra arayüz, en son sadeleştirme. Her adım: `npm test` (+ ilgili UI testi), HANDOFF güncelle, dev+main push.
 
 ### FAZ 1: Motor
