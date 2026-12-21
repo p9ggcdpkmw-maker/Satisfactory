@@ -31,7 +31,8 @@ test('zincir: tek şebeke, santral yakıtın fabrikasında, Somersloop MW farkı
   const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_ModularFrameHeavy_C', rate: 10 }, { item: 'Desc_Motor_C', rate: 50 }];
   const c = F.compute(st), ch = Ch.build(c.plan, { fuel: c.fuel, noSloopMW: c.plan.totals.powerMW - 7 });
   assert.equal(ch.grid.consumptionMW, c.plan.totals.powerMW); assert.equal(ch.grid.sloopExtraMW, 7);
-  if (c.fuel) { assert.equal(ch.grid.plants.length, 1); assert.ok(/^[A-Z]$/.test(ch.grid.plants[0].factory)); }
+  if (c.fuel) { assert.equal(ch.grid.plants.length, 1); assert.ok(/^[A-Z]$/.test(ch.grid.plants[0].factory));
+    const D = require('../shared/data/gamedata.js'), pf = ch.factories.find(f => f.letter === ch.grid.plants[0].factory); D.machines[c.fuel.gen].cost.forEach(([i, q]) => assert.ok(pf.materials[i] >= q * c.fuel.count, i)); }
 });
 test('zincir: madenci satırına gerçek düğüm konumu (where) verilir', () => {
   const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; const c = F.compute(Object.assign(st, { maxFactories: 3 }));

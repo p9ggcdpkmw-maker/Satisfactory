@@ -65,7 +65,7 @@
       const ins = fl.filter(x => x.t === i && x.f !== i).map(x => ({ item: x.item, name: nm(x.item), from: x.f, letter: letter(x.f), rate: x.rate })).sort((a, b) => a.from - b.from);
       const machines = sum(steps, s => s.count) + sum(miners, m => m.count), powerMW = sum(steps, s => s.powerMW) + sum(miners, m => m.powerMW || 0);
       const names = f.raws.map(r => nm(r).replace(/ \(.*\)$/, ''));
-      // Fabrika inşaat malzemesi: makine ve madenci yapım maliyeti x adet (bant, boru, direk, santral dahil değil). Durum: calculated.
+      // Fabrika inşaat malzemesi: makine ve madenci yapım maliyeti x adet (bant, boru, direk dahil değil; santral aşağıda eklenir). Durum: calculated.
       const materials = {}; [...steps.map(s => [s.machineId, s.count]), ...miners.map(m => [m.extractorId, m.count])].forEach(([id, n]) => ((D.machines[id] || {}).cost || []).forEach(([it, a]) => { materials[it] = (materials[it] || 0) + a * n; }));
       return { i, letter: letter(i), materials, name: (names.length ? names.join(' + ') : 'Montaj') + ' fabrikası', miners, steps, sends, ins, machines, powerMW };
     });
@@ -73,6 +73,8 @@
     // o.fuel = freedom.compute().fuel; o.noSloopMW = Somersloop'suz toplam MW (verilirse artış ayrı satır).
     const fu = o.fuel, fi = fu ? (facOfRaw[fu.fuel] != null ? facOfRaw[fu.fuel] : (prodOf[fu.fuel] || []).length ? facOfRow[prodOf[fu.fuel][0][0].id] : facs.length - 1) : null;
     const grid = { consumptionMW: plan.totals.powerMW, plants: fu ? [{ factory: letter(fi), gen: fu.gen, count: fu.count, fuel: fu.fuel, rate: fu.rate, water: fu.water }] : [], sloopExtraMW: o.noSloopMW != null ? plan.totals.powerMW - o.noSloopMW : 0 };
+    // Santral yapım maliyeti santralin fabrikasının malzemesine eklenir (direk/boru/su çıkarıcı hâlâ dahil değil).
+    if (fu) ((D.machines[fu.gen] || {}).cost || []).forEach(([it, q]) => { out[fi].materials[it] = (out[fi].materials[it] || 0) + q * fu.count; });
     // Taşıma: fabrika konumu = madenci düğümlerinin ortalaması (where, cm). Konumsuz fabrika (montaj) için bağlı fabrikaların ortalaması. Konum yoksa transport null.
     const cen = out.map(f => { const w = f.miners.flatMap(m => m.where || []); return w.length ? { x: sum(w, n => n.x) / w.length, y: sum(w, n => n.y) / w.length } : null; });
     const pos = cen.map((c, i) => c || (() => { const nb = fl.filter(x => (x.f === i || x.t === i) && x.f !== x.t).map(x => cen[x.f === i ? x.t : x.f]).filter(Boolean); return nb.length ? { x: sum(nb, n => n.x) / nb.length, y: sum(nb, n => n.y) / nb.length } : null; })());
