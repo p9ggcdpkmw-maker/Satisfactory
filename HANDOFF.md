@@ -36,7 +36,7 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 
 **Faz 4: Küçük işler**
 - D1. Erken oyun geçici kurulum / yerinde tarif değişimi (yıkma sırasıyla).
-- D3. Eksik maliyetler: direk/asansör/destek (veride yok, uydurulmaz), "toplam Concrete" (ne istendiği belirsiz, kullanıcıya sor), Overflow Splitter adı (veride yok), nükleer atık.
+- D3. Eksik maliyetler: direk/asansör/destek (veride yok, uydurulmaz), "toplam Concrete" (ne istendiği belirsiz, kullanıcıya sor), Overflow Splitter adı (21 Aralık: oyun Docs'unda "Overflow Splitter" diye bina YOK; Docs'ta Conveyor/Smart/Programmable Splitter ve Priority Merger var. Kullanıcıya göre amaç: fazlayı Sink'e göndererek çıkışı tıkamamak. Akıllı Ayırıcı'nın "Overflow" filtresi oyun bilgisi, Docs'ta yazmıyor, doğrulanmadı; oyunda kontrol edilene dek metne "Akıllı Ayırıcı (taşan filtre)" diye yazılmaz), nükleer atık.
 - D4. Bağlantı denetimi sınırı: ayırıcı/birleştirici mantığı yorumlanmaz (`network.js`, `ops.js`); çok hücreli dağıtımda hücreler arası taşıma bedeli yok.
 - D5. Kozmetik: eksik çeviriler, uzun iki dilli tarif adları, Fabrika Paneli uzun planda ekran görüntüsü, uydu kenar çözünürlüğü.
 
