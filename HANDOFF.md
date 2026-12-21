@@ -36,12 +36,11 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 
 **Faz 4: Küçük işler**
 - D1. Erken oyun geçici kurulum / yerinde tarif değişimi (yıkma sırasıyla).
-- D2. Külfet ağırlıkları (tarif 1, makine türü 2, hammadde türü 3) ayarlanabilsin (eşik yapıldı).
 - D3. Eksik maliyetler: direk/asansör/destek (veride yok, uydurulmaz), "toplam Concrete" (ne istendiği belirsiz, kullanıcıya sor), Overflow Splitter adı (veride yok), nükleer atık.
 - D4. Bağlantı denetimi sınırı: ayırıcı/birleştirici mantığı yorumlanmaz (`network.js`, `ops.js`); çok hücreli dağıtımda hücreler arası taşıma bedeli yok.
 - D5. Kozmetik: eksik çeviriler, uzun iki dilli tarif adları, Fabrika Paneli uzun planda ekran görüntüsü, uydu kenar çözünürlüğü.
 
-**BİTTİ (21 Aralık denetimi, listeden çıktı):** Tier takvimi zincir enerji kutusunda, maksimum makine hızı girişi (`oMClk`), Power Shard satırı, santral yapım maliyeti, oynama süresi, alternatif eşiği ayarı, "HARD DRİVE" büyük harf, hazır şablon/Oto-Pilot bayrakları (eski motor, kapsam dışı), Ayarlar'da "Üretilmeyen tarifler", tek şebeke, canlı yeniden hesap, Somersloop otomatik/elle, iki ayrı stok, tarif seçimi zincire bağlı, save'den çıkarıcı/santral/küme, gerçek düğüm konumu, su yüksekliği (FModel), taşıma önerisi, 4 ana sekme, tam ekran harita, kurdum/malzeme/yıkma sırası.
+**BİTTİ (21 Aralık denetimi, listeden çıktı):** külfet ağırlıkları ayarlarda (`state.burdenW`), Tier takvimi zincir enerji kutusunda, maksimum makine hızı girişi (`oMClk`), Power Shard satırı, santral yapım maliyeti, oynama süresi, alternatif eşiği ayarı, "HARD DRİVE" büyük harf, hazır şablon/Oto-Pilot bayrakları (eski motor, kapsam dışı), Ayarlar'da "Üretilmeyen tarifler", tek şebeke, canlı yeniden hesap, Somersloop otomatik/elle, iki ayrı stok, tarif seçimi zincire bağlı, save'den çıkarıcı/santral/küme, gerçek düğüm konumu, su yüksekliği (FModel), taşıma önerisi, 4 ana sekme, tam ekran harita, kurdum/malzeme/yıkma sırası.
 
 ---
 ## Eski liste metni (REFERANS: ayrıntı, ölçüm, kullanıcı kararları; yapılacak listesi DEĞİL, güncel liste yukarıda)

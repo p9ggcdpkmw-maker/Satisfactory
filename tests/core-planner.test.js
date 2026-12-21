@@ -127,3 +127,7 @@ test('tarif başına makine hızı: %200 olan satır yarı makine ister, diğerl
   assert.ok(r2.stack.machines <= Math.ceil(r.stack.machines / 2) + 1 && r2.stack.machines < r.stack.machines);
   a.rows.filter(x => x.id !== r.id).forEach(x => assert.equal(b.rows.find(y => y.id === x.id).stack.machines, x.stack.machines));
 });
+test('külfet ağırlıkları ayarlanır: ağırlık büyüyünce eşik (need) yükselir', () => {
+  const t = [{ item: 'Desc_Motor_C', rate: 50 }], a = P.plan({ targets: t, explain: false }), b = P.plan({ targets: t, explain: false, burdenW: [10, 20, 30] });
+  const nd = p => Math.max(...p.pruned.map(d => d.need)); assert.ok(nd(b) > nd(a));
+});

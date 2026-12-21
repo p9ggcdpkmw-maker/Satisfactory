@@ -103,7 +103,7 @@
   const machOf = (S, model, opts) => { let m = 0; model.rec.forEach((r, j) => { m += S.r.x[j]; }); S.rawIds.forEach((i, j) => { const e = extractorFor(i, opts.node); m += S.r.x[S.nR + j] / (e.rate100 * (e.clock || 1)); }); return m; };
   const pruneCache = new Map(); // hedef oranları ve ayarlar aynıysa elenenler aynıdır (hız ölçeği LP'yi doğrusal ölçekler)
   function pruneAlts(opts) {
-    const thr = opts.altMinGain == null ? 0.10 : opts.altMinGain, pruned = [];
+    const thr = opts.altMinGain == null ? 0.10 : opts.altMinGain, pruned = []; const bw = opts.burdenW || [1, 2, 3]; // külfet ağırlıkları: tarif, makine türü, hammadde türü (manual tahmin)
     if (!(thr > 0) || opts.standardOnly) return { opts, pruned };
     const key = JSON.stringify([opts.targets.map(t => t.item).sort(), Object.assign({}, opts, { targets: 0, have: 0 })]); // ürün düzeyinde ölçüldüğü için hız ve stok sonucu değiştirmez
     const hit = pruneCache.get(key); if (hit) return { opts: Object.assign({}, opts, { forbid: (opts.forbid || []).concat(hit.map(d => d.id)) }), pruned: hit };
@@ -123,7 +123,7 @@
         let gain = (noA.c - withA.c) / Math.max(noA.c, 1e-9), mInc = (withA.m - noA.m) / Math.max(noA.m, 1e-9);
         const std = unit(Object.assign({}, opts, { standardOnly: true }), item), solo = unit(Object.assign({}, opts, { unlockedAlt: [r.id] }), item);
         if (std && solo) { const g1 = (std.c - solo.c) / Math.max(std.c, 1e-9); if (g1 > gain) { gain = g1; mInc = (solo.m - std.m) / Math.max(std.m, 1e-9); } }
-        const nm = [...withA.mach].filter(x => !baseMach.has(x)).length, nr = [...withA.raw].filter(x => !baseRaw.has(x)).length, burden = Math.max(0, withA.rows - noA.rows) + 2 * nm + 3 * nr, need = Math.max(thr, 0.025 * burden);
+        const nm = [...withA.mach].filter(x => !baseMach.has(x)).length, nr = [...withA.raw].filter(x => !baseRaw.has(x)).length, burden = bw[0] * Math.max(0, withA.rows - noA.rows) + bw[1] * nm + bw[2] * nr, need = Math.max(thr, 0.025 * burden);
         if (gain < need || gain <= mInc) drop.push({ id: r.id, name: r.n, gain: gain * 100, machInc: mInc * 100, burden, need: need * 100 });
       });
       if (!drop.length) break;
