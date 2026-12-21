@@ -26,7 +26,7 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 - B2. Su hattı tepe sınırı (karo `z_max`, küçük türetilmiş veri + `World.waterLift` hat taraması, estimated; "Arazi yüksekliği denemeleri"ne bak).
 - B3. Paketleme adımlarını (Packager/Unpackager) plana makine olarak ekle (şimdi yalnız metin uyarısı).
 - B4. Karma ham madde aynı noktada ayrı kutular; düğüm başı saat/shard <=%250; `sites.layout` gerçek düğüm dağılımının zincir boyutlandırmasına taşınması (şimdi zincir her ham maddeyi saf düğüm %100 sayıyor); koordinatın oyun içi biçimi.
-- B5. Taşıma: vagon kapasitesi `logistics.VEH`'e (32 slot x stack, platform 48, ~27,08 sn yanaşma), eşya başı tren çizelgesi/durak filtresi metni, çok bacaklı rota, fabrika içi bölme metni, "sandık + Uploader" Depot metni, zincir bağlantılarının harita çizgileri, ortak ray sinyal notu.
+- B5. Taşıma: vagon kapasitesi `logistics.VEH`'e (32 slot x stack, platform 48, ~27,08 sn yanaşma), eşya başı tren çizelgesi/durak filtresi metni, çok bacaklı rota, "sandık + Uploader" Depot metni, zincir bağlantılarının harita çizgileri, ortak ray sinyal notu.
 
 **Faz 3: Arayüz**
 - C1. Makine görselleri: gözle kontrol (yalnız Constructor, Miner Mk.2 bakıldı), [Madenci]->[Makine xN]->...->[Depot] soldan sağa düzen, Fabrika Paneli/Rehber/harita yan kutularında ikon, Dimensional Depot ikonu.
@@ -40,7 +40,7 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 - D4. Bağlantı denetimi sınırı: ayırıcı/birleştirici mantığı yorumlanmaz (`network.js`, `ops.js`); çok hücreli dağıtımda hücreler arası taşıma bedeli yok.
 - D5. Kozmetik: eksik çeviriler, uzun iki dilli tarif adları, Fabrika Paneli uzun planda ekran görüntüsü, uydu kenar çözünürlüğü.
 
-**BİTTİ (21 Aralık denetimi, listeden çıktı):** bant/boru parça adedi özeti (`chain.parts`, zincir enerji kutusunda), belirgin "Yeni plan" düğmesi (`#btnReset`, save kalır), külfet ağırlıkları ayarlarda (`state.burdenW`), Tier takvimi zincir enerji kutusunda, maksimum makine hızı girişi (`oMClk`), Power Shard satırı, santral yapım maliyeti, oynama süresi, alternatif eşiği ayarı, "HARD DRİVE" büyük harf, hazır şablon/Oto-Pilot bayrakları (eski motor, kapsam dışı), Ayarlar'da "Üretilmeyen tarifler", tek şebeke, canlı yeniden hesap, Somersloop otomatik/elle, iki ayrı stok, tarif seçimi zincire bağlı, save'den çıkarıcı/santral/küme, gerçek düğüm konumu, su yüksekliği (FModel), taşıma önerisi, 4 ana sekme, tam ekran harita, kurdum/malzeme/yıkma sırası.
+**BİTTİ (21 Aralık denetimi, listeden çıktı):** fabrika içi bölme metni (`ins[].feed`, "N banta böl, her hat ~M makine"), bant/boru parça adedi özeti (`chain.parts`, zincir enerji kutusunda), belirgin "Yeni plan" düğmesi (`#btnReset`, save kalır), külfet ağırlıkları ayarlarda (`state.burdenW`), Tier takvimi zincir enerji kutusunda, maksimum makine hızı girişi (`oMClk`), Power Shard satırı, santral yapım maliyeti, oynama süresi, alternatif eşiği ayarı, "HARD DRİVE" büyük harf, hazır şablon/Oto-Pilot bayrakları (eski motor, kapsam dışı), Ayarlar'da "Üretilmeyen tarifler", tek şebeke, canlı yeniden hesap, Somersloop otomatik/elle, iki ayrı stok, tarif seçimi zincire bağlı, save'den çıkarıcı/santral/küme, gerçek düğüm konumu, su yüksekliği (FModel), taşıma önerisi, 4 ana sekme, tam ekran harita, kurdum/malzeme/yıkma sırası.
 
 ---
 ## Eski liste metni (REFERANS: ayrıntı, ölçüm, kullanıcı kararları; yapılacak listesi DEĞİL, güncel liste yukarıda)

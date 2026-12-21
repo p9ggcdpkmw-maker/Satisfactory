@@ -63,6 +63,9 @@
         return { item, name: nm(item), made: prod[i][item], own, to, depot: rest > EPS && depotSet.has(item) && D.items[item] && D.items[item].f === 'Solid' ? rest : 0, left: rest > EPS && !(depotSet.has(item) && D.items[item] && D.items[item].f === 'Solid') ? rest : 0 };
       }).filter(s => s.to.length || s.depot > EPS || s.left > EPS).sort((a, b) => (b.to.length > 0) - (a.to.length > 0) || b.made - a.made);
       const ins = fl.filter(x => x.t === i && x.f !== i).map(x => ({ item: x.item, name: nm(x.item), from: x.f, letter: letter(x.f), rate: x.rate })).sort((a, b) => a.from - b.from);
+      // Fabrika içi bölme: gelen akış kaç banta (sıvıda boruya) bölünür, her hat kaç tüketici makineyi besler. Durum: calculated.
+      ins.forEach(x => { const fl = D.items[x.item] && (D.items[x.item].f === 'Liquid' || D.items[x.item].f === 'Gas'), cap = (fl ? LG.pipes() : LG.belts()).slice(-1)[0], cons = sum(steps.filter(s => s.in.some(i => i.item === x.item)), s => s.count);
+        if (cap && cons > 0) { const lines = Math.max(1, Math.ceil(x.rate / cap.perMin - 1e-9)); x.feed = { fluid: !!fl, lines, machines: cons, perLine: Math.ceil(cons / lines) }; } });
       const machines = sum(steps, s => s.count) + sum(miners, m => m.count), powerMW = sum(steps, s => s.powerMW) + sum(miners, m => m.powerMW || 0);
       const names = f.raws.map(r => nm(r).replace(/ \(.*\)$/, ''));
       // Fabrika inşaat malzemesi: makine ve madenci yapım maliyeti x adet (bant, boru, direk dahil değil; santral aşağıda eklenir). Durum: calculated.

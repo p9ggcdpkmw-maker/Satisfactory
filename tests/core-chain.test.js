@@ -82,3 +82,8 @@ test('zincir: bant/boru parça adedi yalnız bant/boru seçilen bağlantıları 
   const want = ch.links.filter(l => l.transport && ['bant', 'boru'].includes(l.transport.pick)).length;
   assert.equal(Object.values(ch.parts).reduce((a, e) => a + e.n, 0), want); Object.values(ch.parts).forEach(e => assert.ok(e.pieces > 0));
 });
+test('zincir: gelen akış için hat sayısı akışı karşılar, hat başına makine toplamı kapsar', () => {
+  const ch = Ch.build(plan()), L = require('../shared/core/logistics.js'); let n = 0;
+  ch.factories.forEach(f => f.ins.forEach(x => { if (!x.feed) return; n++; const cap = (x.feed.fluid ? L.pipes() : L.belts()).slice(-1)[0].perMin; assert.ok(x.feed.lines * cap >= x.rate - 1e-6); assert.ok(x.feed.perLine * x.feed.lines >= x.feed.machines); }));
+  assert.ok(n > 0);
+});
