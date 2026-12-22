@@ -69,7 +69,7 @@
     const fac = mods.filter(m => m.id !== 'hub').sort((a, b) => info[a.id].start - info[b.id].start || info[a.id].need - info[b.id].need || a.machines - b.machines); // ilk başlanabilen önce
     fac.forEach((m, i) => { letters[m.id] = String.fromCharCode(65 + i); }); letters.hub = 'M';
     const kind = m => (m.id === 'hub' ? 'Merkez' : m.id.startsWith('mine:') ? 'Maden noktası' : 'Fabrika');
-    const label = m => `${kind(m)} ${letters[m.id]}`;
+    const label = m => `${kind(m)} ${letters[m.id]}` + (NAMES[m.id] ? `: ${NAMES[m.id]}` : ''); // elle verilen ad harfin yanına eklenir
     // Gereken bant seviyesi henüz açık değilse "kullan" denmez: açılış Tier'ı ve şimdilik açık en iyi bantla kaç hat gerektiği yazılır.
     const beltOpen = id => { const u = unlockOf(bRec(id)); return u.tier == null ? false : u.tier === 0 ? true : unlocked ? unlocked.has(u.sch) : u.tier <= (playerTier || 0); };
     const beltNote = (id, rate) => {
@@ -108,7 +108,20 @@
     pt.forEach(r => { const st = program.find(x => x.tier === r.tier); if (st) st.power = r; });
     return { letters, modules: out, power: pt, program };
   }
-  const api = { build, direction, unlockOf, bRec, altTier, rawTier };
+  let NAMES = {}; const setNames = o => { NAMES = o || {}; };
+  // Kurulum listesi (bir fabrika/maden noktası): yer (oyun dünyası, metre; hücre), madenciler (düğüm başına koordinat, Mk, saat), makineler (adet, saat %, Somersloop), bağlantılar.
+  // Koordinatlar haritadan ölçülür (cm/100); oyunun kendi koordinat göstergesiyle birebir doğrulanmadı, "estimated".
+  const pct = x => Math.round(x * 100), mt = v => Math.round(v / 100);
+  function installList(m, g, nm) {
+    nm = nm || (x => x); const pl = m.placement, lines = [];
+    (m.extractors || []).forEach(e => { if (e.item === 'Desc_Water_C') return; (e.nodeList || []).forEach(n => lines.push({ kind: 'madenci', text: `${e.extractorName} × 1 · ${nm(e.item)} · düğüm x ${mt(n.x)} m, y ${mt(n.y)} m, z ${mt(n.z)} m (${n.purity}) · saat %${pct(n.clock)}` })); if (!(e.nodeList || []).length) lines.push({ kind: 'madenci', text: `${e.extractorName} × ${e.stack ? e.stack.machines : '?'} · ${nm(e.item)} (düğüm konumu yok)` }); });
+    m.rows.forEach(r => { const s = r.stack, c = r.clock || 1, sl = r.sloops ? ` · Somersloop ${r.sloops}/makine (toplam ${r.sloops * s.machines})` : '';
+      const clk = s.machines <= 1 ? `%${pct((s.full ? 1 : s.clockLast) * c)}` : s.full >= s.machines ? `%${pct(c)}` : `${s.full} × %${pct(c)} + 1 × %${pct(s.clockLast * c)}`;
+      lines.push({ kind: 'makine', text: `${r.machineName} × ${s.machines} · ${r.name} · saat ${clk}${sl}${r.shards ? ` · Power Shard ${r.shards}/makine` : ''}` }); });
+    const conn = (a, dirIn) => a.map(s => `${nm(s.item)} ${Math.round(s.rate * 10) / 10}/dk ${dirIn ? '← ' + s.fromLabel : '→ ' + s.toLabel}: ${s.mode}${s.km != null ? ', ' + s.km + ' km' : ''}`);
+    return { pos: pl ? { x: mt(pl.x), y: mt(pl.y), cell: pl.cell } : null, lines, ins: conn(g.ins || [], true), outs: conn(g.outs || [], false) };
+  }
+  const api = { setNames, installList, build, direction, unlockOf, bRec, altTier, rawTier };
   g.SFCore = g.SFCore || {}; g.SFCore.guide = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

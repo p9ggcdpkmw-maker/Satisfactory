@@ -85,6 +85,7 @@
   const soonBox = (title, why, needs) => `<div class="soonbox"><h3>${esc(title)} <span class="tag">henüz yok</span></h3><p>${esc(why)}</p><p class="note"><b>Gereken:</b> ${esc(needs)}</p><p class="note">Bu bölüm çalışıyormuş gibi gösterilmez; veri geldiğinde buraya eklenecek.</p></div>`;
   let rendering = false, again = false; // innerHTML değişince odaktaki girdi blur/change tetikler: iç içe çizimi sıraya al
   function view() {
+    C.guide.setNames(state.facNames); // elle fabrika adları
     if (rendering) { again = true; return; } rendering = true;
     try { viewNow(); } finally { rendering = false; } if (again) { again = false; view(); }
   }
@@ -440,7 +441,15 @@
     const title = `${sel.label}${sel.raws.length ? ' (' + sel.raws.map(x => L(x).replace(/ \(.*\)$/, '')).join(', ') + ')' : ' (montaj)'}`;
     return `<div class="facbar">${mods.map(g => `<button type="button" data-fac="${esc(g.id)}" class="${g.id === sel.id ? 'on' : ''}">${esc(g.label)}</button>`).join(' ')}</div>
       <p class="note">${esc(sel.where)}.${sel.ins.length ? ' Dışarıdan gelen: ' + esc([...new Set(sel.ins.map(x => L(nm(x.item)).replace(/ \(.*\)$/, '') + ' ← ' + x.fromLabel))].join(', ')) + '.' : ''} Kutular soldan sağa akışı gösterir; numaralar adımlara karşılık gelir.</p>${buildCard({ id: sel.id, module: title, mw: m.powerMW, ids }, G, true)}
+      ${setupCard(m, sel)}
       <p><button type="button" data-guide="${esc(sel.id)}" data-gotoguide="1">Ayrıntılı akış şeması (Rehber)</button></p>`;
+  }
+  function setupCard(m, sel) {
+    const il = C.guide.installList(m, sel, nm), li = k => il.lines.filter(x => x.kind === k).map(x => `<li>${esc(x.text)}</li>`).join('');
+    return `<div class="card"><h3>Kurulum listesi</h3><p><label>Fabrika adı <input id="facName" data-fid="${esc(sel.id)}" type="text" maxlength="40" value="${esc((state.facNames || {})[sel.id] || '')}" placeholder="örn. Demir Bakır Fabrikası" style="width:16em"></label></p>
+      <p>Yer: ${il.pos ? `<b>x ${il.pos.x} m, y ${il.pos.y} m</b> · hücre ${esc(il.pos.cell)}` : 'konum yok'} <span class="tag est">estimated</span> <span class="muted">(harita ölçümü; oyundaki koordinatla birebir doğrulanmadı)</span></p>
+      ${li('madenci') ? `<h4>Madenciler</h4><ol>${li('madenci')}</ol>` : ''}<h4>Makineler</h4><ol>${li('makine')}</ol>
+      ${il.ins.length ? `<h4>Gelen</h4><ul>${il.ins.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${il.outs.length ? `<h4>Giden</h4><ul>${il.outs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
   }
   function vGuide() {
     const res = cur.modules, G = C.guide.build(res, nm, state.unlockedSchematics, state.playerTier || 0, state.reserve, state.genClock), by = Object.fromEntries(res.modules.map(m => [m.id, m]));
@@ -626,7 +635,7 @@
       const hit = sr.active && sr.nodeSet.has(ni), rr = (sel ? r * 2 : hit ? r * 1.5 : r) * 1.15; g += `<g data-n="${ni}" opacity="${sr.active ? (hit ? 1 : 0.12) : 0.95}" style="cursor:pointer">${SFIcons.glyph(n.res, sx(n.x), sy(n.y), rr, RES_COLOR[n.res] || '#fff', sel || hit ? 'stroke="#fff"' : '')}<title>${esc(nm(n.res))} · ${esc(n.purity)}</title></g>`; });
     const lab = []; curMods().modules.forEach(m => { if (!m.placement) return;
       const x = sx(m.placement.x), y = sy(m.placement.y), fz = 12 * Math.max(0.6, Math.sqrt(mapView.w / MAPS)), ic = (m.raw || []).filter(r => r !== 'Desc_Water_C').slice(0, 3), hubM = m.id === 'hub';
-      const label = hubM ? 'Montaj merkezi' : (ic.length ? ic.map(r => (C.modules.FAM[r] || nm(r)).replace(/ \(.*\)$/, '')).join(' + ') + (m.id.startsWith('mine:') ? ' madeni' : ' fabrikası') : 'Montaj fabrikası');
+      const label = state.facNames && state.facNames[m.id] ? state.facNames[m.id] : hubM ? 'Montaj merkezi' : (ic.length ? ic.map(r => (C.modules.FAM[r] || nm(r)).replace(/ \(.*\)$/, '')).join(' + ') + (m.id.startsWith('mine:') ? ' madeni' : ' fabrikası') : 'Montaj fabrikası');
       const pw = hubM || !ic.length ? 22 : ic.length * 18 + 4, px0 = x - pw / 2, tw = label.length * fz * 0.6; let ly = y + 4; while (lab.some(b => Math.abs(b.y - ly) < fz * 1.1 && x + pw / 2 + 4 < b.x + b.w && b.x < x + pw / 2 + 4 + tw)) ly += fz * 1.15; lab.push({ x: x + pw / 2 + 4, y: ly, w: tw });
       const badge = hubM || !ic.length ? `<rect x="${px0}" y="${y - 11}" width="22" height="22" rx="11" fill="#19d3c5" stroke="#fff" stroke-width="1.5"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="#06202a">${hubM ? 'M' : '⚙'}</text>` : `<rect x="${px0}" y="${y - 11}" width="${pw}" height="22" rx="11" fill="#0b1b24" stroke="#fff" stroke-width="1.5"/>${ic.map((r, k) => SFIcons.glyph(r, px0 + 11 + k * 18, y, 8, RES_COLOR[r] || '#fff')).join('')}`;
       g += `<g data-fac="${esc(m.id)}" style="cursor:pointer">${badge}<text x="${x + pw / 2 + 4}" y="${ly}" fill="#fff" font-size="${fz}" font-weight="700" paint-order="stroke" stroke="#000" stroke-width="3">${esc(label)}</text><title>${esc(m.name)} (tıkla: fabrika paneli)</title></g>`; });
@@ -875,6 +884,7 @@ ${nodeInfo()}</aside></div>`;
   $('view').addEventListener('change', e => {
     const t = e.target;
     if (t.id === 'nucMode' || t.id === 'nucPlants') { const cur2 = state.nuclear || { mode: 'off', plants: 1 }; state.nuclear = { mode: t.id === 'nucMode' ? t.value : cur2.mode, plants: t.id === 'nucPlants' ? Math.min(50, Math.max(1, Math.floor(+t.value || 1))) : cur2.plants }; persist(); view(); return; }
+    if (t.id === 'facName') { state.facNames = Object.assign({}, state.facNames, { [t.dataset.fid]: t.value.trim().slice(0, 40) }); if (!t.value.trim()) delete state.facNames[t.dataset.fid]; persist(); view(); return; }
     if (t.id === 'pwBasis') { change(() => { state.powerBasis = t.value; }, 'Santral esası değişti'); return; }
     if (t.id === 'keepLocks') { state.keepLocks = t.checked; applySaveLocks(); change(() => {}, 'Düğüm kilidi değişti'); return; }
     if (t.id === 'tierSel') { change(() => { state.tierProfile = t.value === '' ? null : +t.value; }, 'Tier profili değişti'); return; }
