@@ -15,7 +15,7 @@
   const collOn = new Set(COLLS.map(c => c[0])); let selColl = -1;
   let flowLabels = true, flowHist = [], flowFut = [], flowPos = (() => { try { return JSON.parse(localStorage.getItem('sf-flowpos')) || {}; } catch (e) { return {}; } })(), nodeDrag = null, flowMoved = false, flowSel = null, flowT = { x: 0, y: 0, k: 1, auto: true }, recOpen = {}, recCache = {}, mapQ = '', encQ = '', lastAnalysis = null, saveInfo = null, measuring = false, mpts = [], picking = false;
   let facOpen = false, ovL = true, ovR = false, altFromSave = null, mapPure = false, mapUnused = false, mapBld = true, mapChain = true, mapWater = false, mapPlants = false, mapImg = true, mapKind = 'oyun', mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
-  let placePick = [], simple = localStorage.getItem('sf-simple') !== '0';
+  let planGraph = localStorage.getItem('sf-pgraph') === '1', placePick = [], simple = localStorage.getItem('sf-simple') !== '0';
   let state = F.blank(), cur = null, tab = 'zincir', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
 
   // ---- veri/biçim ----
@@ -89,11 +89,17 @@
     if (rendering) { again = true; return; } rendering = true;
     try { viewNow(); } finally { rendering = false; } if (again) { again = false; view(); }
   }
+  const gcolor = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h},70%,62%)`; };
+  function drawGraphs() { document.querySelectorAll('.gin').forEach(g => { const edges = JSON.parse(g.dataset.edges || '[]'), r0 = g.getBoundingClientRect(), W = g.scrollWidth, H = g.scrollHeight, pos = id => { const e = g.querySelector('[data-nid="' + id + '"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left - r0.left, r: r.right - r0.left, y: r.top - r0.top + r.height / 2 }; };
+      const body = edges.map(([a, b, lab, it]) => { const p = pos(a), q = pos(b); if (!p || !q) return ''; const c = gcolor(it), x1 = p.r, x2 = q.l, mx = (x1 + x2) / 2, d = `M${x1},${p.y} C${x1 + 45},${p.y} ${x2 - 45},${q.y} ${x2},${q.y}`; return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2" opacity=".85" marker-end="url(#ar${gcolor(it).length})"/><text x="${mx}" y="${(p.y + q.y) / 2 - 3}" fill="${c}" font-size="11" text-anchor="middle" paint-order="stroke" stroke="#10161f" stroke-width="3">${esc(lab)}</text>`; }).join('');
+      const old = g.querySelector('svg.gedges'); if (old) old.remove(); g.insertAdjacentHTML('afterbegin', `<svg class="gedges" width="${W}" height="${H}" aria-hidden="true"><defs><marker id="ar${gcolor('x').length}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9fb0c3"/></marker></defs>${body}</svg>`); }); }
+  window.addEventListener('resize', () => { if (tab === 'zincir' && planGraph) drawGraphs(); });
   function viewNow() {
     renderTabs(); renderTargets();
     const v = $('view'), fn = { ana: vHome, plan: vPlan, hammadde: vRaw, zincir: vPlanCards, zincirx: vChain, rehber: vGuide, fabrika: vFab, moduller: vMods, harita: vMap, tasima: vLinks, yol: vRoad, isletme: vOps, kaynak: vSrc, akis: vAkis, yerlesim: vYerlesim, ansiklopedi: vEnc, alt: vAlt, harddrive: vHd, kayit: vRec }[tab];
     if (!cur && !NOPLAN.has(tab)) v.innerHTML = '<p class="muted">Soldan oyun sonu planını kur ya da "Elle hedef ekle"yi aç. Plan otomatik hesaplanır.</p>'; else v.innerHTML = fn();
     renderStatus(); renderBottom();
+    if (tab === 'zincir' && planGraph) drawGraphs();
     if (tab === 'harita') bindMap();
     if (tab === 'isletme') refreshIdb();
   }
@@ -411,7 +417,7 @@
     const links = (f, self) => { const src = it => [...f.miners.map((m, k) => m.item === it && !(self.m === k) ? 'M' + (k + 1) : null), ...f.steps.map(s => s !== self.s && s.out.some(o => o.item === it) ? '#' + s.n : null), ...f.ins.filter(x => x.item === it).map(x => 'Fab ' + x.letter)].filter(Boolean),
         dst = it => [...f.steps.map(s => s !== self.s && (s.in.some(o => o.item === it) || (it === 'Desc_Water_C' && s.water > 0)) ? '#' + s.n : null), ...(it === 'Desc_Water_C' && f.packSteps ? ['Packager (paketleme)'] : []), ...((f.sends.find(x => x.item === it) || { to: [] }).to.map(x => 'Fab ' + x.letter)), ...(((f.sends.find(x => x.item === it) || {}).depot || 0) > 0 ? ['Depot'] : []), ...(((f.sends.find(x => x.item === it) || {}).overToSink || 0) > 0 ? ['Sink'] : [])].filter(Boolean);
       const ins = self.s ? [...self.s.in.map(x => [x.item, x.name]), ...(self.s.water ? [['Desc_Water_C', 'Su']] : [])] : [], outs = self.s ? self.s.out.map(x => [x.item, x.name]) : [[self.mi.item, self.mi.name]];
-      const line = (arrow, list, fn) => list.map(([it, n]) => { const l = fn(it); return `<div class="lk"><b>${arrow}</b> ${esc(nameOf(nm(n)))}: ${l.length ? l.join(', ') : '<span class="err">bağlantı yok</span>'}</div>`; }).join('');
+      const line = (arrow, list, fn) => list.map(([it, n]) => { const l = fn(it); return `<div class="lk${l.some(x => /^(Fab |Depot|Sink)/.test(x)) ? ' ext' : ''}"><b>${arrow}</b> ${esc(nameOf(nm(n)))}: ${l.length ? l.join(', ') : '<span class="err">bağlantı yok</span>'}</div>`; }).join('');
       return line('←', ins, src) + line('→', outs, dst); };
     const card = (s, f) => { const rec = D.recipes.find(r => r.id === s.id), slots = rec ? (D.machines[rec.m].sloops || 0) : 0, row = cur.plan.rows.find(r => r.id === s.id) || {}, u = state.sloopUser && state.sloopUser[s.id] != null ? String(state.sloopUser[s.id]) : '';
       const sl = slots ? `<div class="sl">Somersloop <select data-sloopr="${esc(s.id)}" aria-label="Somersloop"><option value=""${u === '' ? ' selected' : ''}>otomatik${row.sloops ? ' (' + row.sloops + '/' + slots + ')' : ''}</option>${Array.from({ length: slots + 1 }, (_, k) => `<option value="${k}"${u === String(k) ? ' selected' : ''}>${k ? k + '/' + slots : 'takma'}</option>`).join('')}</select>${row.sloops ? '<span>× ' + s.count + ' makine</span>' : ''}</div>` : '';
@@ -421,9 +427,18 @@
     const mcard = (m, k, f) => `<div class="mcard">${img(m.extractorId)}<div><div><span class="nb">M${k + 1}</span><span class="cnt">${m.count}×</span></div><div class="mn">${esc(m.extractor)}</div></div><div class="rc">${r1(m.rate)}/dk ${esc(nameOf(nm(m.item || m.name)))}</div>${links(f, { m: k, mi: m })}${m.item && m.item !== 'Desc_Water_C' ? `<div class="sl">Madenci hızı % <input type="number" min="1" max="250" step="1" data-mclk="${esc(m.item)}" value="${(state.minerClocks || {})[m.item] ? Math.round(state.minerClocks[m.item] * 100) : ''}" placeholder="100" aria-label="Madenci hızı yüzdesi" style="width:5em"></div>` : ''}</div>`;
     const pkcard = p => `<div class="mcard">${img(p.machineId)}<div><div><span class="cnt">${p.count}×</span><span class="clk">%100</span></div><div class="mn">${esc(p.machine)}</div></div><div class="rc"><b>${esc(p.recipe)}</b><br>${r1(p.rate)} Su/dk · ${r1(p.powerMW)} MW · su uzak/yüksek, paketli taşınır</div></div>`;
     const pcard = p => `<div class="mcard plant">${img(p.gen)}<div><div><span class="cnt">${p.count}×</span></div><div class="mn">${esc((D.machines[p.gen] || {}).n || p.gen)}</div></div><div class="rc">${esc(nameOf(nm(p.fuel)))} ${r1(p.rate)}/dk${p.water ? ' · su ' + r1(p.water) + ' m³/dk' : ''}</div></div>`;
+    // Şema: aynı kartlar sütunlara (derinlik) dizilir, kartlar arası oklar çizilir (çizim drawGraphs'ta, DOM ölçülerek)
+    const graphOf = f => { const WATER = 'Desc_Water_C', nid = { }, depth = {}, edges = [];
+      f.miners.forEach((m, k) => { nid['m' + k] = m; depth['m' + k] = 0; }); f.steps.forEach(s => { depth['s' + s.n] = 1; });
+      const prod = (it, selfId) => [...f.miners.map((m, k) => m.item === it ? 'm' + k : null), ...f.steps.map(s => 's' + s.n !== selfId && s.out.some(o => o.item === it) ? 's' + s.n : null)].filter(Boolean);
+      f.steps.forEach(s => { const id = 's' + s.n; [...s.in.map(x => [x.item, x.name, x.rate]), ...(s.water ? [[WATER, 'Su', s.water]] : [])].forEach(([it, n, rate]) => { const ps = prod(it, id); ps.forEach(p => edges.push([p, id, nameOf(nm(n)) + (ps.length === 1 ? ' ' + r1(rate) : ''), it])); }); });
+      for (let i = 0; i < f.steps.length + 1; i++) edges.forEach(([a, b]) => { if (b[0] === 's' && depth[b] < depth[a] + 1 && depth[a] < f.steps.length + 1) depth[b] = depth[a] + 1; });
+      const cols = []; Object.keys(depth).forEach(id => { (cols[depth[id]] = cols[depth[id]] || []).push(id); });
+      const html = id => id[0] === 'm' ? mcard(f.miners[+id.slice(1)], +id.slice(1), f) : card(f.steps.find(s => 's' + s.n === id), f);
+      return `<div class="graph"><div class="gin" data-edges="${esc(JSON.stringify(edges))}">${cols.map(c => c ? `<div class="gcol">${c.map(id => `<div class="gn" data-nid="${id}">${html(id)}</div>`).join('')}</div>` : '').join('')}${f.packSteps && f.packSteps.length ? `<div class="gcol">${f.packSteps.map(pkcard).join('')}</div>` : ''}</div></div>`; };
     const secOf = (f, noBtn) => { const id = idOf(f), nmv = (state.facNames || {})[id] || '';
       return `<section class="facsec"><div class="fh"><h3>Fabrika ${f.letter}</h3><input data-fid="${esc(id)}" type="text" maxlength="40" value="${esc(nmv)}" placeholder="${esc(f.name.replace(' fabrikası', ''))}" aria-label="Fabrika adı"> <span class="muted">${f.machines} makine · ${r1(f.powerMW)} MW</span> ${noBtn ? '' : `<button type="button" data-fac="${esc(id)}">📍 Haritada göster</button>`}</div>
-        <div class="mgrid">${f.miners.map((m, k) => mcard(m, k, f)).join('')}${f.steps.map(s => card(s, f)).join('')}${(f.packSteps || []).map(pkcard).join('')}${gr.plants.filter(p => p.factory === f.letter).map(pcard).join('')}</div></section>`; };
+        ${planGraph && tab === 'zincir' ? graphOf(f) : `<div class="mgrid">${f.miners.map((m, k) => mcard(m, k, f)).join('')}${f.steps.map(s => card(s, f)).join('')}${(f.packSteps || []).map(pkcard).join('')}${gr.plants.filter(p => p.factory === f.letter).map(pcard).join('')}</div>`}</section>`; };
     return { FS, G, idOf, secOf, sum };
   }
   function planWhy(c) {
@@ -435,7 +450,7 @@
       <p><b>Kutuları okuma:</b> #1, #2 makine numarasıdır; "← girdi: #3" o malzemenin hangi kutudan geldiğini, "→ çıktı: #5, Fab B, Depot" nereye gittiğini gösterir. M1 madenci kutusudur.</p>
       <details><summary>Hedef listesi (${tg.length})</summary><ul>${list}</ul></details></details>`;
   }
-  function vPlanCards() { const c = planCtx(); return `${planWhy(c)}<div class="sumstrip">${c.sum}</div>${c.FS.map(f => c.secOf(f)).join('') || '<p class="muted">Fabrika yok.</p>'}`; }
+  function vPlanCards() { const c = planCtx(); return `<div class="vt"><button type="button" data-pgraph="0" class="${planGraph ? '' : 'on'}">▦ Kartlar</button><button type="button" data-pgraph="1" class="${planGraph ? 'on' : ''}">⇢ Şema (oklu)</button></div>${planWhy(c)}<div class="sumstrip">${c.sum}</div>${c.FS.map(f => c.secOf(f)).join('') || '<p class="muted">Fabrika yok.</p>'}`; }
   function vChain() {
     const hasSl = Object.keys(state.sloops || {}).length || Object.keys(state.sloopUser || {}).some(k => state.sloopUser[k] > 0);
     if (hasSl && cur.noSloop === undefined) { const c0 = C.freedom.compute(Object.assign({}, state, { sloops: {}, sloopUser: {} })); cur.noSloop = c0.ok ? { mw: c0.plan.totals.powerMW, fuel: c0.fuel } : null; } // Somersloop'suz karşılaştırma (calculated), plan başına bir kez
@@ -926,7 +941,7 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
     step();
   };
   $('warn').addEventListener('click', e => { if (e.target.closest('[data-reselect]')) { change(() => {}, 'Tarifler yeniden seçildi'); return; } const b = e.target.closest('[data-scen]'); if (!b) return; const sc = SCEN[+b.dataset.scen]; $('qElevMin').value = sc.min; $('qSloop').value = sc.sl; $('qMinerClock').value = String(sc.mc); elevPlan(true); });
-  $('btnElev').onclick = () => elevPlan(false); $('btnScen').onclick = showScenarios; $('btnEnd').onclick = () => { $('warn').innerHTML = '<div class="note">Plan hesaplanıyor…</div>'; setTimeout(() => elevPlan(true), 30); }; // tek plan: Gelişmiş ayarlardaki süre/Somersloop/madenci hızıyla; 6 senaryoluk karşılaştırma ayrı düğmede
+  $('btnElev').onclick = () => elevPlan(false); $('view').addEventListener('click', e => { const b = e.target.closest('[data-pgraph]'); if (!b) return; planGraph = b.dataset.pgraph === '1'; try { localStorage.setItem('sf-pgraph', planGraph ? '1' : '0'); } catch (x) { /* özel mod */ } view(); }); $('btnScen').onclick = showScenarios; $('btnEnd').onclick = () => { $('warn').innerHTML = '<div class="note">Plan hesaplanıyor…</div>'; setTimeout(() => elevPlan(true), 30); }; // tek plan: Gelişmiş ayarlardaki süre/Somersloop/madenci hızıyla; 6 senaryoluk karşılaştırma ayrı düğmede
   document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('advnav')) advOpen = e.target.open; }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && facOpen && !document.fullscreenElement) { facOpen = false; view(); } });
   document.addEventListener('mousemove', e => { const sv = e.target.closest && e.target.closest('svg.map'), o = $('mapXY'); if (!sv || !o) return; const r = sv.getBoundingClientRect(), vb = sv.viewBox.baseVal, B = W.bounds, f = (e.clientX - r.left) / r.width, h = (e.clientY - r.top) / r.height; const x = B.xMin + (vb.x + f * vb.width) / MAPS * (B.xMax - B.xMin), y = B.yMin + (vb.y + h * vb.height) / MAPS * (B.yMax - B.yMin); o.textContent = `x ${Math.round(x / 100)} m, y ${Math.round(y / 100)} m`; });

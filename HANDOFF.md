@@ -468,3 +468,5 @@ Sade arayüz (22 Aralık, onaylandı): yalnız Plan ve Harita sekmeleri. Plan: o
 Madenci hızı kutusu (state.minerClocks[item] -> sites.nodeAlloc clockMax, taban değer) ve 'son makineyi hızlandır' (state.lastOver, planner.js: full-1 tam + frac=1+f son makine, <=%250). 'Oyun sonu planını kur' artık tek plan (~5 sn); 6 senaryo karşılaştırma #btnScen düğmesinde.
 
 Plan kartları: her kutuda numara (M1 madenci, #n makine) ve '← girdi / → çıktı' satırları (aynı fabrikada numarayla, dışarıyla 'Fab B', Depot, Sink; `planCtx.links`). Plan üstünde 'Bu plan nedir? Neden N fabrika?' açıklama kutusu (`planWhy`). Sıfırla: confirm() yerine iki tıklama (gömülü önizlemede confirm sessizce engellenebiliyor).
+
+Plan sekmesi 'Şema (oklu)' görünümü: aynı kartlar derinliğe göre sütunlara dizilir, aralarına eşya adı + hızlı oklar çizilir (graphOf/drawGraphs, DOM ölçülür). Seçim localStorage sf-pgraph. Kenar hızı yalnız tek üretici varsa yazılır; çok üreticide yalnız eşya adı. Fabrikalar arası oklar yok (kartta 'Fab B' etiketi).

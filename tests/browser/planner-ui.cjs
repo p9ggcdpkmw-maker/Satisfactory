@@ -196,6 +196,10 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
     await go('zincir'); ok((await pg.locator('.mcard [data-mclk]').count()) > 0, 'madenci hızı: kartta kutu var'); const mi = pg.locator('[data-mclk]').first(), mid = await mi.getAttribute('data-mclk'); await mi.fill('200'); await mi.dispatchEvent('change'); await pg.waitForFunction(id => { const e = document.querySelector('[data-mclk="' + id + '"]'); return e && e.value === '200'; }, mid, { timeout: 120000 }); ok(true, 'madenci hızı %200 uygulandı');
     await pg.click('#btnEnd'); await pg.waitForFunction(() => !/Plan hesaplanıyor/.test(document.querySelector('#warn').textContent), null, { timeout: 120000 }); ok((await pg.locator('#warn [data-scen]').count()) === 0 && (await pg.locator('.mcard').count()) > 5, 'oyun sonu düğmesi: tek plan, senaryo tablosu yok');
   }
+  { // oklu şema: kartlar sütunlara dizilir, aralarında ok çizilir
+    await go('zincir'); await pg.locator('[data-pgraph="1"]').first().click(); await pg.waitForSelector('svg.gedges > path', { state: 'attached' }); ok((await pg.locator('.gn .mcard').count()) > 5 && (await pg.locator('svg.gedges > path').count()) > 5, 'şema: kartlar ve oklar çizildi');
+    await pg.locator('[data-pgraph="0"]').first().click(); await pg.waitForSelector('.mgrid .mcard'); ok((await pg.locator('svg.gedges').count()) === 0, 'şema: kart görünümüne dönülür');
+  }
   { // sıfırla: her şey silinir, başlangıç ekranı
     await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '1'); await pg.click('#btnAdd'); const had = await pg.locator('#targets li').count(); await Promise.all([pg.waitForNavigation(), (async () => { await pg.click('#btnReset'); await pg.click('#btnReset'); })()]); await pg.waitForSelector('#tabs button.on'); await prep();
     ok(had > 0 && (await pg.locator('#targets li').count()) === 0 && (await pg.locator('#tabs button.on').getAttribute('data-tab')) === 'zincir' && (await pg.evaluate(() => localStorage.length)) === 0 && (await pg.locator('#view').innerText()).includes('Soldan oyun sonu planını kur'), 'sıfırla: plan, ayarlar ve save silindi; başlangıç ekranı');
