@@ -110,3 +110,11 @@ test('zincir: su farkı hat üstü tepeden hesaplanır ve yüksekse paketleme al
   const w = Ch.build(c.plan, { maxFactories: 3, nodes }).factories.filter(f => f.waterLift && f.waterLift.ok); assert.ok(w.length > 0);
   for (const f of w) { const l = f.waterLift; assert.ok(Math.abs(l.dzM - (Math.max(l.groundZM, l.ridgeZM == null ? -Infinity : l.ridgeZM) - l.waterZM)) < 1e-9); assert.equal(!!f.waterPack, l.verdict === 'yuksek' || l.distM / 1000 > 4); }
 });
+test('paketleme: Packager/Unpackager fabrikanın makine, güç ve malzemesine girer', () => {
+  const D = require('../shared/data/gamedata.js'), d = D.SFData || D, F = require('../shared/core/freedom.js'), Ch = require('../shared/core/chain.js');
+  const st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; st.maxFactories = 3; const c = F.compute(st);
+  const nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList]));
+  const fs = Ch.build(c.plan, { nodes, waterMaxKm: 0.001 }).factories.filter(f => f.waterPack);
+  assert.ok(fs.length > 0, 'uzak su eşiğiyle en az bir fabrikada paketleme');
+  fs.forEach(f => { const n = f.packSteps.reduce((a, x) => a + x.count, 0), base = f.steps.reduce((a, s) => a + s.count, 0) + f.miners.reduce((a, m) => a + m.count, 0); assert.equal(n, f.waterPack.packagers + f.waterPack.unpackagers); assert.equal(f.machines, base + n); assert.ok(f.powerMW >= n * d.machines.Build_Packager_C.mw); assert.ok(f.materials.Desc_Plastic_C >= 10 * n); });
+});
