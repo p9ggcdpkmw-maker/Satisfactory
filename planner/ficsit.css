@@ -63,7 +63,7 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C
 
 .simple .adv{display:none}
 .focusbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0}.focusbar button{padding:3px 9px;border:1px solid #4a535a;border-radius:12px;background:var(--panel2);color:inherit;cursor:pointer}.focusbar button.on{background:#F28C28;color:#171A1D;font-weight:700}
-#view:fullscreen{background:#111;overflow:auto;padding:6px}#view:fullscreen>:not(details.flowdet){display:none}#view:fullscreen .flowdet>summary,#view:fullscreen .flowdet>.muted{display:none}
+#view:fullscreen{background:#111;overflow:auto;padding:6px}#view:fullscreen>:not(details.flowdet):not(.mapwrap){display:none}#view:fullscreen .flowdet>summary,#view:fullscreen .flowdet>.muted{display:none}
 .sidenav button.on.soon{color:#171A1D}.sidenav button.on .badge{color:#171A1D;border-color:#171A1D}
 
 .bcard{margin:8px 0 14px;padding:10px;border:1px solid #333;border-left:3px solid #F28C28;background:#14181b;border-radius:4px}.bhead{margin-bottom:8px}
@@ -83,3 +83,52 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C
 .stepctl label{margin-right:8px}
 
 @media print{.sidenav,.topbar,header,#warn,.noprint,aside,.mapbar{display:none!important}body,main,#view{background:#fff!important;color:#000!important}.bcard,.chcard,.card{break-inside:avoid;border:1px solid #999!important}details>*{display:block!important}.stepctl{display:none!important}}
+
+/* ---- sade arayüz: iki sekme (Plan, Harita) ---- */
+.ph{position:sticky;top:0;z-index:30;gap:12px}
+.topnav{display:flex;gap:6px;order:2;margin:0 auto 0 8px}
+.topnav button{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 18px;font-size:15px;color:#dfe5e8}
+.topnav button.on{border-bottom-color:var(--fic,#F28C28);color:#fff;background:transparent}
+.topnav .ic{margin-right:6px;color:var(--muted)}
+#statusbar,.statusbar,#bottom,.bottom{display:none!important}
+.layout{grid-template-columns:minmax(0,1fr);max-width:1500px;margin:0 auto}
+body[data-tab="zincir"] .layout{grid-template-columns:320px minmax(0,1fr)}
+body[data-tab="zincir"] .layout>aside{order:-1;position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto}
+body:not([data-tab="zincir"]) .layout>aside{display:none}
+.panel .big{width:100%;padding:12px;font-size:15px;margin:6px 0 10px}
+.advbox{margin:8px 0;border-top:1px solid var(--line);padding-top:8px}.advbox summary{cursor:pointer;color:var(--muted);font-weight:600}
+@media(max-width:900px){body[data-tab="zincir"] .layout{grid-template-columns:1fr}body[data-tab="zincir"] .layout>aside{position:static;max-height:none}}
+/* plan kartları */
+.sumstrip{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.sumstrip .sc{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:130px}
+.sumstrip .sc b{display:block;font-size:22px;color:#fff}.sumstrip .sc span{font-size:12px;color:var(--muted)}
+.facsec{margin:0 0 22px}.facsec>.fh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
+.facsec .fh h3{margin:0;font-size:18px}.facsec .fh input{width:15em}.facsec .fh .muted{font-size:13px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.mcard{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--fic,#F28C28);border-radius:10px;padding:10px;display:grid;grid-template-columns:64px 1fr;gap:4px 10px;align-items:center}
+.mcard img{width:64px;height:64px;object-fit:contain;background:#0b1119;border-radius:8px;padding:4px}
+.mcard .mn{font-weight:700;font-size:14px;line-height:1.2}.mcard .cnt{font-size:22px;font-weight:800;color:#fff}.mcard .clk{display:inline-block;background:#0e3d3a;border:1px solid #20d6c6;border-radius:6px;padding:1px 8px;font-weight:700;font-size:13px;margin-left:6px}
+.mcard .rc{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.35}.mcard .sl{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.mcard .sl select{width:auto;padding:3px 6px}.mcard.sloop{border-left-color:#b78cff}
+.mcard.plant{border-left-color:#ffd166}
+/* harita: ortada, paneller üstte */
+.mapwrap{position:relative;background:#0a1017;border:1px solid var(--line);border-radius:10px;min-height:calc(100vh - 130px)}
+.mapwrap .mapmain{display:flex;flex-direction:column;align-items:center}
+.mapwrap .mapbar{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;background:#0d1520cc;border:1px solid var(--line);border-radius:10px;padding:6px 10px;backdrop-filter:blur(4px);justify-content:center;max-width:96%}
+.mapwrap svg.map{width:100%;height:calc(100vh - 130px);max-width:none;border:0;border-radius:10px}
+.mapwrap .note{display:none}
+.mapov{position:absolute;top:56px;z-index:6;width:330px;max-height:calc(100% - 70px);overflow:auto;background:#0d1520ee;border:1px solid var(--line);border-radius:10px;padding:10px;backdrop-filter:blur(4px)}
+.mapov.left{left:10px}.mapov.right{right:10px;width:320px;position:absolute}.mapov.drawer{right:10px;width:430px;max-height:calc(100% - 70px)}
+.mapov h4{margin:0 0 6px;color:var(--fic,#F28C28);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.mapov .xbtn{float:right;padding:2px 8px}
+.mapwrap .mapside{position:absolute;top:56px;right:10px;width:320px;max-height:calc(100% - 70px);overflow:auto;background:#0d1520ee;border:1px solid var(--line);border-radius:10px;padding:10px;z-index:6}
+#view:fullscreen{background:#05080c;padding:0;border:0;border-radius:0;overflow:hidden;width:100vw;height:100vh}
+#view:fullscreen .mapwrap{border:0;border-radius:0;min-height:100vh;height:100vh}
+#view:fullscreen .mapwrap svg.map{height:100vh;border-radius:0}
+#view:fullscreen .mapov,#view:fullscreen .mapwrap .mapside{max-height:calc(100vh - 70px)}
+.askq{background:#10242e;border:1px solid #2c6a82;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}
+.askq .qa{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.askq button.on{background:#0e665f;border-color:#20d6c6}
+body[data-tab="harita"] #warn{display:none}
+.mapwrap .mapbar{flex-wrap:wrap;gap:6px;padding:6px 8px}.mapwrap .mapbar button{padding:5px 9px;font-size:12px}.mapwrap .mapbar input{width:11em;padding:5px}
+.mapov.drawer .facbar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}.mapov.drawer .mgrid{grid-template-columns:1fr}.mapov.drawer .facsec .fh input{width:100%}
+.mapov.drawer .card{background:transparent;border:0;padding:0}
