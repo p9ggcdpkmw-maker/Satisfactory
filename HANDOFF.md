@@ -27,7 +27,7 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 - B2. [ENGELLİ: `landscape_tiles.json` (karo verisi) repoda ve makinede YOK, kullanıcıdan yeniden istenmeli] Su hattı tepe sınırı (karo `z_max`, küçük türetilmiş veri + `World.waterLift` hat taraması, estimated; "Arazi yüksekliği denemeleri"ne bak).
 - B3. Paketleme adımlarını (Packager/Unpackager) plana makine olarak ekle (şimdi yalnız metin uyarısı).
 - B4. Karma ham madde aynı noktada ayrı kutular; düğüm başı saat/shard <=%250; `sites.layout` gerçek düğüm dağılımının zincir boyutlandırmasına taşınması (şimdi zincir her ham maddeyi saf düğüm %100 sayıyor); koordinatın oyun içi biçimi.
-- B5. Taşıma: vagon kapasitesi `logistics.VEH`'e (32 slot x stack, platform 48, ~27,08 sn yanaşma), eşya başı tren çizelgesi/durak filtresi metni, çok bacaklı rota, zincir bağlantılarının harita çizgileri.
+- B5. Taşıma (vagon 32 slot x 4, yanaşma kamyon 8 sn / tren 27,08 sn wiki değerleri `VEH`'e işlendi 22 Aralık): eşya başı tren çizelgesi/durak filtresi metni, çok bacaklı rota, zincir bağlantılarının harita çizgileri.
 
 **Faz 3: Arayüz**
 - C1. Makine görselleri (23 ikonun hepsi gözle kontrol edildi 21 Aralık, adlarıyla uyuşuyor): [Madenci]->[Makine xN]->...->[Depot] soldan sağa düzen, Fabrika Paneli/Rehber/harita yan kutularında ikon, Dimensional Depot ikonu.

@@ -1,12 +1,12 @@
 // Taşıma önerisi: bant, boru, kamyon, tren, drone. Bant/boru hızı oyun verisinden (Docs); araç değerleri wiki.gg
 // (Truck 48 yuva, Freight Car 32 yuva / 2400 m³, Electric Locomotive 120 km/h, Drone 9 yuva, iniş+kalkış 51 sn).
-// Yüklenme süreleri ve gerçek yol/raylar bilinmez: araç sonuçları TAHMİN (status:'estimated') ve yalnızca karşılaştırma içindir.
+// Yanaşma/yükleme süreleri wiki.gg'den (kamyon istasyonda 8 sn, tren ~27,08 sn; kullanıcı kararı 22 Aralık: wiki değerleri kullanılsın); gerçek yol/raylar bilinmez: araç sonuçları TAHMİN (status:'estimated') ve yalnızca karşılaştırma içindir.
 (function (g) {
   const D = g.SFData || require('../data/gamedata.js');
   const ST = g.SFStacks || (function () { try { return require('../data/stacks.js'); } catch (e) { return null; } })();
   const VEH = {
-    truck: { name: 'Kamyon', slots: 48, kmh: 89, loadSec: 30, fluidM3: 3200, src: 'wiki.gg Truck' },
-    train: { name: 'Tren (1 lokomotif, 4 vagon)', slots: 32 * 4, kmh: 120, loadSec: 60, fluidM3: 2400 * 4, src: 'wiki.gg Freight Car, Electric Locomotive', cars: 4 },
+    truck: { name: 'Kamyon', slots: 48, kmh: 89, loadSec: 8, fluidM3: 3200, src: 'wiki.gg Truck' },
+    train: { name: 'Tren (1 lokomotif, 4 vagon)', slots: 32 * 4, kmh: 120, loadSec: 27.08, fluidM3: 2400 * 4, src: 'wiki.gg Freight Car, Electric Locomotive', cars: 4 },
     drone: { name: 'Drone', slots: 9, kmh: 252, loadSec: 102, fluidM3: 0, src: 'wiki.gg Drone (hız yakıta bağlı, en yüksek değer; iniş+kalkış 51 sn x2)' }
   };
   const stackOf = item => (ST && ST.stacks[item]) || 100; // bilinmiyorsa 100 (tahmin)
