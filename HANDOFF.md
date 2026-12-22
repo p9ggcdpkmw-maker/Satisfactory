@@ -18,7 +18,7 @@ Denetim yöntemi: her madde kodda `grep` ile arandı (`shared/`, `planner/`). A�
 Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabuk planlayıcıyı açıyor); `autopilot/` `cockpit/` klasörleri yalnız `tests/` karşılaştırması için duruyor. Artık yapılacak işte yok; klasör silme kararı kullanıcının.
 
 **Faz 1: Motor**
-- A1. Çıkış okları düzenlemesi (şu kadarı X'e, şu kadarı Depot'a). (Hedef adet+süre arayüzü YAPILDI: Rehber > "Üretim hızları nereden geliyor?" tablosunda adet/süre/Uygula, `state.sizingOv`; "Depot payı" satırı kullanıcı isteğiyle kaldırıldı, yapılmayacak.)
+- A1. (Depot hızı elle YAPILDI 22 Aralık: Zincir "Gönderilen/depolanan" satırında `data-deprate` girişi, `state.depotRates`; Uploader 240/dk, eşya başı 5 stack, fazlası Sink'e. KALAN: fabrikaya giden akışın oklarla elle bölünmesi.) (Hedef adet+süre arayüzü YAPILDI: Rehber > "Üretim hızları nereden geliyor?" tablosunda adet/süre/Uygula, `state.sizingOv`; "Depot payı" satırı kullanıcı isteğiyle kaldırıldı, yapılmayacak.)
 - A2. `ops.placeAware` plan düzeyinde hız (`run`); "Bu eşyayı üretme" eşya bazlı (şimdi tarif bazlı).
 - A3. Somersloop satırında net MW etkisi (şimdi yalnız çarpan notu); hız ölçülmedi.
 

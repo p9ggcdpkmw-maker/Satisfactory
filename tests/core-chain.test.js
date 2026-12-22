@@ -92,3 +92,10 @@ test('zincir: Depot\'a giden katı akış için Sink sayısı akışı karşıla
   const dep = ch.factories.flatMap(f => f.sends).filter(x => x.depot > 1e-6); assert.ok(dep.length > 0);
   dep.forEach(x => { if ((D.items[x.item].s || 0) > 0) { assert.ok(x.sink.count * 1200 >= x.depot - 1e-6); assert.equal(x.sink.mw, x.sink.count * 30); } else { assert.equal(x.sink, null); assert.ok(x.sinkBlocked); } });
 });
+test('zincir: Depot hızı elle belirlenir, fazlası Sink\'e, Uploader başına 240/dk', () => {
+  const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; const c = F.compute(st), item = 'Desc_Motor_C';
+  const base = Ch.build(c.plan, { depotItems: [item] }).factories.flatMap(f => f.sends).find(x => x.item === item && x.depot > 1e-6);
+  const ch = Ch.build(c.plan, { depotItems: [item], depotRates: { [item]: base.depot / 2 } }), x = ch.factories.flatMap(f => f.sends).find(y => y.item === item && y.depotMax > 1e-6);
+  assert.ok(Math.abs(x.depot - base.depot / 2) < 1e-6 && Math.abs(x.overToSink - base.depot / 2) < 1e-6); assert.equal(x.uploaders, Math.ceil(x.depot / 240)); assert.ok(x.fillMin > 0);
+  const big = Ch.build(c.plan, { depotItems: [item], depotRates: { [item]: 1e9 } }).factories.flatMap(f => f.sends).find(y => y.item === item && y.depotMax > 1e-6); assert.equal(big.overToSink, 0);
+});
