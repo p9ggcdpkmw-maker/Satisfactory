@@ -32,7 +32,7 @@ svg.map{width:100%;max-width:none;height:auto;background:#0a1017;border:1px soli
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.legend label{display:flex;align-items:center;gap:4px;color:#e8f1f8;font-size:12px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%}
 @media(max-width:860px){.layout{grid-template-columns:1fr}}
-.warnbox{background:#2a1d10;border:1px solid #7a4d1b;border-radius:8px;padding:6px 10px}.warnbox summary{cursor:pointer;font-size:13px}.warnbox div{border:0;background:none;padding:3px 0}
+.warns .warnl{background:#2a2410;border-color:#a98524}.warns .info{background:#1a1d20;border-color:#3a3f45}.graybox{background:#1a1d20!important;border-color:#3a3f45!important}.warnbox{background:#2a1d10;border:1px solid #7a4d1b;border-radius:8px;padding:6px 10px}.warnbox summary{cursor:pointer;font-size:13px}.warnbox div{border:0;background:none;padding:3px 0}
 
 svg.map{touch-action:none;cursor:grab}.mapbar{margin:.4rem 0;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
 

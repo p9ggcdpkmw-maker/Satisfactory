@@ -10,7 +10,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   pg.on('pageerror', e => errs.push('PAGE ' + e.message)); pg.on('console', m => m.type() === 'error' && errs.push('CON ' + m.text()));
   await pg.goto('http://localhost:8099/planner/index.html');
   await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd');
-  await pg.waitForSelector('#view table'); ok(await pg.locator('#view tbody tr').count() >= 5, 'plan tablosu satırları');
+  await go('plan'); await pg.waitForSelector('#view table'); ok(await pg.locator('#view tbody tr').count() >= 5, 'plan tablosu satırları');
   await pg.selectOption('#qPick', 'Desc_MotorLightweight_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd'); await pg.waitForSelector('[data-focus]');
   const nAll = await pg.locator('#flowbox g.fn').count(); await pg.locator('[data-focus="Desc_MotorLightweight_C"]').click();
   ok((await pg.locator('#flowbox g.fn').count()) < nAll, 'şema: hedef odağı düğümleri azaltır'); await pg.locator('[data-focus=""]').click();
@@ -60,6 +60,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   ok((await pg.locator('.chfoot').count()) > 0, 'zincir: kutu altı toplam/girdi/çıkış satırı'); { const z = await pg.locator('#view').innerText(); ok(z.includes('Bugün ne kuruyorum') && z.includes('Kurulum sırası') && z.includes('Neden bu yer') && (await pg.locator('[data-print]').count()) === 1, 'zincir: bugün ne kuruyorum, kurulum sırası, neden bu yer, yazdır'); }
   { await go('zincir'); const z = await pg.locator('#view').innerText(); ok(z.includes('Enerji (tek şebeke)') && z.includes('MW'), 'zincir: enerji şebekesi kutusu (tek şebeke, santral)'); ok(z.includes('Enerji takvimi (Tier Tier)'), 'zincir: enerji kutusunda Tier takvimi'); }
   await go('zincir'); await pg.waitForSelector('[data-facdone]'); await pg.locator('[data-facdone]').first().check(); ok(/1\/\d+ fabrika kuruldu/.test(await pg.locator('#view').innerText()), 'zincir: kurdum işareti ilerlemeyi günceller'); await pg.locator('[data-facdone]').first().uncheck();
+  { const wt = await pg.locator('#warn').innerHTML(); ok(!/class="err"/.test(wt) || /olmayan kaynak/.test(wt), 'uyarı: kırmızı yalnız plan çalışmaz durumunda'); }
   { await go('zincir'); await pg.locator('[data-facdone]').first().check(); const el = pg.locator('[data-trate="Desc_MotorLightweight_C"]').first(), v = +(await el.inputValue()); await el.evaluate((e, x) => { e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, String(v + 1)); await pg.waitForFunction(() => /tarifler sabit/.test(document.querySelector('#warn').textContent), null, { timeout: 60000 }); ok((await pg.locator('#warn [data-reselect]').count()) === 1, 'hız değişince tarifler sabit, "Tarifleri yeniden seç" düğmesi'); ok((await pg.locator('.chadd').count()) > 0, 'kurulu fabrikada yalnız eklenecekler yazılır'); await pg.locator('#warn [data-reselect]').click(); await pg.waitForFunction(() => !/tarifler sabit/.test(document.querySelector('#warn').textContent)); await go('zincir'); await pg.locator('[data-facdone]').first().uncheck(); await el.evaluate((e, x) => { e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, String(v)); }
   // işletme sekmesi: denetim, depot, asansör JSON, senaryo
   await go('isletme'); const t0 = await pg.locator('#view').innerText();
@@ -113,7 +114,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   // kabuk: üçüncü sekme
   await pg.goto('http://localhost:8099/index.html'); await pg.waitForTimeout(800);
   ok(await pg.frameLocator('#app').locator('h1').innerText().then(t => /planlay/i.test(t)), 'kabukta planlayıcı varsayılan açılır');
-  await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button'); await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd'); await pg.waitForSelector('svg[aria-label="Üretim akış şeması"]');
+  await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button'); await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '2'); await pg.click('#btnAdd'); await go('plan'); await pg.waitForSelector('svg[aria-label="Üretim akış şeması"]');
   ok((await pg.locator('svg[aria-label="Üretim akış şeması"] rect').count()) >= 6 && (await pg.locator('svg[aria-label="Üretim akış şeması"] path[marker-end]').count()) >= 6, 'plan: akış şeması kutu ve oklar');
   await pg.locator('svg[aria-label="Üretim akış şeması"]').screenshot({ path: '/tmp/claude-0/s/903510566499/scratchpad/flow.png' });
   { const sv = pg.locator('svg[aria-label="Üretim akış şeması"]'), t0 = await pg.getAttribute('#fg', 'transform'); await sv.hover(); await pg.mouse.wheel(0, -300); await pg.waitForTimeout(100); ok((await pg.getAttribute('#fg', 'transform')) !== t0, 'akış şeması: tekerlekle yakınlaştırma'); }
@@ -144,7 +145,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   // Uzay Asansörü kalan fazlar + tam sayı yerleşim + Depot modu
   await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button');
   await pg.selectOption('#qElevFrom', '5'); await pg.fill('#qElevMin', '600'); await pg.click('#btnElev');
-  await pg.waitForSelector('#view table'); ok((await pg.locator('#targets li').count()) >= 3, 'asansör: faz 5 hedefleri eklendi');
+  await go('plan'); await pg.waitForSelector('#view table'); ok((await pg.locator('#targets li').count()) >= 3, 'asansör: faz 5 hedefleri eklendi');
   await pg.click('[data-intlayout="1"]'); { const tx2 = await pg.locator('#view').innerText(); ok(tx2.includes('Tam sayı makine yerleşimi') && tx2.includes('Depot modu') && /Sink/.test(tx2), 'tam sayı yerleşim + Sink + Depot paneli'); }
   // gerçek .sav (yalnız yerel veri-ham/oyun/guncel.sav varsa; gitignore'lu, CI'da atlanır)
   const sav = path.join(R, 'veri-ham/oyun/guncel.sav');

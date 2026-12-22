@@ -33,7 +33,7 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 - C1. Makine görselleri (23 ikonun hepsi gözle kontrol edildi 21 Aralık, adlarıyla uyuşuyor): [Madenci]->[Makine xN]->...->[Depot] soldan sağa düzen, Fabrika Paneli/Rehber/harita yan kutularında ikon, Dimensional Depot ikonu.
 - C2. Harita: tam genişlik + katman düğmeleri üst şeritte, hammadde filtresi lejanttan ayrı, düğüm ayrıntısı, numaralı rota, harita PNG dışa aktarımı (PNG şimdi yalnız üretim şemasında). Harita ekran görüntüsüyle HİÇ kontrol edilmedi.
 - C3. Kurulum: plan A/B ekranı, telefon çıktısı (yalnız yazdır), fabrika adı değişince "kurdum" işareti kaybolur.
-- C4. Sadeleştirme: tek ekran akışı (üstte [hedef][hız][Save yükle][Planı çıkar]), sağ panel ayarları "Gelişmiş ayarlar"a, kısa metin/ayrıntı tıklayınca, tek "Nasıl okunur?" kutusu, uyarılar kırmızı/sarı/gri, açılış sekmesi (şimdi Ana Panel), gerçek "Malzemeler" sekmesi.
+- C4. Sadeleştirme: tek ekran akışı (üstte [hedef][hız][Save yükle][Planı çıkar]), sağ panel ayarları "Gelişmiş ayarlar"a, kısa metin/ayrıntı tıklayınca, tek "Nasıl okunur?" kutusu, uyarılar kırmızı/sarı/gri, gerçek "Malzemeler" sekmesi.
 
 **Faz 4: Küçük işler**
 - D1. Erken oyun geçici kurulum / yerinde tarif değişimi (yıkma sırasıyla).
@@ -42,20 +42,21 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 - D6. HARİTA NETLİĞİ: `assets/harita-oyun.jpg` 2000x2000 (552 KB), yakınlaşınca bulanık; kullanıcının FModel orijinali (yüksek çözünürlük) repoda/makinede YOK. Orijinal gelince 4096+ px JPEG ya da karo piramidi üret (kullanıcı bu dokunun commit'ine izin verdi). Önce orijinalin boyutunu sor.
 - D5. Kozmetik: eksik çeviriler, uzun iki dilli tarif adları, Fabrika Paneli uzun planda ekran görüntüsü, uydu kenar çözünürlüğü.
 
-**SORULAR (kullanıcıdan toplu; cevap gelince ilgili maddeye yaz ve bu listeden sil):**
-1. "Bu eşyayı üretme" (A2): (a) o eşyayı üreten TÜM tarifler yasaklansın, eşya dışarıdan/Depot'tan gelir varsayılsın; (b) yalnız alternatif tarifler yasaklansın, standart kalsın; (c) şimdiki gibi tarif bazlı kalsın?
-2. Taşıma (B5): tren/vagon için wiki değerleri (platform 48 slot, ~27,08 sn yanaşma) kullanılsın mı, yoksa mevcut temkinli 60 sn yükleme tahmini kalsın?
-3. Paketleme (B3): su uzak ve boru yetmezse Packager/Unpackager adımları plana otomatik mi girsin, yoksa yalnız öneri olarak çıkıp onaylayınca mı eklensin?
-4. Çıkış okları (A1): Depot'a giden miktarı elle belirleyince sabit adet/dk mi, yüzde mi girilsin?
-5. Sadeleştirme (C4): açılış sekmesi Plan mı Ana Panel mi olsun? "Malzemeler" sekmesi şimdiki Kurulum Rehberi mi kalsın, yoksa tüm fabrikaların toplam malzeme listesi + envanter karşılaştırması mı olsun?
-6. Uyarı renkleri (C4): kırmızı = plan çalışmaz (eksik kaynak, tıkanma), sarı = çalışır ama varsayım/verimsiz, gri = bilgi şeklinde olsun mu?
-7. Erken oyun geçici kurulum (D1): plan her Tier için ayrı fabrika sürümü mü versin (Tier 3'te şu tarifle kur, Tier 5'te şuna geç), yoksa yalnız yıkma/dönüştürme sırası mı yeterli?
-8. A/B plan ekranı (C3): hangi iki plan kıyaslansın: kayıtlı (dışa aktarılmış) iki plan mı, aynı hedefin iki ayarı (alternatif açık/kapalı, Somersloop var/yok) mı?
-9. Telefon çıktısı (C3): yazdır yeterli mi, yoksa ayrı sade sayfa (tek sütun, onay kutuları) mı?
-10. Harita PNG (C2): tüm harita mı, ekranda görünen bölge mi dışa aktarılsın?
-11. Nükleer atık (D3): yalnız uyarı notu mu yazılsın, yoksa atık depolama/Sink kısıtı ve Plutonyum döngüsü de modellensin mi?
-12. Direk/asansör/destek maliyeti (D3): wiki'den maliyet tablosu alınıp manual etiketle eklensin mi, adet de bant uzunluğundan tahmin edilsin mi (tahmin etiketli)?
+**KULLANICI KARARLARI (22 Aralık, sorulara cevap; uygulama durumu yanda):**
+1. "Bu eşyayı üretme" tarif bazlı KALIR (A2'nin eşya bazlı kısmı İPTAL).
+2. Taşıma: tren/kamyon için wiki değerleri kullanılsın (`logistics.VEH`).
+3. Paketleme: su uzaksa ve boru yetmiyorsa Packager/Unpackager adımları plana GİRER. "Uzak" eşiği kullanıcıdan net gelmedi: yükseklik >55 m ya da mesafe > 2 x `waterMaxKm` (varsayım, ayarlanabilir, notla yaz).
+4. Depot: miktar ELLE belirtilir; Uploader başına en çok 240/dk, eşya başı 5 stack; kalan Sink'e (Akıllı Ayırıcı taşan çıkışı).
+5. Açılış sekmesi: PLAN. Uyarı renkleri: kırmızı = plan çalışmaz, sarı = çalışır ama varsayım/verimsiz, gri = bilgi.
+6. Erken oyun/Tier (D1): yıkma/dönüştürme YOK. Plan "kurulacağı şekilde" versin; kullanıcı Tier 9 seçmişse tam plan; seçenekli (kullanıcı istediğini seçmekte özgür), değişince plan buna göre uyum sağlar.
+7. A/B (C3): aynı hedefin iki ayarı: alternatif tarif açık/kapalı ve Somersloop var/yok; plan oluşturmadan ÖNCE karşılaştırır, kullanıcı seçer; plan oluştuktan sonra da değişince plan uyum sağlar, "tüm oyunu görsün".
+8. Telefon çıktısı: yazdır kalsın; "ayrı sade sayfa" kullanıcı anlamadı, sonra konuşulacak.
+9. Harita PNG: TÜM harita dışa aktarılır.
+10. Nükleer atık: Sink kısıtı ve Plutonyum döngüsü de MODELLENİR.
+11. Direk/asansör/destek maliyeti: tahmin YOK; kesin veri yoksa yapılmaz, sonraya.
+12. Kullanıcı gerekli dosyaları (orijinal harita dokusu, `landscape_tiles.json`) kendisi temin edecek; gelince D6 ve B2.
 
+**BİTTİ (22 Aralık):** açılış sekmesi Plan (zincir), uyarı renkleri (kırmızı/sarı/gri, `showWarnings`);
 **BİTTİ (21 Aralık denetimi, listeden çıktı):** haritada plan fabrika pinleri (harf, kuruldu ✓) ve araca göre renkli bağlantı çizgileri (açıklama üzerine gelince tooltip, tıklayınca DEĞİL; konum yalnız "En fazla fabrika" > 0 iken var, yoksa haritada uyarı yazar), Overflow/Sink mantığı (kullanıcı açıkladı: "Overflow Splitter" ayrı bina DEĞİL; Depot (eşya başı 5 stack, 240/dk yükleme) dolunca Akıllı Ayırıcı'nın taşan çıkışı ayrı bantla AWESOME Sink'e gider ki fabrika durmasın; `chain.sends[].sink`, zincirde Depot satırında yazar), harita çift tık zoom, harita "Su noktaları" katmanı (`SFWaterZ`, noktalar; kıyı çizgisi yok), fabrika içi bölme metni (`ins[].feed`, "N banta böl, her hat ~M makine"), bant/boru parça adedi özeti (`chain.parts`, zincir enerji kutusunda), belirgin "Yeni plan" düğmesi (`#btnReset`, save kalır), külfet ağırlıkları ayarlarda (`state.burdenW`), Tier takvimi zincir enerji kutusunda, maksimum makine hızı girişi (`oMClk`), Power Shard satırı, santral yapım maliyeti, oynama süresi, alternatif eşiği ayarı, "HARD DRİVE" büyük harf, hazır şablon/Oto-Pilot bayrakları (eski motor, kapsam dışı), Ayarlar'da "Üretilmeyen tarifler", tek şebeke, canlı yeniden hesap, Somersloop otomatik/elle, iki ayrı stok, tarif seçimi zincire bağlı, save'den çıkarıcı/santral/küme, gerçek düğüm konumu, su yüksekliği (FModel), taşıma önerisi, 4 ana sekme, tam ekran harita, kurdum/malzeme/yıkma sırası.
 
 ---

@@ -16,7 +16,7 @@
   let flowLabels = true, flowHist = [], flowFut = [], flowPos = (() => { try { return JSON.parse(localStorage.getItem('sf-flowpos')) || {}; } catch (e) { return {}; } })(), nodeDrag = null, flowMoved = false, flowSel = null, flowT = { x: 0, y: 0, k: 1, auto: true }, recOpen = {}, recCache = {}, mapQ = '', encQ = '', lastAnalysis = null, saveInfo = null, measuring = false, mpts = [], picking = false;
   let mapFull = false, mapPure = false, mapUnused = false, mapBld = true, mapChain = true, mapWater = false, mapPlants = false, mapImg = true, mapKind = 'oyun', mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
   let placePick = [], simple = localStorage.getItem('sf-simple') !== '0';
-  let state = F.blank(), cur = null, tab = 'ana', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
+  let state = F.blank(), cur = null, tab = 'zincir', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
 
   // ---- veri/biçim ----
   const producible = [...new Set(D.recipes.filter(r => !r.o.some(([i]) => D.items[i].fic) && D.machines[r.m].kind === 'production').map(r => r.o[0][0]))].sort((a, b) => nm(a).localeCompare(nm(b)));
@@ -55,15 +55,15 @@
     explainTimer = setTimeout(() => { if (!cur || my !== explaining) return; try { C.planner.explainPlan(cur.plan); } catch (e) { /* sessiz */ } if (my === explaining) { view(); showWarnings(); } }, 30);
   }
   function showWarnings() {
-    if (!cur) return; const p = cur.plan, w = [];
-    if (p.vsStandardPct > 0.05) w.push(`<div class="info">Seçilen tarifler yalnız standart tariflere göre ${esc(p.objectiveLabel)} bakımından %${f1(p.vsStandardPct)} daha verimli.</div>`);
-    if (state.region) { const miss = W.scarcity(state.region).filter(o => o.missing && p.raw.some(r => r.item === o.res)).map(o => nm(o.res)); if (miss.length) w.push(`<div class="err">Seçili bölgede (${f1(state.region.km)} km) olmayan kaynak kullanılıyor: ${esc(miss.join(', '))}. Bölgeyi büyüt, ya da bu kaynak için başka bölgeden taşıma gerekir.</div>`); }
-    p.warnings.filter(x => x.type === 'verimsiz-secim').forEach(x => w.push(`<div class="err">${esc(x.text)}</div>`));
+    if (!cur) return; const p = cur.plan, red = [], yel = [], gray = [];
+    // Renkler: kırmızı = plan çalışmaz (eksik kaynak), sarı = çalışır ama varsayım/verimsiz/altyapı uyarısı, gri = bilgi.
+    if (p.vsStandardPct > 0.05) gray.push(`<div class="info">Seçilen tarifler yalnız standart tariflere göre ${esc(p.objectiveLabel)} bakımından %${f1(p.vsStandardPct)} daha verimli.</div>`);
+    if (state.region) { const miss = W.scarcity(state.region).filter(o => o.missing && p.raw.some(r => r.item === o.res)).map(o => nm(o.res)); if (miss.length) red.push(`<div class="err">Seçili bölgede (${f1(state.region.km)} km) olmayan kaynak kullanılıyor: ${esc(miss.join(', '))}. Bölgeyi büyüt, ya da bu kaynak için başka bölgeden taşıma gerekir.</div>`); }
+    p.warnings.filter(x => x.type === 'verimsiz-secim').forEach(x => yel.push(`<div class="warnl">${esc(x.text)}</div>`));
     const rest = p.warnings.filter(x => x.type !== 'verimsiz-secim');
-    if (rest.length) w.push(`<details class="warnbox"><summary>${rest.length} altyapı / yan ürün uyarısı (engel değil, bilgi)</summary>${rest.map(x => `<div>${esc(x.text)}</div>`).join('')}</details>`);
-    if (!cur.roadmap.unlockedKnown) w.push('<div class="info">Hangi tariflerin/binaların açık olduğu bilinmiyor (save okunmadı): yol haritasındaki kilit durumları "bilinmiyor" görünür.</div>');
-    const errs = w.filter(x => x.startsWith('<div class="err">')), rest2 = w.filter(x => !x.startsWith('<div class="err">'));
-    $('warn').innerHTML = effectHtml + errs.join('') + (rest2.length ? `<details class="warnbox"><summary>ℹ ${rest2.length} not ve bilgi (engel değil)</summary>${rest2.join('')}</details>` : '');
+    if (rest.length) yel.push(`<details class="warnbox"><summary>${rest.length} altyapı / yan ürün uyarısı (engel değil)</summary>${rest.map(x => `<div>${esc(x.text)}</div>`).join('')}</details>`);
+    if (!cur.roadmap.unlockedKnown) gray.push('<div class="info">Hangi tariflerin/binaların açık olduğu bilinmiyor (save okunmadı): yol haritasındaki kilit durumları "bilinmiyor" görünür.</div>');
+    $('warn').innerHTML = effectHtml + red.join('') + yel.join('') + (gray.length ? `<details class="warnbox graybox"><summary>ℹ ${gray.length} not ve bilgi</summary>${gray.join('')}</details>` : '');
   }
 
   // ---- sekmeler ----
