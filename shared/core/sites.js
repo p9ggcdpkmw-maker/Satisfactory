@@ -94,10 +94,13 @@
     const real = W.nodes.filter(n => n.res === e.item && n.type !== 'geyser' && n.cell.label === info.label && !W.isBlocked(n.i)).sort((a, b) => MULT[b.purity] - MULT[a.purity]);
     const nodes = real.map(n => MULT[n.purity]);
     const cap100 = nodes.reduce((a, x) => a + x * base, 0); if (!cap100) return null;
-    const clk = Math.max(clockMax || 1, Math.min(2.5, e.rate / cap100)), served = Math.min(e.rate, cap100 * 2.5);
+    // Bant tavanı: bir düğümün çıkışı tek banta gider (Tier profilinde en yüksek AÇIK bant). Oyun sonu (Mk.3 madenci, Mk.6 bant) kapasitesi ayrıca tutulur: "bu Tier'da yetersiz, oyun sonunda yeter" uyarısı için.
+    const bmax = Math.max(...L.belts().map(b => b.perMin)), bLate = D.machines.Build_ConveyorBeltMk6_C.perMin, ex3 = D.machines.Build_MinerMk3_C.ex.perMin, nodeCap = (x, clk) => Math.min(x * base * clk, bmax);
+    const lateCap = nodes.reduce((a, x) => a + Math.min(x * ex3 * 2.5, bLate), 0), capNow = clk => nodes.reduce((a, x) => a + nodeCap(x, clk), 0);
+    const clk = Math.max(clockMax || 1, Math.min(2.5, e.rate / cap100)), served = Math.min(e.rate, capNow(2.5));
     let rem = served, n = 0, power = 0, shards = 0; const list = [];
-    for (const x of nodes) { if (rem <= 1e-9) break; const take = Math.min(rem, x * base * clk), c = take / (x * base); rem -= take; const nd = real[n]; list.push({ i: nd.i, x: nd.x, y: nd.y, z: nd.z, purity: nd.purity, clock: c }); n++; power += m.mw * Math.pow(c, m.exp || 1.321929); if (c > 1 + 1e-9) shards += Math.ceil((c - 1) / 0.5 - 1e-9); }
-    return { count: n, power, shards, short: Math.max(0, e.rate - served), clock: clk, nodes: info.purity, list };
+    for (const x of nodes) { if (rem <= 1e-9) break; const take = Math.min(rem, nodeCap(x, clk)), c = take / (x * base); rem -= take; const nd = real[n]; list.push({ i: nd.i, x: nd.x, y: nd.y, z: nd.z, purity: nd.purity, clock: c }); n++; power += m.mw * Math.pow(c, m.exp || 1.321929); if (c > 1 + 1e-9) shards += Math.ceil((c - 1) / 0.5 - 1e-9); }
+    return { count: n, power, shards, short: Math.max(0, e.rate - served), lateCap, clock: clk, nodes: info.purity, list };
   }
   // çözümden modül nesneleri (modules.split ile aynı biçim) ve bağlantılar
   function build(plan, opts, X) {
@@ -114,7 +117,7 @@
       if (e.item !== 'Desc_Water_C') {
         const m = mods[homeOf[e.item]] || mods.hub, c = S.sup[e.item], info = c && W.sites(e.item).find(x => x.label === c.label), a = nodeAlloc(e, info, opts.minerClock || 1);
         let x = e;
-        if (a) { const sc = Math.ceil(a.short / (e.perExtractor || 1) - 1e-9); x = { ...e, stack: { ...e.stack, machines: a.count + sc }, powerMW: a.power + (e.rate ? e.powerMW * a.short / e.rate : 0), shards: a.shards, nodeClock: a.clock, nodes: a.nodes, nodeList: a.list, short: a.short }; }
+        if (a) { const sc = Math.ceil(a.short / (e.perExtractor || 1) - 1e-9); x = { ...e, stack: { ...e.stack, machines: a.count + sc }, powerMW: a.power + (e.rate ? e.powerMW * a.short / e.rate : 0), shards: a.shards, nodeClock: a.clock, nodes: a.nodes, nodeList: a.list, short: a.short, lateCap: a.lateCap }; }
         (m.extractors = m.extractors || []).push(x); m.machines += x.stack.machines; m.powerMW += x.powerMW; return;
       }
       const gross = Object.values(waterUse).reduce((a, b) => a + b, 0) || 1; // shortcut: tarifler suyu geri de üretir; net çıkarma brüt kullanıma orantılı bölünür, modüller arası su ticareti yok

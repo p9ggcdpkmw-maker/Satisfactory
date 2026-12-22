@@ -16,3 +16,13 @@ test('tier: erken profilde kurulamayan tarif/makine açıkça listelenir, geç p
   const early = T.audit(r.plan, 2), end = T.audit(late.plan, 9);
   assert.ok(early.length > 0 && early.every(x => /Tier \d+/.test(x))); assert.equal(end.length, 0);
 });
+test('tier: düğüm çıkışı seçili Tier\'ın en yüksek açık bantını aşmaz; eksik kalan "short" olarak görünür', () => {
+  const W = require('../shared/core/world.js'), D = require('../shared/data/gamedata.js');
+  for (const tier of [2, 5]) {
+    const st = F.blank(); st.targets = [{ item: 'Desc_IronIngot_C', rate: 1500 }]; st.maxFactories = 2; st.minerClock = 2.5; st.tierProfile = tier;
+    const c = F.compute(st), lim = T.limits(tier), ex = c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList && e.item === 'Desc_OreIron_C'); assert.ok(ex.length);
+    for (const e of ex) for (const n of e.nodeList) assert.ok(W.MULT[n.purity] * D.machines[e.extractor].ex.perMin * n.clock <= lim.beltPerMin + 1e-6, `Tier ${tier}: ${n.purity} ${n.clock}`);
+  }
+  const st = F.blank(); st.targets = [{ item: 'Desc_IronIngot_C', rate: 6000 }]; st.maxFactories = 1; st.minerClock = 2.5; st.tierProfile = 2;
+  const e = F.compute(st).modules.modules.flatMap(m => m.extractors || []).find(x => x.nodeList && x.item === 'Desc_OreIron_C'); assert.ok(e.short > 0 && e.lateCap > e.rate - e.short);
+});

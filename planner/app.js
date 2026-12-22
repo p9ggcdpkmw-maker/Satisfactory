@@ -59,6 +59,7 @@
     // Renkler: kırmızı = plan çalışmaz (eksik kaynak), sarı = çalışır ama varsayım/verimsiz/altyapı uyarısı, gri = bilgi.
     if (p.vsStandardPct > 0.05) gray.push(`<div class="info">Seçilen tarifler yalnız standart tariflere göre ${esc(p.objectiveLabel)} bakımından %${f1(p.vsStandardPct)} daha verimli.</div>`);
     if (state.tierProfile != null) C.tier.audit(p, state.tierProfile).forEach(x => red.push(`<div class="err">Tier profili: ${esc(x)}</div>`));
+    if (state.tierProfile != null && cur.modules) cur.modules.modules.forEach(m => (m.extractors || []).filter(e => e.short > 1e-6).forEach(e => red.push(`<div class="err">${esc(nm(e.item))}: bölge ${e.rate <= e.lateCap ? `oyun sonunda yeter (Mk.3 madenci, Mk.6 bant, ${f1(e.lateCap)}/dk), ama Tier ${state.tierProfile}'de (${esc(e.extractorName || '')}, bant sınırı) yetersiz: ${f1(e.short)}/dk eksik kalır` : `Mk.3 ile bile yetmez: ${f1(e.short)}/dk eksik`}.</div>`)));
     if (state.region) { const miss = W.scarcity(state.region).filter(o => o.missing && p.raw.some(r => r.item === o.res)).map(o => nm(o.res)); if (miss.length) red.push(`<div class="err">Seçili bölgede (${f1(state.region.km)} km) olmayan kaynak kullanılıyor: ${esc(miss.join(', '))}. Bölgeyi büyüt, ya da bu kaynak için başka bölgeden taşıma gerekir.</div>`); }
     p.warnings.filter(x => x.type === 'verimsiz-secim').forEach(x => yel.push(`<div class="warnl">${esc(x.text)}</div>`));
     const rest = p.warnings.filter(x => x.type !== 'verimsiz-secim');
