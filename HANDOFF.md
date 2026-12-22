@@ -24,7 +24,7 @@ Eski motorlar (Oto-Pilot, Kokpit): sitede görünmüyor (sekmeler `hidden`, kabu
 
 **Faz 2: Save ve konum**
 - B1. Haritada: çıkarıcı katmanı (kurulu düğümler zaten kırmızı halkalı; santral katmanı YAPILDI), Frack satelliti eşlemesi. (Kurulu fabrika kümesinde baskın makine ikonu YAPILDI, ekran görüntüsüyle bakıldı: varsayılan zoomda ~8 px, küçük.)
-- B2. [ENGELLİ: `landscape_tiles.json` (karo verisi) repoda ve makinede YOK, kullanıcıdan yeniden istenmeli] Su hattı tepe sınırı (karo `z_max`, küçük türetilmiş veri + `World.waterLift` hat taraması, estimated; "Arazi yüksekliği denemeleri"ne bak).
+- B2. (22 Aralık: `landscape_tiles.json` geldi, `tools/data/build-landscape.cjs` -> `shared/data/landscape.js` üretildi ama BAĞLANMADI: karolar bölgenin %25'ini kapsıyor ve z, düğüm z'siyle uyuşmuyor (r~0,2; eksen çevirmeyle en iyi 0,49). Yükseklik formülü ya da ham heightmap gerekiyor.)  [ENGELLİ: `landscape_tiles.json` (karo verisi) repoda ve makinede YOK, kullanıcıdan yeniden istenmeli] Su hattı tepe sınırı (karo `z_max`, küçük türetilmiş veri + `World.waterLift` hat taraması, estimated; "Arazi yüksekliği denemeleri"ne bak).
 - B3. Paketleme adımlarını (Packager/Unpackager) plana makine olarak ekle (şimdi yalnız metin uyarısı).
 - B4. Karma ham madde aynı noktada ayrı kutular; düğüm başı saat/shard <=%250; `sites.layout` gerçek düğüm dağılımının zincir boyutlandırmasına taşınması (şimdi zincir her ham maddeyi saf düğüm %100 sayıyor); koordinatın oyun içi biçimi.
 - B5. Taşıma (vagon 32 slot x 4, yanaşma kamyon 8 sn / tren 27,08 sn wiki değerleri `VEH`'e işlendi 22 Aralık): eşya başı tren çizelgesi/durak filtresi metni, çok bacaklı rota, zincir bağlantılarının harita çizgileri.
