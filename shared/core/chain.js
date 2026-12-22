@@ -78,9 +78,9 @@
     // Tek ortak şebeke: her fabrika kendi enerjisini yapmaz. Santraller yakıtın bulunduğu fabrikaya konur (ham madde ya da üreten satırın fabrikası), güç hattı oradan "Gelen"e gider.
     // o.fuel = freedom.compute().fuel; o.noSloopMW = Somersloop'suz toplam MW (verilirse artış ayrı satır).
     const fu = o.fuel, fi = fu ? (facOfRaw[fu.fuel] != null ? facOfRaw[fu.fuel] : (prodOf[fu.fuel] || []).length ? facOfRow[prodOf[fu.fuel][0][0].id] : facs.length - 1) : null;
-    const grid = { consumptionMW: plan.totals.powerMW, plants: fu ? [{ factory: letter(fi), gen: fu.gen, count: fu.count, fuel: fu.fuel, rate: fu.rate, water: fu.water }] : [], sloopExtraMW: o.noSloopMW != null ? plan.totals.powerMW - o.noSloopMW : 0 };
+    const grid = { consumptionMW: plan.totals.powerMW, plants: fu ? (o.fuels && o.fuels.length ? o.fuels : [fu]).map(x => ({ factory: letter(fi), gen: x.gen, count: x.count, fuel: x.fuel, rate: x.rate, water: x.water })) : [], sloopExtraMW: o.noSloopMW != null ? plan.totals.powerMW - o.noSloopMW : 0 };
     // Santral yapım maliyeti santralin fabrikasının malzemesine eklenir (direk/boru/su çıkarıcı hâlâ dahil değil).
-    if (fu) ((D.machines[fu.gen] || {}).cost || []).forEach(([it, q]) => { out[fi].materials[it] = (out[fi].materials[it] || 0) + q * fu.count; });
+    if (fu) (o.fuels && o.fuels.length ? o.fuels : [fu]).forEach(x => ((D.machines[x.gen] || {}).cost || []).forEach(([it, q]) => { out[fi].materials[it] = (out[fi].materials[it] || 0) + q * x.count; }));
     // Taşıma: fabrika konumu = madenci düğümlerinin ortalaması (where, cm). Konumsuz fabrika (montaj) için bağlı fabrikaların ortalaması. Konum yoksa transport null.
     const cen = out.map(f => { const w = f.miners.flatMap(m => m.where || []); return w.length ? { x: sum(w, n => n.x) / w.length, y: sum(w, n => n.y) / w.length } : null; });
     const pos = cen.map((c, i) => c || (() => { const nb = fl.filter(x => (x.f === i || x.t === i) && x.f !== x.t).map(x => cen[x.f === i ? x.t : x.f]).filter(Boolean); return nb.length ? { x: sum(nb, n => n.x) / nb.length, y: sum(nb, n => n.y) / nb.length } : null; })());
