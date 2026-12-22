@@ -104,3 +104,9 @@ test('zincir: yüksekteki su paketleme adımı alır', () => {
   const ch = Ch.build(c.plan, { maxFactories: 3, waterMaxKm: 0.001 }), w = ch.factories.filter(f => f.waterLift && f.waterLift.ok);
   for (const f of w) { assert.equal(!!f.waterPack, f.waterLift.verdict === 'yuksek' || f.waterLift.distM / 1000 > 0.002); if (f.waterPack) assert.ok(f.waterPack.packagers >= f.waterPack.unpackagers); }
 });
+test('zincir: su farkı hat üstü tepeden hesaplanır ve yüksekse paketleme alır (uçtan uca)', () => {
+  const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Cement_C', rate: 120 }]; st.maxFactories = 3; const c = F.compute(st);
+  const nodes = Object.fromEntries(((c.modules && c.modules.modules) || []).flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList]));
+  const w = Ch.build(c.plan, { maxFactories: 3, nodes }).factories.filter(f => f.waterLift && f.waterLift.ok); assert.ok(w.length > 0);
+  for (const f of w) { const l = f.waterLift; assert.ok(Math.abs(l.dzM - (Math.max(l.groundZM, l.ridgeZM == null ? -Infinity : l.ridgeZM) - l.waterZM)) < 1e-9); assert.equal(!!f.waterPack, l.verdict === 'yuksek' || l.distM / 1000 > 4); }
+});
