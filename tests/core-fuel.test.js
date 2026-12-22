@@ -11,8 +11,8 @@ test('santral yakıtı plana girer: güç ve makine artar, yakıt ve su üretili
   assert.ok(made, 'yakıt planda üretiliyor');
 });
 test('yakınsama: santral gücü, yakıtın kendi makinelerini de karşılar', () => {
-  const on = mk(true), mw = on.fuel.count * 75;
-  assert.ok(mw >= on.plan.totals.powerMW * 1.15 - 75, 'santral kapasitesi toplam gücü (yedek payla) karşılar');
+  const on = mk(true), D = require('../shared/data/gamedata.js'), mw = on.fuels.reduce((a, f) => a + f.count * D.machines[f.gen].gen.mw, 0);
+  assert.ok(mw >= on.plan.totals.powerMW * 1.15 - 250, 'santral kapasitesi toplam gücü (yedek payla) karşılar');
 });
 test('kurulu fabrika sayılırsa (have) plandan düşer', () => {
   const st = F.blank(); st.targets = [{ item: 'Desc_ComputerSuper_C', rate: 2 }]; st.fuelInPlan = false;

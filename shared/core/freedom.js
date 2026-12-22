@@ -22,7 +22,7 @@
   const altsByTier = pt => { const G = C.guide || require('./guide.js'); return D.recipes.filter(r => { if (!r.alt) return false; const a = G.altTier(r.id); return a.ok && a.buildTier <= pt; }).map(r => r.id); };
   // Pik MW: değişken güçlü satırlar (Converter, Particle Accelerator, Quantum Encoder) en yüksek çekişte; diğerleri sabit. Ortalama = (min+max)/2 olduğundan oran max/ortalama.
   const peakMW = plan => plan.totals.powerMW + plan.rows.reduce((s, r) => { if (!r.powerVariable) return s; const lo = r.powerRange[0], hi = r.powerRange[1], avg = (lo + hi) / 2; return s + (avg > 0 ? r.powerMW * (hi / avg - 1) : 0); }, 0);
-  const GEN_ORDER = ['Build_GeneratorCoal_C', 'Build_GeneratorFuel_C']; // otomatik sıra: Kömür -> Petrolden Yakıt; Nükleer yalnız kullanıcı isterse (fuelGen elle ya da Nükleer Kompleks)
+  const GEN_ORDER = ['Build_GeneratorCoal_C', 'Build_GeneratorFuel_C', 'Build_GeneratorNuclear_C']; // otomatik sıra: Kömür (yalnız Tier 1-2 makinelerin payı) -> Petrolden Yakıt -> Uranyum (son çare; atık planın dışında, uyarı çıkar)
   const oilPerFuel = (() => { const r = D.recipes.find(x => !x.alt && x.o.some(([i]) => i === 'Desc_LiquidFuel_C') && x.i.some(([i]) => i === 'Desc_LiquidOil_C')); return r ? r.i.find(([i]) => i === 'Desc_LiquidOil_C')[1] / r.o.find(([i]) => i === 'Desc_LiquidFuel_C')[1] : 1.5; })(); // standart Fuel tarifi (60 petrol -> 40 yakıt)
   function compute(state) {
     const st = migrate(state); LG.setDerate((st.beltPct || 100) / 100); const tl = st.tierProfile != null ? TR.limits(st.tierProfile) : null; LG.setCap(tl); // Tier profili: bant/boru/madenci sınırı (null = sınırsız)
@@ -56,14 +56,17 @@
       const gc = st.genClock || 1, manual = st.fuelGen && st.fuelGen !== 'auto', sc = Object.fromEntries(WD.scarcity(st.region).map(o => [o.res, o.cap])), capOf = it => (st.supplyCap && st.supplyCap[it] != null ? st.supplyCap[it] : sc[it] || 0);
       const rawUse = it => out.plan.raw.filter(r => r.item === it).reduce((a, r) => a + r.rate, 0), G = C.guide || require('./guide.js');
       // aşama: santral tipi + karşılayabileceği en çok MW (kaynak kapasitesi - ana planın kullandığı); manuel seçimde tek aşama, sınırsız
+      const t12Share = (() => { const tot = out.plan.totals.powerMW || 1; return out.plan.rows.filter(r => { const t = G.unlockOf(G.bRec(r.machine || '')).tier; return t == null || t <= 2; }).reduce((a, r) => a + r.powerMW, 0) / tot; })();
       const stages = (manual ? [st.fuelGen] : GEN_ORDER).map(gid => {
         const gen = D.machines[gid], f = D.genFuel.find(x => x.gen === gid); if (!gen || !gen.gen || !f) return null;
         if (!manual && st.tierProfile != null) { const t = G.unlockOf(G.bRec(gid)).tier; if (t != null && t > st.tierProfile) { fuelNotes.push(`${gen.n} Tier ${t}'de açılır (profil Tier ${st.tierProfile}): atlandı.`); return null; } }
         const raw = f.fuel === 'Desc_Coal_C' ? 'Desc_Coal_C' : f.fuel === 'Desc_LiquidFuel_C' ? 'Desc_LiquidOil_C' : null, per = raw === 'Desc_LiquidOil_C' ? f.perMin * oilPerFuel : f.perMin;
-        const capMW = manual || !raw ? Infinity : Math.max(0, capOf(raw) - rawUse(raw)) / per * gen.gen.mw; return { gid, gen, f, capMW };
+        const rawCap = manual || !raw ? Infinity : Math.max(0, capOf(raw) - rawUse(raw)) / per * gen.gen.mw;
+        // Kömür yalnız Tier 1-2 makinelerin güç payını besler (pay = o satırların MW'ı / toplam MW); sonrası Yakıt, o da yetmezse Uranyum
+        const coalShare = !manual && gid === 'Build_GeneratorCoal_C' ? t12Share : 1; return { gid, gen, f, rawCap, coalShare };
       }).filter(Boolean);
       if (stages.length) {
-        const alloc = need => { let left = need; const r = []; for (const sg of stages) { if (left <= 1e-9) break; const mw = Math.min(left, sg.capMW); if (mw > 1e-9) { r.push({ sg, n: Math.max(1, Math.ceil(mw / (sg.gen.gen.mw * gc) - 1e-9)), mw }); left -= mw; } } return { r, gap: Math.max(0, left) }; };
+        const alloc = need => { let left = need; const r = []; for (const sg of stages) { if (left <= 1e-9) break; const mw = Math.min(left, sg.rawCap, need * sg.coalShare); if (mw > 1e-9) { r.push({ sg, n: Math.max(1, Math.ceil(mw / (sg.gen.gen.mw * gc) - 1e-9)), mw }); left -= mw; } } return { r, gap: Math.max(0, left) }; };
         const ext = al => { const e = []; al.r.forEach(({ sg, n }) => { e.push({ item: sg.f.fuel, rate: n * sg.f.perMin * gc }); if (sg.f.water) e.push({ item: 'Desc_Water_C', rate: n * sg.f.water * gc }); }); return e; };
         const tgOf = e => { const tg = {}; st.targets.concat(e).forEach(t => { tg[t.item] = (tg[t.item] || 0) + t.rate; }); return Object.entries(tg).map(([item, rate]) => ({ item, rate })); };
         const needOf = pl => Math.max(0, (st.powerBasis === 'avg' ? pl.totals.powerMW : peakMW(pl)) * (1 + st.reserve) - installed);
@@ -74,6 +77,7 @@
         }
         if (al.r.length) { const o2 = solve(ext(al)); if (o2.plan.ok) { out = o2; fuels = al.r.map(({ sg, n }) => ({ gen: sg.gid, count: n, fuel: sg.f.fuel, rate: n * sg.f.perMin * gc, water: sg.f.water ? n * sg.f.water * gc : 0 })); fuelGap = al.gap; } }
         else fuelGap = 0;
+        if (fuels.some(x => x.gen === 'Build_GeneratorNuclear_C') && !manual) fuelNotes.push('Kömür (Tier 1-2 payı) ve petrol yetmedi, kalan güç Uranyum santraliyle karşılandı. Atık bu planın dışında kalıyor: Nükleer Kompleks kartından Sink ya da Ficsonium modunu aç.');
       }
     }
     const fuel = fuels[0] || null;

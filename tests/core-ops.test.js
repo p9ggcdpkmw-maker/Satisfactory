@@ -93,7 +93,7 @@ test('altCompare: iki plan da hesaplanır', () => {
   const r = O.altCompare(st); assert.ok(r.ok && r.std.machines > 0 && r.withAlt.machines > 0);
 });
 test('rescale: tarifler sabit kalır, hız artınca makine ve güç artar, fark yazılır', () => {
-  const O = require('../shared/core/ops.js'), F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_ModularFrameHeavy_C', rate: 10 }, { item: 'Desc_Motor_C', rate: 50 }];
+  const O = require('../shared/core/ops.js'), F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_ModularFrameHeavy_C', rate: 10 }, { item: 'Desc_Motor_C', rate: 50 }]; st.fuelGen = 'Build_GeneratorCoal_C';
   const cur = F.compute(st), r = O.rescale(st, cur, { Desc_Motor_C: 75 });
   assert.ok(r.ok && r.diff.powerMW > 0 && Object.values(r.diff.machines).every(v => v >= 0) && Object.keys(r.diff.machines).length > 0);
   assert.deepEqual(r.result.plan.rows.map(x => x.id).sort(), cur.plan.rows.map(x => x.id).sort());

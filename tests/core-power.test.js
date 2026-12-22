@@ -3,13 +3,15 @@ const F = require('../shared/core/freedom.js'), N = require('../shared/core/nucl
 const heavy = () => { const st = F.blank(); st.targets = [{ item: 'Desc_ComputerSuper_C', rate: 40 }]; return st; }; // 3 GW üstü plan
 const gens = c => (c.fuels || []).map(f => f.gen);
 test('güç: varsayılan yedek %20 ve pik esaslı boyutlandırma', () => { const st = F.blank(); assert.equal(st.reserve, 0.2); assert.equal(st.powerBasis, 'peak'); });
-test('güç: 3 GW üstünde gizli nükleer yok, kömür önce gelir', () => {
-  const c = F.compute(heavy()); assert.ok(c.ok && c.plan.totals.powerMW > 3000);
-  assert.ok(!gens(c).includes('Build_GeneratorNuclear_C') && c.fuel.gen !== 'Build_GeneratorNuclear_C'); assert.equal(gens(c)[0], 'Build_GeneratorCoal_C');
+test('güç: sıra Kömür (yalnız Tier 1-2 payı) -> Yakıt -> Uranyum; kaynak yetmeden sonraki aşamaya geçilmez', () => {
+  const c = F.compute(heavy()); assert.equal(gens(c)[0], 'Build_GeneratorCoal_C');
+  const D = require('../shared/data/gamedata.js'), mwOf = x => x.count * D.machines[x.gen].gen.mw, need = F.peakMW(c.plan) * 1.2;
+  assert.ok(mwOf(c.fuels[0]) < 0.5 * need, 'kömür yalnız Tier 1-2 payı'); assert.ok(c.fuels.reduce((a, x) => a + mwOf(x), 0) >= need - 1e-6);
+  assert.ok(gens(c).includes('Build_GeneratorFuel_C'), 'kalan güç Yakıt'); assert.ok(!gens(c).includes('Build_GeneratorNuclear_C'), 'petrol yettiği için Uranyum yok');
 });
-test('güç: kömür kapasitesi bitince yakıt, o da bitince açık MW raporlanır, nükleer kendiliğinden eklenmez', () => {
-  const st = heavy(); st.supplyCap = { Desc_Coal_C: 3000 }; const c = F.compute(st); assert.deepEqual(gens(c).slice(0, 2), ['Build_GeneratorCoal_C', 'Build_GeneratorFuel_C']);
-  const st2 = heavy(); st2.supplyCap = { Desc_Coal_C: 3000, Desc_LiquidOil_C: 100 }; const c2 = F.compute(st2); assert.ok(c2.fuelGapMW > 0); assert.ok(!gens(c2).includes('Build_GeneratorNuclear_C'));
+test('güç: petrol da yetmezse Uranyum son çare ve atık uyarısı', () => {
+  const st = heavy(); st.supplyCap = { Desc_Coal_C: 1e9, Desc_LiquidOil_C: 100 }; const c = F.compute(st);
+  assert.equal(gens(c)[0], 'Build_GeneratorCoal_C'); assert.equal(gens(c).at(-1), 'Build_GeneratorNuclear_C'); assert.ok(c.fuelNotes.some(x => /Atık/.test(x))); assert.equal(c.fuelGapMW, 0);
 });
 test('güç: pik esaslı santral sayısı ortalama esaslıdan az değil', () => {
   const a = heavy(); a.powerBasis = 'avg'; const p = heavy(); const ca = F.compute(a), cp = F.compute(p), cnt = c => c.fuels.reduce((s, f) => s + f.count, 0);
@@ -20,7 +22,7 @@ test('save modu: seçim yapılmadıysa santral eklenmez ve soru işaretlenir; Ko
   const ask = F.compute(st); assert.equal(ask.needsSaveChoice, true); assert.equal(ask.fuel, null);
   const full = F.compute(Object.assign(heavy(), { saveInfo: { installedMW: 0, usedNodes: [] } }));
   const keep = F.compute(Object.assign(heavy(), { saveInfo: { installedMW: 2000, usedNodes: [] }, saveMode: 'keep' })), ign = F.compute(Object.assign(heavy(), { saveInfo: { installedMW: 2000, usedNodes: [] }, saveMode: 'ignore' }));
-  const mw = c => c.fuels.reduce((s, f) => s + f.count * 75, 0); const needK = F.peakMW(keep.plan) * 1.2; assert.ok(mw(keep) < mw(ign) && mw(keep) + 2000 >= needK - 1e-6 && mw(keep) + 2000 < needK + 75 + 1e-6); // yalnız eksik MW, bir santral hassasiyetiyle assert.ok(Math.abs(mw(ign) - mw(full)) < 200);
+  const Dm = require('../shared/data/gamedata.js').machines, mw = c => c.fuels.reduce((s, f) => s + f.count * Dm[f.gen].gen.mw, 0); const needK = F.peakMW(keep.plan) * 1.2; assert.ok(mw(keep) < mw(ign) && mw(keep) + 2000 >= needK - 1e-6 && mw(keep) + 2000 < needK + 250 + 1e-6); // yalnız eksik MW, bir santral hassasiyetiyle assert.ok(Math.abs(mw(ign) - mw(full)) < 200);
   const enough = F.compute(Object.assign(heavy(), { saveInfo: { installedMW: 99999, usedNodes: [] }, saveMode: 'keep' })); assert.equal(enough.fuel, null);
 });
 test('ortak düğüm havuzu: nükleer kompleks ana planın kilitli düğümlerini kullanmaz ve çakışmayı bildirir', () => {

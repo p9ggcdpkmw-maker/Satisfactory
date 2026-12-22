@@ -461,3 +461,5 @@ Uzay Asansörü faz maliyetleri: wiki tablosu (`shared/data/space-elevator.js`) 
 
 
 Dalga 1 BİTTİ (22 Aralık): gizli nükleer kaldırıldı; otomatik güç sırası Kömür -> Yakıt (kaynak kapasitesi bitince sonrakine, açık MW kırmızı uyarı), Nükleer yalnız elle/Kompleks. reserve %20, `powerBasis` pik|avg (varsayılan pik; `F.peakMW`). `.sav` yüklüyse `saveMode` seçilene dek santral eklenmez (Koru / Bağımsız, `keepLocks`). Ortak düğüm havuzu: `world.setClaimed`, nükleer ana planın düğümlerini kullanmaz. Açık: UI testinde `.sav` mod düğmeleri yok; öncelik 1 Güç 2 İnşaat/Depo 3 Ana hedef 4 Nükleer yalnız nükleer-ana plan ayrımı kadar uygulanıyor (inşaat/depo ayrı düğüm tahsisi yok).
+
+Güç sırası (22 Aralık, kullanıcı kararı): Kömür yalnız Tier 1-2 makinelerin güç payını besler, kalanı Yakıt (petrol kapasitesine kadar), o da yetmezse Uranyum (atık uyarısıyla). `freedom.compute` stages/coalShare; `fuels[]` çoklu santral.

@@ -29,7 +29,7 @@ test('yol haritası: güç ilk, taşıma en son, modüller bağımlılık sıras
   assert.ok(R.unlockFor('Recipe_Alternate_PureIronIngot_C', null, 'tarif', 'x').how.includes('Hard Drive'));
 });
 test('özgürlük: tarif kilidi, yasak, "bende var", modül reddi, taşıma yeri değişir ve fark raporlanır', () => {
-  const c0 = F.compute(st0());
+  const c0 = F.compute(Object.assign(st0(), { fuelGen: 'Build_GeneratorCoal_C' })); // petrol modülü reddi: santral yakıtı petrolden gelmesin
   const c1 = F.change(c0, { have: { Desc_Plastic_C: 336 } });
   assert.ok(c1.ok); assert.ok(c1.changes.powerMW < 0, 'plastik hazırsa güç düşer');
   const c2 = F.change(c0, { rejected: ['Desc_LiquidOil_C'] }); assert.ok(c2.ok);
