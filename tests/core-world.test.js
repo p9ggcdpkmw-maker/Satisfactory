@@ -71,3 +71,8 @@ test('zincir: su kullanan fabrikaya su yüksekliği (waterLift) yazılır', () =
   const c = F.compute(st), nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])), w = Ch.build(c.plan, { nodes }).factories.map(f => f.waterLift).filter(Boolean);
   assert.ok(w.length > 0 && w.every(x => x.perMin > 0 && 'verdict' in x));
 });
+test('arazi karoları: tüm karolar çakışmasız, düğüm z\'lerinin çoğu karo aralığında', () => {
+  const L = require('../shared/data/landscape.js'), N = require('../shared/data/nodes.js').nodes; let n = 0, ok = 0;
+  for (const q of N) { const t = L.tiles[Math.floor(q[3] / L.cell) + ',' + Math.floor(q[4] / L.cell)]; if (!t) continue; n++; const z = q[5] / 100; if (z >= t[2] - 2 && z <= t[1] + 2) ok++; }
+  assert.equal(Object.keys(L.tiles).length, L.meta.count); assert.ok(n > 400 && ok / n > 0.8);
+});
