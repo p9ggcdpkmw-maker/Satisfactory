@@ -99,3 +99,8 @@ test('zincir: Depot hızı elle belirlenir, fazlası Sink\'e, Uploader başına 
   assert.ok(Math.abs(x.depot - base.depot / 2) < 1e-6 && Math.abs(x.overToSink - base.depot / 2) < 1e-6); assert.equal(x.uploaders, Math.ceil(x.depot / 240)); assert.ok(x.fillMin > 0);
   const big = Ch.build(c.plan, { depotItems: [item], depotRates: { [item]: 1e9 } }).factories.flatMap(f => f.sends).find(y => y.item === item && y.depotMax > 1e-6); assert.equal(big.overToSink, 0);
 });
+test('zincir: yüksekteki su paketleme adımı alır', () => {
+  const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Plastic_C', rate: 60 }]; st.maxFactories = 3; const c = F.compute(st);
+  const ch = Ch.build(c.plan, { maxFactories: 3, waterMaxKm: 0.001 }), w = ch.factories.filter(f => f.waterLift && f.waterLift.ok);
+  for (const f of w) { assert.equal(!!f.waterPack, f.waterLift.verdict === 'yuksek' || f.waterLift.distM / 1000 > 0.002); if (f.waterPack) assert.ok(f.waterPack.packagers >= f.waterPack.unpackagers); }
+});
