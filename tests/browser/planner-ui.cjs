@@ -197,7 +197,12 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
     await pg.click('#btnEnd'); await pg.waitForFunction(() => !/Plan hesaplanıyor/.test(document.querySelector('#warn').textContent), null, { timeout: 120000 }); ok((await pg.locator('#warn [data-scen]').count()) === 0 && (await pg.locator('.mcard').count()) > 5, 'oyun sonu düğmesi: tek plan, senaryo tablosu yok');
   }
   { // Yapım şeması sekmesi: kompakt kutular sütunlarda, aralarında oklar; ⚙ ile ayar açılır
-    await go('sema'); await pg.waitForSelector('svg.gedges > path', { state: 'attached' }); ok((await pg.locator('.gn .cn').count()) > 5 && (await pg.locator('svg.gedges > path').count()) > 5, 'yapım şeması: kompakt kutular ve oklar çizildi');
+    await go('sema'); await pg.waitForSelector('svg.gedges .ed', { state: 'attached' }); ok((await pg.locator('.gn .cn').count()) > 5 && (await pg.locator('svg.gedges .ed').count()) > 5, 'yapım şeması: kompakt kutular ve oklar çizildi');
+    { const n = pg.locator('.gn').nth(4); await n.scrollIntoViewIfNeeded(); const b0 = await n.boundingBox(); await pg.mouse.move(b0.x + 30, b0.y + 8); await pg.mouse.down(); await pg.mouse.move(b0.x + 130, b0.y + 90, { steps: 6 }); await pg.mouse.up(); const b1 = await n.boundingBox(); ok(Math.abs(b1.x - b0.x - 100) < 6 && Math.abs(b1.y - b0.y - 82) < 6, 'yapım şeması: kutu sürüklenir');
+      await pg.locator('[data-gz="+"]').click(); await pg.waitForSelector('svg.gedges .ed', { state: 'attached' }); ok((await pg.evaluate(() => JSON.parse(localStorage.getItem('sf-gpos') || '{}'))) && Object.keys(await pg.evaluate(() => JSON.parse(localStorage.getItem('sf-gpos') || '{}'))).length === 1, 'yapım şeması: konum kaydedildi, yakınlaştırmada korunur');
+      await pg.locator('.gn input[data-bk]').first().evaluate(e => e.click()); ok((await pg.locator('.gn.built').count()) === 1, 'yapım şeması: kuruldu işareti');
+      await pg.locator('[data-gfull]').click(); await pg.waitForTimeout(600); ok(await pg.evaluate(() => !!document.fullscreenElement && document.querySelectorAll('.gn').length > 5), 'yapım şeması: tam ekran'); await pg.evaluate(() => document.exitFullscreen()); await pg.waitForTimeout(400);
+      await pg.locator('[data-greset]').click(); await pg.waitForSelector('svg.gedges .ed', { state: 'attached' }); ok((await pg.evaluate(() => localStorage.getItem('sf-gpos'))) === null, 'yapım şeması: düzen sıfırlanır'); }
     await pg.locator('.cn .ed summary').first().evaluate(e => e.click()); ok(await pg.locator('.cn .edp input, .cn .edp select').first().isVisible(), 'yapım şeması: ⚙ ayar kutusu açılır');
   }
   { // sıfırla: her şey silinir, başlangıç ekranı

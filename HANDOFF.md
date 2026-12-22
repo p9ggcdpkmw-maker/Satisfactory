@@ -472,3 +472,5 @@ Plan kartları: her kutuda numara (M1 madenci, #n makine) ve '← girdi / → ç
 Plan sekmesi 'Şema (oklu)' görünümü: aynı kartlar derinliğe göre sütunlara dizilir, aralarına eşya adı + hızlı oklar çizilir (graphOf/drawGraphs, DOM ölçülür). Seçim localStorage sf-pgraph. Kenar hızı yalnız tek üretici varsa yazılır; çok üreticide yalnız eşya adı. Fabrikalar arası oklar yok (kartta 'Fab B' etiketi).
 
 GÜNCEL: oklu şema artık ayrı 'Yapım şeması' sekmesi (`sema`, `vSema`/`graphOf`, kompakt `.cn` kutular, ⚙ ile hız/Somersloop). Plan sekmesi yalnız kartlar (önceki Kartlar/Şema düğmesi kaldırıldı). Sekmeler: Plan, Yapım şeması, Harita.
+
+Yapım şeması (sema): kutular mutlak konumlu, sürüklenir (sf-gpos), yakınlaştırma +/−/Ctrl+tekerlek (sf-gzoom), tam ekran (#view fullscreen), 'kuruldu' işareti (sf-built), üstüne gelince bağlantı vurgusu, düzeni sıfırla. Sütun sırası barycenter ile.

@@ -90,16 +90,40 @@
     try { viewNow(); } finally { rendering = false; } if (again) { again = false; view(); }
   }
   const gcolor = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h},70%,62%)`; };
-  function drawGraphs() { document.querySelectorAll('.gin').forEach(g => { const edges = JSON.parse(g.dataset.edges || '[]'), r0 = g.getBoundingClientRect(), W = g.scrollWidth, H = g.scrollHeight, pos = id => { const e = g.querySelector('[data-nid="' + id + '"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left - r0.left, r: r.right - r0.left, y: r.top - r0.top + r.height / 2 }; };
-      const body = edges.map(([a, b, lab, it]) => { const p = pos(a), q = pos(b); if (!p || !q) return ''; const c = gcolor(it), x1 = p.r, x2 = q.l, mx = (x1 + x2) / 2, d = `M${x1},${p.y} C${x1 + 45},${p.y} ${x2 - 45},${q.y} ${x2},${q.y}`; return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2" opacity=".85" marker-end="url(#ar${gcolor(it).length})"/><text x="${mx}" y="${(p.y + q.y) / 2 - 3}" fill="${c}" font-size="11" text-anchor="middle" paint-order="stroke" stroke="#10161f" stroke-width="3">${esc(lab)}</text>`; }).join('');
-      const old = g.querySelector('svg.gedges'); if (old) old.remove(); g.insertAdjacentHTML('afterbegin', `<svg class="gedges" width="${W}" height="${H}" aria-hidden="true"><defs><marker id="ar${gcolor('x').length}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9fb0c3"/></marker></defs>${body}</svg>`); }); }
-  window.addEventListener('resize', () => { if (tab === 'sema') drawGraphs(); });
+  // Yapım şeması: kutular mutlak konumlu; sürüklenir, konum localStorage'da (sf-gpos) kalır; yakınlaştırma sf-gzoom; "kuruldu" işareti sf-built
+  let gZoom = Math.min(1.6, Math.max(0.4, +localStorage.getItem('sf-gzoom') || 1));
+  const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* özel mod */ } };
+  function mountGraphs() {
+    const saved = lsGet('sf-gpos', {}), built = lsGet('sf-built', {});
+    document.querySelectorAll('.graph').forEach(root => {
+      const g = root.querySelector('.gin'), sc = root.querySelector('.gsc'), fl = g.dataset.fl, edges = JSON.parse(g.dataset.edges || '[]'), nodes = [...g.querySelectorAll('.gn')], pos = {}, W = 190, GX = 130, GY = 18, PAD = 16, cols = [];
+      nodes.forEach(n => { n.style.left = '0px'; n.style.top = '0px'; (cols[+n.dataset.col] = cols[+n.dataset.col] || []).push(n); const k = fl + '|' + n.dataset.key; n.insertAdjacentHTML('afterbegin', `<label class="bt" title="Kuruldu"><input type="checkbox" data-bk="${esc(k)}"${built[k] ? ' checked' : ''}></label>`); n.classList.toggle('built', !!built[k]); });
+      const idx = {}; cols.forEach(c => c && c.forEach((n, i) => { idx[n.dataset.nid] = i; }));
+      const bary = n => { const ps = edges.filter(e => e[1] === n.dataset.nid).map(e => idx[e[0]]).filter(v => v != null); return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : idx[n.dataset.nid]; };
+      for (let pass = 0; pass < 3; pass++) cols.forEach((c, ci) => { if (!c) return; if (ci > 0) c.sort((a, b) => bary(a) - bary(b)); c.forEach((n, i) => { idx[n.dataset.nid] = i; }); });
+      let ci2 = 0; cols.forEach(c => { if (!c) return; let y = PAD; c.forEach(n => { const k = fl + '|' + n.dataset.key, s = saved[k]; pos[n.dataset.nid] = s ? { x: s.x, y: s.y } : { x: PAD + ci2 * (W + GX), y }; y += n.offsetHeight + GY; }); ci2++; });
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'gedges'); g.prepend(svg);
+      const by = Object.fromEntries(nodes.map(n => [n.dataset.nid, n]));
+      const place = () => { let mx = 0, my = 0; nodes.forEach(n => { const p = pos[n.dataset.nid]; n.style.left = p.x + 'px'; n.style.top = p.y + 'px'; mx = Math.max(mx, p.x + W); my = Math.max(my, p.y + n.offsetHeight); }); mx += PAD; my += PAD; g.style.width = mx + 'px'; g.style.height = my + 'px'; g.style.transform = `scale(${gZoom})`; sc.style.width = mx * gZoom + 'px'; sc.style.height = my * gZoom + 'px'; svg.setAttribute('width', mx); svg.setAttribute('height', my); };
+      const draw = () => { svg.innerHTML = '<defs><marker id="arw" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9fb0c3"/></marker></defs>' + edges.map(([a, b, lab, it]) => { const p = pos[a], q = pos[b]; if (!p || !q) return ''; const x1 = p.x + W, y1 = p.y + by[a].offsetHeight / 2, x2 = q.x, y2 = q.y + by[b].offsetHeight / 2, c = gcolor(it), dx = Math.max(40, Math.abs(x2 - x1) / 2); return `<g class="ed" data-a="${a}" data-b="${b}"><path d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}" fill="none" stroke="${c}" stroke-width="2" marker-end="url(#arw)"/><text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 4}" fill="${c}" font-size="11" text-anchor="middle" paint-order="stroke" stroke="#0d131b" stroke-width="3">${esc(lab)}</text></g>`; }).join(''); };
+      place(); draw(); let raf = 0; const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; place(); draw(); }); };
+      g.addEventListener('pointerdown', e => { const n = e.target.closest('.gn'); if (!n || e.target.closest('summary,input,select,button,label,.edp,a')) return; e.preventDefault(); n.setPointerCapture(e.pointerId); const p = pos[n.dataset.nid], sx = e.clientX, sy = e.clientY, ox = p.x, oy = p.y; n.classList.add('drag');
+        const mv = ev => { p.x = Math.max(0, ox + (ev.clientX - sx) / gZoom); p.y = Math.max(0, oy + (ev.clientY - sy) / gZoom); redraw(); };
+        const up = () => { n.removeEventListener('pointermove', mv); n.removeEventListener('pointerup', up); n.classList.remove('drag'); const s2 = lsGet('sf-gpos', {}); s2[fl + '|' + n.dataset.key] = { x: Math.round(p.x), y: Math.round(p.y) }; lsSet('sf-gpos', s2); }; n.addEventListener('pointermove', mv); n.addEventListener('pointerup', up); });
+      g.addEventListener('mouseover', e => { const n = e.target.closest('.gn'); const id = n && n.dataset.nid; g.classList.toggle('f', !!id); nodes.forEach(x => x.classList.remove('rel')); g.querySelectorAll('.ed').forEach(x => { const on = id && (x.dataset.a === id || x.dataset.b === id); x.classList.toggle('on', !!on); if (on) { by[x.dataset.a].classList.add('rel'); by[x.dataset.b].classList.add('rel'); } }); });
+      g.addEventListener('mouseleave', () => { g.classList.remove('f'); nodes.forEach(x => x.classList.remove('rel')); });
+      g.addEventListener('change', e => { const c = e.target.closest('input[data-bk]'); if (!c) return; const b2 = lsGet('sf-built', {}); if (c.checked) b2[c.dataset.bk] = 1; else delete b2[c.dataset.bk]; lsSet('sf-built', b2); c.closest('.gn').classList.toggle('built', c.checked); });
+      root.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); setZoom(gZoom + (e.deltaY < 0 ? 0.1 : -0.1)); }, { passive: false });
+    }); }
+  function setZoom(z) { gZoom = Math.min(1.6, Math.max(0.4, Math.round(z * 10) / 10)); try { localStorage.setItem('sf-gzoom', gZoom); } catch (e) { /* özel mod */ } if (tab === 'sema') view(); }
+  document.addEventListener('fullscreenchange', () => { if (tab === 'sema') view(); });
+  window.addEventListener('resize', () => { if (tab === 'sema') mountGraphs(); });
   function viewNow() {
     renderTabs(); renderTargets();
     const v = $('view'), fn = { ana: vHome, plan: vPlan, hammadde: vRaw, zincir: vPlanCards, sema: vSema, zincirx: vChain, rehber: vGuide, fabrika: vFab, moduller: vMods, harita: vMap, tasima: vLinks, yol: vRoad, isletme: vOps, kaynak: vSrc, akis: vAkis, yerlesim: vYerlesim, ansiklopedi: vEnc, alt: vAlt, harddrive: vHd, kayit: vRec }[tab];
     if (!cur && !NOPLAN.has(tab)) v.innerHTML = '<p class="muted">Soldan oyun sonu planını kur ya da "Elle hedef ekle"yi aç. Plan otomatik hesaplanır.</p>'; else v.innerHTML = fn();
     renderStatus(); renderBottom();
-    if (tab === 'sema') drawGraphs();
+    if (tab === 'sema') mountGraphs();
     if (tab === 'harita') bindMap();
     if (tab === 'isletme') refreshIdb();
   }
@@ -430,15 +454,15 @@
       return `<div class="mcard">${img(m.extractorId)}<div><div><span class="nb">M${k + 1}</span><span class="cnt">${m.count}×</span></div><div class="mn">${esc(m.extractor)}</div></div><div class="rc">${r1(m.rate)}/dk ${esc(nameOf(nm(m.item || m.name)))}</div>${links(f, { m: k, mi: m })}${mc}</div>`; };
     const pkcard = (p, compact) => compact ? `<div class="cn">${img(p.machineId)}<div class="ct"><div><b>${p.count}× ${esc(p.machine)}</b></div><div class="cr">${esc(p.recipe)} · ${r1(p.rate)} Su/dk</div></div></div>` : `<div class="mcard">${img(p.machineId)}<div><div><span class="cnt">${p.count}×</span><span class="clk">%100</span></div><div class="mn">${esc(p.machine)}</div></div><div class="rc"><b>${esc(p.recipe)}</b><br>${r1(p.rate)} Su/dk · ${r1(p.powerMW)} MW · su uzak/yüksek, paketli taşınır</div></div>`;
     const pcard = p => `<div class="mcard plant">${img(p.gen)}<div><div><span class="cnt">${p.count}×</span></div><div class="mn">${esc((D.machines[p.gen] || {}).n || p.gen)}</div></div><div class="rc">${esc(nameOf(nm(p.fuel)))} ${r1(p.rate)}/dk${p.water ? ' · su ' + r1(p.water) + ' m³/dk' : ''}</div></div>`;
-    // Şema: aynı kartlar sütunlara (derinlik) dizilir, kartlar arası oklar çizilir (çizim drawGraphs'ta, DOM ölçülerek)
+    // Şema: aynı kartlar sütunlara (derinlik) dizilir, kartlar arası oklar çizilir (çizim mountGraphs'ta)
     const graphOf = f => { const WATER = 'Desc_Water_C', nid = { }, depth = {}, edges = [];
       f.miners.forEach((m, k) => { nid['m' + k] = m; depth['m' + k] = 0; }); f.steps.forEach(s => { depth['s' + s.n] = 1; });
       const prod = (it, selfId) => [...f.miners.map((m, k) => m.item === it ? 'm' + k : null), ...f.steps.map(s => 's' + s.n !== selfId && s.out.some(o => o.item === it) ? 's' + s.n : null)].filter(Boolean);
       f.steps.forEach(s => { const id = 's' + s.n; [...s.in.map(x => [x.item, x.name, x.rate]), ...(s.water ? [[WATER, 'Su', s.water]] : [])].forEach(([it, n, rate]) => { const ps = prod(it, id); ps.forEach(p => edges.push([p, id, nameOf(nm(n)) + (ps.length === 1 ? ' ' + r1(rate) : ''), it])); }); });
       for (let i = 0; i < f.steps.length + 1; i++) edges.forEach(([a, b]) => { if (b[0] === 's' && depth[b] < depth[a] + 1 && depth[a] < f.steps.length + 1) depth[b] = depth[a] + 1; });
       const cols = []; Object.keys(depth).forEach(id => { (cols[depth[id]] = cols[depth[id]] || []).push(id); });
-      const html = id => id[0] === 'm' ? mcard(f.miners[+id.slice(1)], +id.slice(1), f, true) : card(f.steps.find(s => 's' + s.n === id), f, true);
-      return `<div class="graph"><div class="gin" data-edges="${esc(JSON.stringify(edges))}">${cols.map(c => c ? `<div class="gcol">${c.map(id => `<div class="gn" data-nid="${id}">${html(id)}</div>`).join('')}</div>` : '').join('')}${f.packSteps && f.packSteps.length ? `<div class="gcol">${f.packSteps.map(x => pkcard(x, true)).join('')}</div>` : ''}</div></div>`; };
+      const keyOf = id => id[0] === 'm' ? 'm:' + f.miners[+id.slice(1)].item : 's:' + f.steps.find(s => 's' + s.n === id).id, html = id => id[0] === 'm' ? mcard(f.miners[+id.slice(1)], +id.slice(1), f, true) : card(f.steps.find(s => 's' + s.n === id), f, true), maxd = Math.max(0, ...Object.values(depth));
+      return `<div class="graph"><div class="gsc"><div class="gin" data-fl="${esc(f.letter)}" data-edges="${esc(JSON.stringify(edges))}">${Object.keys(depth).map(id => `<div class="gn" data-nid="${id}" data-key="${esc(keyOf(id))}" data-col="${depth[id]}">${html(id)}</div>`).join('')}${(f.packSteps || []).map((x, k) => `<div class="gn" data-nid="p${k}" data-key="p:${k}" data-col="${maxd + 1}">${pkcard(x, true)}</div>`).join('')}</div></div></div>`; };
     const secOf = (f, noBtn) => { const id = idOf(f), nmv = (state.facNames || {})[id] || '';
       return `<section class="facsec"><div class="fh"><h3>Fabrika ${f.letter}</h3><input data-fid="${esc(id)}" type="text" maxlength="40" value="${esc(nmv)}" placeholder="${esc(f.name.replace(' fabrikası', ''))}" aria-label="Fabrika adı"> <span class="muted">${f.machines} makine · ${r1(f.powerMW)} MW</span> ${noBtn ? '' : `<button type="button" data-fac="${esc(id)}">📍 Haritada göster</button>`}</div>
         ${tab === 'sema' ? graphOf(f) : `<div class="mgrid">${f.miners.map((m, k) => mcard(m, k, f)).join('')}${f.steps.map(s => card(s, f)).join('')}${(f.packSteps || []).map(pkcard).join('')}${gr.plants.filter(p => p.factory === f.letter).map(pcard).join('')}</div>`}</section>`; };
@@ -453,7 +477,8 @@
       <p><b>Kutuları okuma:</b> #1, #2 makine numarasıdır; "← girdi: #3" o malzemenin hangi kutudan geldiğini, "→ çıktı: #5, Fab B, Depot" nereye gittiğini gösterir. M1 madenci kutusudur.</p>
       <details><summary>Hedef listesi (${tg.length})</summary><ul>${list}</ul></details></details>`;
   }
-  function vSema() { const c = planCtx(); return `<p class="muted">Yapım şeması: her fabrika ayrı. Oklar malzeme akışını gösterir; ⚙ ile makine hızı ve Somersloop ayarlanır.</p>${c.FS.map(f => c.secOf(f, true)).join('') || '<p class="muted">Fabrika yok.</p>'}`; }
+  function vSema() { const c = planCtx(); return `<div class="semawrap"><div class="gtool"><button type="button" data-gz="-" title="Uzaklaştır">−</button><span>%${Math.round(gZoom * 100)}</span><button type="button" data-gz="+" title="Yakınlaştır (Ctrl+tekerlek)">+</button><button type="button" data-greset>⟲ Düzeni sıfırla</button><button type="button" data-gfull>⛶ Tam ekran</button><span class="muted">Kutuyu sürükle · üstüne gelince bağlantıları öne çıkar · ☐ kuruldu işareti · ⚙ hız/Somersloop</span></div>${c.FS.map(f => c.secOf(f, true)).join('') || '<p class="muted">Fabrika yok.</p>'}</div>`; }
+  $('view').addEventListener('click', e => { const z = e.target.closest('[data-gz]'); if (z) { setZoom(gZoom + (z.dataset.gz === '+' ? 0.1 : -0.1)); return; } if (e.target.closest('[data-greset]')) { try { localStorage.removeItem('sf-gpos'); } catch (x) { /* özel mod */ } view(); return; } if (e.target.closest('[data-gfull]')) { if (document.fullscreenElement) document.exitFullscreen(); else $('view').requestFullscreen().catch(() => {}); } });
   function vPlanCards() { const c = planCtx(); return `${planWhy(c)}<div class="sumstrip">${c.sum}</div>${c.FS.map(f => c.secOf(f)).join('') || '<p class="muted">Fabrika yok.</p>'}`; }
   function vChain() {
     const hasSl = Object.keys(state.sloops || {}).length || Object.keys(state.sloopUser || {}).some(k => state.sloopUser[k] > 0);
