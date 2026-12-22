@@ -490,7 +490,7 @@
       <td>${r.inputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td><td>${r.outputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td>
       <td><button type="button" data-forbid="${r.id}">Yasakla</button></td></tr>`;
     }).join('');
-    return `${flowSvg()}<p><b>${t.machines}</b> yapı · <b>${f1(t.powerMW)}</b> MW <span class="tag est">${esc(p.status)}</span> · amaç: ${esc(p.objectiveLabel)} · <label>Tier profili <select id="tierSel" aria-label="Tier profili"><option value="">Sınırsız</option>${C.tier.PROFILES.map(x => `<option value="${x.tier}"${state.tierProfile === x.tier ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>${state.tierProfile != null ? tierNote() : ''} · <button type="button" id="abBtn" aria-pressed="${abOn}">${abOn ? 'A/B karşılaştırmayı kapat' : 'A/B karşılaştır (alternatif × Somersloop)'}</button> · <button type="button" id="placeAw" title="Fabrikalar arası akışı azaltan alternatifleri bulur; ~15 sn sürebilir">yerleşime göre sadeleştir</button> <span id="placeAwOut"></span>${state.forbid.length ? ` · <button type="button" id="clrForbid">${state.forbid.length} yasağı kaldır</button>` : ''}${Object.keys(state.locks).length ? ` · <button type="button" id="clrLocks">kilitleri kaldır</button>` : ''}</p>${abOn ? abPanel() : ''}
+    return `${flowSvg()}<p><b>${t.machines}</b> yapı · <b>${f1(t.powerMW)}</b> MW <span class="tag est">${esc(p.status)}</span> · amaç: ${esc(p.objectiveLabel)} · <label>Tier profili <select id="tierSel" aria-label="Tier profili"><option value="">Sınırsız</option>${C.tier.PROFILES.map(x => `<option value="${x.tier}"${state.tierProfile === x.tier ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>${state.tierProfile != null ? tierNote() : ''} · <button type="button" id="abBtn" aria-pressed="${abOn}">${abOn ? 'A/B karşılaştırmayı kapat' : 'A/B karşılaştır (alternatif × Somersloop)'}</button> · <button type="button" id="placeAw" title="Fabrikalar arası akışı azaltan alternatifleri bulur; ~15 sn sürebilir">yerleşime göre sadeleştir</button> <span id="placeAwOut"></span>${state.forbid.length ? ` · <button type="button" id="clrForbid">${state.forbid.length} yasağı kaldır</button>` : ''}${Object.keys(state.locks).length ? ` · <button type="button" id="clrLocks">kilitleri kaldır</button>` : ''}</p>${abOn ? abPanel() : ''}${nucPanel()}
     <table><thead><tr><th>Ürün</th><th>Tarif ve neden</th><th>Makine</th><th class="n">Adet</th><th class="n">MW</th><th>Girdi /dk</th><th>Çıktı /dk</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     ${shardLine()}
     ${intPanel(p)}
@@ -780,6 +780,30 @@ ${nodeInfo()}</aside></div>`;
   // Somersloop'u sistem seçer (ops.sloopAuto: aday satıra tak, planı yeniden çöz, kazanç/maliyet); plan eski imza için korunur.
   // A/B: aynı hedefin dört ayarı (alternatif tarifler açık/kapalı x Somersloop yok/var). Plan değişince (abOn açıkken) otomatik yeniden hesaplanır.
   const tierNote = () => { const l = C.tier.limits(state.tierProfile); return ` <span class="muted">bant en çok Mk.${l.beltMk} (${l.beltPerMin}/dk), boru ${l.pipeMk ? 'Mk.' + l.pipeMk + ' (' + l.pipePerMin + ' m³/dk)' : 'yok'}, madenci Mk.${l.minerMk}; yalnız bu Tier'da kurulabilen alternatifler. Bölge kapasitesi hâlâ Mk.3 varsayar.</span>`; };
+  // Opsiyonel nükleer / plütonyum / Ficsonium kompleksi: ana fabrikalardan ayrı plan (shared/core/nuclear.js). Hesap 1-2 sn sürer: 250 ms debounce, sonuç önbellekte.
+  let nucCache = null, nucTimer = null;
+  const nucKey = () => JSON.stringify([state.nuclear, state.tierProfile, state.genClock, state.standardOnly, state.unlockedAlt, state.have, state.waterMaxKm, state.minerClock, state.region]);
+  function nucPanel() {
+    const nu = state.nuclear || { mode: 'off', plants: 1 }, sel = `<select id="nucMode" aria-label="Nükleer atık modu">${C.nuclear.MODES.map(m => `<option value="${m.id}"${nu.mode === m.id ? ' selected' : ''}>${esc(m.label)}</option>`).join('')}</select>`;
+    const head = `<b>Nükleer / Plütonyum döngüsü</b> <span class="muted">(isteğe bağlı, ana fabrikalardan ayrı; güç ihtiyacı olmasa da kurulabilir)</span> · Atık: ${sel}${nu.mode === 'off' ? '' : ` · Uranyum santrali <input id="nucPlants" type="number" min="1" max="50" step="1" value="${nu.plants}" style="width:4.5em" aria-label="Uranyum santrali adedi">`}`;
+    if (nu.mode === 'off') return `<div class="card">${head}</div>`;
+    const key = nucKey(); if (!nucCache || nucCache.key !== key) { clearTimeout(nucTimer); nucTimer = setTimeout(() => { nucCache = { key, r: C.nuclear.build(state, nu) }; if (state.nuclear && state.nuclear.mode !== 'off') view(); }, 250); if (!nucCache) return `<div class="card">${head}<p class="muted">hesaplanıyor…</p></div>`; }
+    const r = nucCache.r, stale = nucCache.key !== key; if (!r.ok) return `<div class="card">${head}<p class="err">${esc(r.error || 'hesaplanamadı')}</p></div>`;
+    const nodes = Object.fromEntries(((r.res.modules && r.res.modules.modules) || []).flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList]));
+    const ch = C.chain.build(r.plan, { nm, maxFactories: 1, waterMaxKm: state.waterMaxKm, nodes, depotItems: r.sinkItems, sinkItems: r.sinkItems }), fac = ch.factories[0], w = r.plan.raw.find(x => x.item === 'Desc_Water_C'), sk = fac && fac.sends.find(x => x.sink && r.sinkItems.includes(x.item)), wl = fac && fac.waterLift, wp = fac && fac.waterPack;
+    const row = (a, b) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`, pl = r.plants;
+    const warns = r.warnings.map(x => `<div class="err">${esc(x)}</div>`).join('');
+    return `<div class="card">${head}${stale ? ' <span class="muted">güncelleniyor…</span>' : ''} <span class="tag est">hesaplanan</span>${warns}
+      <table><tbody>${row('Santral', `${pl.uranium} Uranyum${pl.plutonium ? ' + ' + pl.plutonium + ' Plütonyum' : ''}${pl.ficsonium ? ' + ' + pl.ficsonium + ' Ficsonium' : ''} (toplam ${pl.total}; kısmi yükte saat altı çalışır)`)}
+        ${row('Yakıt çubuğu /dk', `Uranyum ${f3(r.rods.uranium)} · Plütonyum ${f3(r.rods.plutonium)}${r.rods.ficsonium ? ' · Ficsonium ' + f3(r.rods.ficsonium) : ''}`)}
+        ${row('Uranyum Atığı /dk', `üretilen ${f1(r.waste.uranium.made)} → tüketilen ${f1(r.waste.uranium.used)}`)}
+        ${r.mode === 'ficsonium' ? row('Plütonyum Atığı /dk', `üretilen ${f1(r.waste.plutonium.made)} → Ficsonium'a tüketilen ${f1(r.waste.plutonium.used)}`) : row('Plütonyum çubukları', sk ? `${f3(sk.overToSink)}/dk AWESOME Sink'e (${sk.sink.count} Sink, ${sk.sink.mw} MW)` : 'Sink yok')}
+        ${row('Güç', `üretim ${f1(r.mwGen)} MW − tesis tüketimi ${f1(r.mwUse)} MW = net ${f1(r.mwNet)} MW`)}
+        ${row('Su', `${f1(r.water)} m³/dk${w ? ` (toplam çekim ${f1(w.rate)}; ${w.stack.machines} Water Extractor, ${f1(w.powerMW)} MW)` : ''}${wl && wl.ok ? `; en yakın su ${(wl.distM / 1000).toFixed(1)} km, fark ${f1(wl.dzM)} m → ${esc({ duz: 'düz boru', pompa: wl.pumps + ' pompa', yuksek: 'yüksek: paketleme' }[wl.verdict])}${wp ? ` (${wp.packagers} Packager + ${wp.unpackagers} Unpackager)` : ''}` : ''}`)}
+        ${row('Somersloop', 'Santrallere takılamaz (Docs: yuva yok); yalnız destekleyen üretim makinelerine, A/B ve Somersloop bütçesindeki gibi')}
+      </tbody></table>
+      <details><summary>${r.plan.rows.length} tarif, ${r.plan.totals.machines} makine</summary><ul>${r.plan.rows.map(x => `<li>${esc(L(x.name))}${x.alt ? ' (alt.)' : ''}: ${x.stack.machines} × ${esc(L(x.machineName))}</li>`).join('')}</ul></details></div>`;
+  }
   let abOn = false, abCache = null;
   function abCompute() {
     const bud = Math.max(0, Math.floor(+($('qSloop') || {}).value || 0)), key = JSON.stringify([state, bud]); if (abCache && abCache.key === key) return abCache;
@@ -844,6 +868,7 @@ ${nodeInfo()}</aside></div>`;
   $('targets').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { state.targets.splice(+b.dataset.rm, 1); recalc(); } };
   $('view').addEventListener('change', e => {
     const t = e.target;
+    if (t.id === 'nucMode' || t.id === 'nucPlants') { const cur2 = state.nuclear || { mode: 'off', plants: 1 }; state.nuclear = { mode: t.id === 'nucMode' ? t.value : cur2.mode, plants: t.id === 'nucPlants' ? Math.min(50, Math.max(1, Math.floor(+t.value || 1))) : cur2.plants }; persist(); view(); return; }
     if (t.id === 'tierSel') { change(() => { state.tierProfile = t.value === '' ? null : +t.value; }, 'Tier profili değişti'); return; }
     if (t.id === 'pTier') { state.playerTier = +t.value; recalc(); view(); }
     if (t.id === 'depotWhere') { state.depotWhere = t.value; recalc(); }
