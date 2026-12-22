@@ -132,3 +132,4 @@ body[data-tab="harita"] #warn{display:none}
 .mapwrap .mapbar{flex-wrap:wrap;gap:6px;padding:6px 8px}.mapwrap .mapbar button{padding:5px 9px;font-size:12px}.mapwrap .mapbar input{width:11em;padding:5px}
 .mapov.drawer .facbar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}.mapov.drawer .mgrid{grid-template-columns:1fr}.mapov.drawer .facsec .fh input{width:100%}
 .mapov.drawer .card{background:transparent;border:0;padding:0}
+#btnSimple,.ph small{display:none}
