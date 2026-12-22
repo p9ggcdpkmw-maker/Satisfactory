@@ -197,7 +197,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
     await pg.click('#btnEnd'); await pg.waitForFunction(() => !/Plan hesaplanıyor/.test(document.querySelector('#warn').textContent), null, { timeout: 120000 }); ok((await pg.locator('#warn [data-scen]').count()) === 0 && (await pg.locator('.mcard').count()) > 5, 'oyun sonu düğmesi: tek plan, senaryo tablosu yok');
   }
   { // sıfırla: her şey silinir, başlangıç ekranı
-    await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '1'); await pg.click('#btnAdd'); const had = await pg.locator('#targets li').count(); pg.once('dialog', d => d.accept()); await Promise.all([pg.waitForNavigation(), pg.click('#btnReset')]); await pg.waitForSelector('#tabs button.on'); await prep();
+    await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '1'); await pg.click('#btnAdd'); const had = await pg.locator('#targets li').count(); await Promise.all([pg.waitForNavigation(), (async () => { await pg.click('#btnReset'); await pg.click('#btnReset'); })()]); await pg.waitForSelector('#tabs button.on'); await prep();
     ok(had > 0 && (await pg.locator('#targets li').count()) === 0 && (await pg.locator('#tabs button.on').getAttribute('data-tab')) === 'zincir' && (await pg.evaluate(() => localStorage.length)) === 0 && (await pg.locator('#view').innerText()).includes('Soldan oyun sonu planını kur'), 'sıfırla: plan, ayarlar ve save silindi; başlangıç ekranı');
   }
   const bad = errs.filter(e => !/cdn\.tailwindcss|fonts\.g|ERR_|Failed to load resource/.test(e)); ok(!bad.length, 'JS hatası yok ' + bad.join(' | '));
