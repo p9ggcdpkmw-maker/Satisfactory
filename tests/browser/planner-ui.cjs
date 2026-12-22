@@ -144,7 +144,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.fill('#qItem', 'Turbo Motor'); await pg.fill('#qRate', '17'); await pg.click('#btnAdd'); await pg.waitForTimeout(400); ok(!(await pg.locator('#warn').innerText()).includes('bulunamadı'), 'hedef: EN adı yazınca EN+TR modunda da bulunur');
   // FICSIT kabuğu: 15 sekme, plansız açılan sekmeler, toplandı işareti, dürüst kayıt kutusu
   await pg.goto('http://localhost:8099/planner/index.html'); await pg.waitForSelector('#tabs button');
-  ok((await pg.locator('#tabs button').count()) === 2, 'kabuk: yalnız 2 sekme (Plan, Harita)');
+  ok((await pg.locator('#tabs button').count()) === 3, 'kabuk: yalnız 3 sekme (Plan, Yapım şeması, Harita)');
   await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button');
   for (const t of ['ana', 'harita', 'akis', 'yerlesim', 'ansiklopedi', 'alt', 'harddrive', 'kayit', 'kaynak']) { await go(t); ok((await pg.locator('#view').innerText()).length > 30, 'plansız sekme ' + t); }
   await go('kayit'); ok(await pg.locator('#saveDrop').isVisible(), 'kayıt: save kutusu görünür');
@@ -196,9 +196,9 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
     await go('zincir'); ok((await pg.locator('.mcard [data-mclk]').count()) > 0, 'madenci hızı: kartta kutu var'); const mi = pg.locator('[data-mclk]').first(), mid = await mi.getAttribute('data-mclk'); await mi.fill('200'); await mi.dispatchEvent('change'); await pg.waitForFunction(id => { const e = document.querySelector('[data-mclk="' + id + '"]'); return e && e.value === '200'; }, mid, { timeout: 120000 }); ok(true, 'madenci hızı %200 uygulandı');
     await pg.click('#btnEnd'); await pg.waitForFunction(() => !/Plan hesaplanıyor/.test(document.querySelector('#warn').textContent), null, { timeout: 120000 }); ok((await pg.locator('#warn [data-scen]').count()) === 0 && (await pg.locator('.mcard').count()) > 5, 'oyun sonu düğmesi: tek plan, senaryo tablosu yok');
   }
-  { // oklu şema: kartlar sütunlara dizilir, aralarında ok çizilir
-    await go('zincir'); await pg.locator('[data-pgraph="1"]').first().click(); await pg.waitForSelector('svg.gedges > path', { state: 'attached' }); ok((await pg.locator('.gn .mcard').count()) > 5 && (await pg.locator('svg.gedges > path').count()) > 5, 'şema: kartlar ve oklar çizildi');
-    await pg.locator('[data-pgraph="0"]').first().click(); await pg.waitForSelector('.mgrid .mcard'); ok((await pg.locator('svg.gedges').count()) === 0, 'şema: kart görünümüne dönülür');
+  { // Yapım şeması sekmesi: kompakt kutular sütunlarda, aralarında oklar; ⚙ ile ayar açılır
+    await go('sema'); await pg.waitForSelector('svg.gedges > path', { state: 'attached' }); ok((await pg.locator('.gn .cn').count()) > 5 && (await pg.locator('svg.gedges > path').count()) > 5, 'yapım şeması: kompakt kutular ve oklar çizildi');
+    await pg.locator('.cn .ed summary').first().evaluate(e => e.click()); ok(await pg.locator('.cn .edp input, .cn .edp select').first().isVisible(), 'yapım şeması: ⚙ ayar kutusu açılır');
   }
   { // sıfırla: her şey silinir, başlangıç ekranı
     await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '1'); await pg.click('#btnAdd'); const had = await pg.locator('#targets li').count(); await Promise.all([pg.waitForNavigation(), (async () => { await pg.click('#btnReset'); await pg.click('#btnReset'); })()]); await pg.waitForSelector('#tabs button.on'); await prep();
