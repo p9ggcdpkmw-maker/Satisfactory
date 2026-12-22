@@ -14,8 +14,8 @@
 
   let slKey = '', slVal = null; // son yerleşim önbelleği (plan değişmedikçe yeniden hesaplanmaz)
   function siteLayout(plan, st) {
-    const key = JSON.stringify([st.groups, st.maxFactories, st.siteCap, st.waterMaxKm, st.minerClock, st.beltPct, st.tierProfile, st.region, plan.raw.map(r => [r.item, Math.round(r.rate)]), plan.rows.map(r => [r.id, Math.round(r.exact * 100)]), st.depotWhere === 'factory']);
-    if (key !== slKey) { slVal = SI.layout(plan, { groups: st.groups, maxFactories: st.maxFactories, capFactor: st.siteCap, waterMaxKm: st.waterMaxKm, minerClock: st.minerClock, region: st.region, noHub: st.depotWhere === 'factory' }); slKey = key; }
+    const key = JSON.stringify([st.groups, st.maxFactories, st.siteCap, st.waterMaxKm, st.minerClock, st.minerClocks, st.beltPct, st.tierProfile, st.region, plan.raw.map(r => [r.item, Math.round(r.rate)]), plan.rows.map(r => [r.id, Math.round(r.exact * 100)]), st.depotWhere === 'factory']);
+    if (key !== slKey) { slVal = SI.layout(plan, { groups: st.groups, maxFactories: st.maxFactories, capFactor: st.siteCap, waterMaxKm: st.waterMaxKm, minerClock: st.minerClock, minerClocks: st.minerClocks, region: st.region, noHub: st.depotWhere === 'factory' }); slKey = key; }
     return JSON.parse(JSON.stringify(slVal)); // relocate sonucu değiştirir; önbellek bozulmasın
   }
   // "Tier'ımı önemse" (allOpen === false) ve save yokken: yalnız oyuncunun Tier'ında kurulabilen alternatifler (girdileri ve makinesi açık; türetilmiş, oyunda doğrulanmadı).
@@ -28,7 +28,7 @@
     const st = migrate(state); LG.setDerate((st.beltPct || 100) / 100); const tl = st.tierProfile != null ? TR.limits(st.tierProfile) : null; LG.setCap(tl); // Tier profili: bant/boru/madenci sınırı (null = sınırsız)
     if (!st.targets.length) return { ok: false, error: 'hedef yok' };
     const scarce = st.objective === 'scarce';
-    const base = () => ({ targets: st.targets, objective: scarce ? 'raw' : st.objective, weights: scarce ? Object.assign(WD.resourceWeights(st.region), st.weights) : st.weights, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: tl ? Object.assign({}, st.node, { mk: tl.minerMk }) : st.node, powerMult: st.powerMult, clock: st.clock, clocks: st.clocks, evenClock: st.evenClock, sloops: st.sloops, altMinGain: st.altMinGain, burdenW: st.burdenW,
+    const base = () => ({ targets: st.targets, objective: scarce ? 'raw' : st.objective, weights: scarce ? Object.assign(WD.resourceWeights(st.region), st.weights) : st.weights, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: tl ? Object.assign({}, st.node, { mk: tl.minerMk }) : st.node, powerMult: st.powerMult, clock: st.clock, clocks: st.clocks, evenClock: st.evenClock, lastOver: st.lastOver, sloops: st.sloops, altMinGain: st.altMinGain, burdenW: st.burdenW,
       unlockedAlt: Array.isArray(st.unlockedAlt) ? st.unlockedAlt : st.tierProfile != null ? altsByTier(st.tierProfile) : st.allOpen ? null : (st.allOpen === false && st.playerTier != null ? altsByTier(st.playerTier) : null), explain: false });
     const solve = extra => {
       const tg = {}; st.targets.concat(extra).forEach(t => { tg[t.item] = (tg[t.item] || 0) + t.rate; });

@@ -150,11 +150,13 @@
       const ck0 = (opts.clocks && opts.clocks[r.id]) || opts.clock || 1; let ck = ck0, st = MC.stack(x[j] / ck); // opts.clocks: tarif başına makine hızı (kullanıcı), yoksa global opts.clock
       const p = MC.recipePower(r), am = ampOf(opts, r), p100 = p.avg * opts.powerMult * am.powerMult;
       const ev = opts.evenClock ? MC.stackEven(x[j], ck, p100, D.machines[r.m].exp) : null; if (ev) { st = ev.stack; st.exact = x[j] / ck0; ck = ev.each; }
+      let pw = null; // lastOver: tam makine + kesirli makine yerine, kesiri son makineye ekle (örn. 7 x %100 + 1 x %26 -> 6 x %100 + 1 x %126); Power Shard ister
+      if (opts.lastOver && !ev) { const n = x[j] / ck, fl = Math.floor(n + 1e-9), f = n - fl, ex = D.machines[r.m].exp; if (f > 1e-9 && fl >= 1 && (1 + f) * ck <= 2.5 + 1e-9) { st = { exact: n, full: fl - 1, frac: 1 + f, machines: fl, clockLast: 1 + f }; pw = (fl - 1) * p100 * Math.pow(ck, ex == null ? MC.EXP_PROD : ex) + p100 * Math.pow((1 + f) * ck, ex == null ? MC.EXP_PROD : ex); } }
       const k = 60 / r.t;
       rows.push({ id: r.id, name: r.n, alt: !!r.alt, machine: r.m, machineName: D.machines[r.m].n, exact: x[j], stack: st,
         inputs: r.i.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),
-        outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] * am.outMult })), sloops: slotsOf(opts, r), shards: MC.boost(r.m, 0, ck).shards,
-        clock: ck, powerMW: ev ? ev.powerMW : MC.stackPowerClock(x[j], ck, p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult * am.powerMult, p.max * opts.powerMult * am.powerMult] });
+        outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] * am.outMult })), sloops: slotsOf(opts, r), shards: MC.boost(r.m, 0, pw != null ? st.frac * ck : ck).shards,
+        clock: ck, powerMW: ev ? ev.powerMW : pw != null ? pw : MC.stackPowerClock(x[j], ck, p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult * am.powerMult, p.max * opts.powerMult * am.powerMult] });
     });
     const raw = S.rawIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + j] })).filter(o => o.rate > EPS).map(o => {
       const e = extractorFor(o.item, opts.node), per = e.rate100 * e.clock, ev = opts.evenClock ? MC.stackEven(o.rate / e.rate100, e.clock, e.mw, e.exp) : null, st = ev ? ev.stack : MC.stack(o.rate / per);

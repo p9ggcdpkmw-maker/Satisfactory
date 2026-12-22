@@ -31,6 +31,7 @@
 <div class="row"><label for="qSloop">Somersloop bütçesi (adet; en pahalı eşyalara, 0 = kullanma)</label><input id="qSloop" type="number" min="0" step="1" value="0"></div>
 <div class="row"><label for="qAllOpen">Tier 9 varsayımı: tüm tarifler ve Milestone'lar açık sayılsın, ilerlemem önemsenmesin</label><input id="qAllOpen" type="checkbox" checked></div>
     <button id="btnEnd" type="button" class="primary big">🚀 Oyun sonu planını kur</button>
+    <button id="btnScen" type="button" class="linkbtn" title="6 hazır seçeneği ayrı ayrı hesaplar; yavaştır (dakikalar sürebilir)">Seçenekleri karşılaştır (yavaş)</button>
     <details class="advbox"><summary>Gelişmiş ayarlar</summary>
 <div class="row"><label for="qElevMin">Aşama süresi (dk)</label><input id="qElevMin" type="number" min="1" step="any" value="340"></div>
 <div class="row"><label for="qElevMult">Maliyet çarpanı</label><input id="qElevMult" type="number" min="0.1" step="any" value="1"></div>
@@ -54,6 +55,7 @@
 <div class="row"><label for="oMClk">Makine saat hızı % (varsayılan 100)</label><input id="oMClk" type="number" min="1" max="250" step="1" value="100"></div>
 <div class="row"><label for="oPow">Güç çarpanı (oyun modu)</label><input id="oPow" type="number" min="0.25" max="5" step="0.05" value="1"></div>
 <div class="row check"><input id="oStd" type="checkbox"><label for="oStd">Yalnız standart tarifler (sade)</label></div>
+<div class="row check"><input id="oLast" type="checkbox"><label for="oLast">Kesirli makine yerine son makineyi hızlandır (az makine, Power Shard ister: 7×%100 + 1×%26 yerine 6×%100 + 1×%126)</label></div>
 <div class="row check"><input id="oEven" type="checkbox"><label for="oEven">Dengeli saat hızı (tüm makineler aynı hızda, daha az güç)</label></div>
 <div class="row check"><input id="oComb" type="checkbox"><label for="oComb">Tek birleşik fabrika (modüle bölme)</label></div>
 <div class="row"><label class="filebtn" style="text-align:center">⬆ Açık şematik yükle (save'den)<input id="fileUnlock" type="file" accept="application/json"></label>

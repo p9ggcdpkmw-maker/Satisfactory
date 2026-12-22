@@ -29,12 +29,12 @@
   function readForm() {
     state.objective = $('oObj').value; state.standardOnly = $('oStd').checked; if (!state.unlockedSchematics) state.unlockedAlt = $('oAlt').value === 'none' ? [] : null;
     state.node = { purity: $('oPur').value, clock: Math.min(2.5, Math.max(0.01, (+$('oClk').value || 100) / 100)) };
-    state.powerMult = Math.min(5, Math.max(0.25, +$('oPow').value || 1)); state.clock = Math.min(2.5, Math.max(0.01, (+$('oMClk').value || 100) / 100)); state.evenClock = $('oEven').checked; state.combined = $('oComb').checked;
+    state.powerMult = Math.min(5, Math.max(0.25, +$('oPow').value || 1)); state.clock = Math.min(2.5, Math.max(0.01, (+$('oMClk').value || 100) / 100)); state.evenClock = $('oEven').checked; state.lastOver = $('oLast').checked; state.combined = $('oComb').checked;
   }
   function writeForm() {
     $('unlockInfo').textContent = state.unlockedSchematics ? `${state.unlockedSchematics.length} açık şematik, ${state.unlockedAlt ? state.unlockedAlt.length : 0} açık alternatif tarif yüklendi.` : 'Save okunmadı: açık/kapalı durumu bilinmiyor.';
     $('oObj').value = state.objective; $('oStd').checked = state.standardOnly; $('oAlt').value = state.unlockedAlt && state.unlockedAlt.length === 0 ? 'none' : 'all'; $('oAlt').disabled = !!(state.unlockedSchematics);
-    $('oEven').checked = !!state.evenClock; $('oPur').value = state.node.purity; $('oClk').value = Math.round(state.node.clock * 100); $('oPow').value = state.powerMult; $('oMClk').value = Math.round(state.clock * 100); $('oComb').checked = state.combined;
+    $('oEven').checked = !!state.evenClock; $('oLast').checked = !!state.lastOver; $('oPur').value = state.node.purity; $('oClk').value = Math.round(state.node.clock * 100); $('oPow').value = state.powerMult; $('oMClk').value = Math.round(state.clock * 100); $('oComb').checked = state.combined;
   }
   function persist() { try { F.save(state, localStorage); } catch (e) { /* özel mod */ } }
 
@@ -411,7 +411,7 @@
       const ck = (state.clocks || {})[s.id], hz = `<div class="sl">Makine hızı % <input type="number" min="1" max="250" step="1" data-clkp="${esc(s.id)}" value="${ck ? Math.round(ck * 100) : ''}" placeholder="100" aria-label="Makine hızı yüzdesi" style="width:5em"></div>`;
       return `<div class="mcard${row.sloops ? ' sloop' : ''}">${img(s.machineId)}<div><div><span class="cnt">${s.count}×</span><span class="clk">${clk(s)}</span></div><div class="mn">${esc(s.machine)}</div></div>
         <div class="rc"><b>${esc(s.recipe.replace(/^Alternate: /, 'Alt: '))}</b><br>${s.in.map(x => r1(x.rate) + ' ' + esc(nameOf(x.name))).join(' + ')}${s.water ? ' + ' + r1(s.water) + ' Su' : ''} → ${s.out.map(x => r1(x.rate) + ' ' + esc(nameOf(x.name))).join(' + ')} · ${r1(s.powerMW)} MW</div>${hz}${sl}</div>`; };
-    const mcard = m => `<div class="mcard">${img(m.extractorId)}<div><div><span class="cnt">${m.count}×</span></div><div class="mn">${esc(m.extractor)}</div></div><div class="rc">${r1(m.rate)}/dk ${esc(nameOf(nm(m.item || m.name)))}</div></div>`;
+    const mcard = m => `<div class="mcard">${img(m.extractorId)}<div><div><span class="cnt">${m.count}×</span></div><div class="mn">${esc(m.extractor)}</div></div><div class="rc">${r1(m.rate)}/dk ${esc(nameOf(nm(m.item || m.name)))}</div>${m.item && m.item !== 'Desc_Water_C' ? `<div class="sl">Madenci hızı % <input type="number" min="1" max="250" step="1" data-mclk="${esc(m.item)}" value="${(state.minerClocks || {})[m.item] ? Math.round(state.minerClocks[m.item] * 100) : ''}" placeholder="100" aria-label="Madenci hızı yüzdesi" style="width:5em"></div>` : ''}</div>`;
     const pcard = p => `<div class="mcard plant">${img(p.gen)}<div><div><span class="cnt">${p.count}×</span></div><div class="mn">${esc((D.machines[p.gen] || {}).n || p.gen)}</div></div><div class="rc">${esc(nameOf(nm(p.fuel)))} ${r1(p.rate)}/dk${p.water ? ' · su ' + r1(p.water) + ' m³/dk' : ''}</div></div>`;
     const secOf = (f, noBtn) => { const id = idOf(f), nmv = (state.facNames || {})[id] || '';
       return `<section class="facsec"><div class="fh"><h3>Fabrika ${f.letter}</h3><input data-fid="${esc(id)}" type="text" maxlength="40" value="${esc(nmv)}" placeholder="${esc(f.name.replace(' fabrikası', ''))}" aria-label="Fabrika adı"> <span class="muted">${f.machines} makine · ${r1(f.powerMW)} MW</span> ${noBtn ? '' : `<button type="button" data-fac="${esc(id)}">📍 Haritada göster</button>`}</div>
@@ -909,13 +909,13 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
     step();
   };
   $('warn').addEventListener('click', e => { if (e.target.closest('[data-reselect]')) { change(() => {}, 'Tarifler yeniden seçildi'); return; } const b = e.target.closest('[data-scen]'); if (!b) return; const sc = SCEN[+b.dataset.scen]; $('qElevMin').value = sc.min; $('qSloop').value = sc.sl; $('qMinerClock').value = String(sc.mc); elevPlan(true); });
-  $('btnElev').onclick = () => elevPlan(false); $('btnEnd').onclick = showScenarios;
+  $('btnElev').onclick = () => elevPlan(false); $('btnScen').onclick = showScenarios; $('btnEnd').onclick = () => { $('warn').innerHTML = '<div class="note">Plan hesaplanıyor…</div>'; setTimeout(() => elevPlan(true), 30); }; // tek plan: Gelişmiş ayarlardaki süre/Somersloop/madenci hızıyla; 6 senaryoluk karşılaştırma ayrı düğmede
   document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('advnav')) advOpen = e.target.open; }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && facOpen && !document.fullscreenElement) { facOpen = false; view(); } });
   document.addEventListener('mousemove', e => { const sv = e.target.closest && e.target.closest('svg.map'), o = $('mapXY'); if (!sv || !o) return; const r = sv.getBoundingClientRect(), vb = sv.viewBox.baseVal, B = W.bounds, f = (e.clientX - r.left) / r.width, h = (e.clientY - r.top) / r.height; const x = B.xMin + (vb.x + f * vb.width) / MAPS * (B.xMax - B.xMin), y = B.yMin + (vb.y + h * vb.height) / MAPS * (B.yMax - B.yMin); o.textContent = `x ${Math.round(x / 100)} m, y ${Math.round(y / 100)} m`; });
   $('qItem').onkeydown = e => { if (e.key === 'Enter') addTarget(); };
   $('qPick').onchange = () => { $('qItem').value = ''; };
-  ['oObj', 'oStd', 'oAlt', 'oPur', 'oClk', 'oMClk', 'oPow', 'oEven', 'oComb'].forEach(id => $(id).addEventListener('change', () => recalc()));
+  ['oObj', 'oStd', 'oAlt', 'oPur', 'oClk', 'oMClk', 'oPow', 'oEven', 'oLast', 'oComb'].forEach(id => $(id).addEventListener('change', () => recalc()));
   $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; view(); } };
   $('targets').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { state.targets.splice(+b.dataset.rm, 1); recalc(); } };
   $('view').addEventListener('change', e => {
@@ -938,7 +938,7 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
     else if (t.dataset.done) { state.done = t.checked ? state.done.concat(t.dataset.done) : state.done.filter(x => x !== t.dataset.done); persist(); cur.roadmap.steps.forEach(s => (s.done = state.done.includes(s.id))); view(); }
     else if (t.dataset.have) { const sp = saveProd(saveData && saveData.ex); state.have = Object.assign({}, state.have); if (t.checked) state.have[t.dataset.have] = sp[t.dataset.have]; else delete state.have[t.dataset.have]; recalc(); }
     else if (t.dataset.trate) { const it = t.dataset.trate, old = state.targets.find(x => x.item === it); if (old) change(() => { old.rate = Math.max(0, num(t.value)); }, 'Hedef hız', true); }
-    else if (t.dataset.clkp !== undefined) { change(() => { const k = Math.min(250, Math.max(0, +t.value || 0)) / 100; state.clocks = Object.assign({}, state.clocks); if (k > 0) state.clocks[t.dataset.clkp] = k; else delete state.clocks[t.dataset.clkp]; }, 'Makine hızı'); }
+    else if (t.dataset.mclk !== undefined) { change(() => { const k = Math.min(250, Math.max(0, +t.value || 0)) / 100; state.minerClocks = Object.assign({}, state.minerClocks); if (k > 0) state.minerClocks[t.dataset.mclk] = k; else delete state.minerClocks[t.dataset.mclk]; }, 'Madenci hızı'); } else if (t.dataset.clkp !== undefined) { change(() => { const k = Math.min(250, Math.max(0, +t.value || 0)) / 100; state.clocks = Object.assign({}, state.clocks); if (k > 0) state.clocks[t.dataset.clkp] = k; else delete state.clocks[t.dataset.clkp]; }, 'Makine hızı'); }
     else if (t.dataset.clk !== undefined) { change(() => { const k = +t.value; state.clocks = Object.assign({}, state.clocks); if (k > 0) state.clocks[t.dataset.clk] = k; else delete state.clocks[t.dataset.clk]; }, 'Makine hızı'); }
     else if (t.dataset.sloopr) { change(() => { state.sloops = Object.assign({}, state.sloops); state.sloopUser = Object.assign({}, state.sloopUser); const id = t.dataset.sloopr; if (t.value === '') { delete state.sloopUser[id]; delete state.sloops[id]; } else { const v = Math.floor(num(t.value)); state.sloopUser[id] = v; if (v > 0) state.sloops[id] = v; else delete state.sloops[id]; } }, 'Somersloop'); }
     else if (t.dataset.sloop) { state.sloops[t.dataset.sloop] = Math.min(D.machines[t.dataset.sloop].sloops, Math.floor(num(t.value))); recalc(); }
