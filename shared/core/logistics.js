@@ -12,8 +12,9 @@
   const stackOf = item => (ST && ST.stacks[item]) || 100; // bilinmiyorsa 100 (tahmin)
   const stackKnown = item => !!(ST && ST.stacks[item]);
   let derate = 1; // bant güvenlik payı (varsayılan 1 = Docs değeri; 0,983 ≈ 1180/dk kullanıcı deneyimi, manual)
-  const belts = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'belt').map(([id, m]) => ({ id, name: m.n, perMin: m.perMin * derate })).sort((a, b) => a.perMin - b.perMin);
-  const pipes = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'pipe' && /Pipeline/.test(m.n)).map(([id, m]) => ({ id, name: m.n, perMin: m.perMin })).sort((a, b) => a.perMin - b.perMin);
+  let cap = null; // Tier profili sınırı {beltPerMin, pipePerMin}: yalnız açık Mk'ler kullanılır (null = sınırsız)
+  const belts = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'belt' && (!cap || m.perMin <= cap.beltPerMin)).map(([id, m]) => ({ id, name: m.n, perMin: m.perMin * derate })).sort((a, b) => a.perMin - b.perMin);
+  const pipes = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'pipe' && /Pipeline/.test(m.n) && (!cap || m.perMin <= cap.pipePerMin)).map(([id, m]) => ({ id, name: m.n, perMin: m.perMin })).sort((a, b) => a.perMin - b.perMin);
 
   // Bant/boru yol malzemesi. Parça uzunluğu 2 m (Docs mMeshLength 200 cm; bant Mk1 tarifi 1 Iron Plate = 1 parça). Yeterli en küçük kademe seçilir, hız aşılırsa paralel hat.
   // Dönüş: {tier, lines, pieces, items:{eşya: adet}, perKm: km başına toplam malzeme adedi}. Yükselticiler (asansör), direk ve destekler dahil DEĞİL. Durum: calculated.
@@ -67,7 +68,7 @@
     const rec = recommend({ item: link.item, rate: rest, distanceM: link.distanceM }), o = rec.options.find(x => x.mode === rec.pick);
     return { belts: n, beltTier: bs[bs.length - 1].name, rest: { rate: rest, mode: rec.pick, count: o.count, why: rec.why }, status: 'estimated' };
   }
-  const api = { split, setDerate: f => { derate = f > 0 && f <= 1 ? f : 1; }, VEH, options, recommend, stackOf, belts, pipes, pathCost };
+  const api = { split, setCap: c => { cap = c && c.beltPerMin > 0 && c.pipePerMin > 0 ? c : null; }, setDerate: f => { derate = f > 0 && f <= 1 ? f : 1; }, VEH, options, recommend, stackOf, belts, pipes, pathCost };
   g.SFCore = g.SFCore || {}; g.SFCore.logistics = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

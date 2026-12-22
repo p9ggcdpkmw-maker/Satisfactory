@@ -58,6 +58,7 @@
     if (!cur) return; const p = cur.plan, red = [], yel = [], gray = [];
     // Renkler: kırmızı = plan çalışmaz (eksik kaynak), sarı = çalışır ama varsayım/verimsiz/altyapı uyarısı, gri = bilgi.
     if (p.vsStandardPct > 0.05) gray.push(`<div class="info">Seçilen tarifler yalnız standart tariflere göre ${esc(p.objectiveLabel)} bakımından %${f1(p.vsStandardPct)} daha verimli.</div>`);
+    if (state.tierProfile != null) C.tier.audit(p, state.tierProfile).forEach(x => red.push(`<div class="err">Tier profili: ${esc(x)}</div>`));
     if (state.region) { const miss = W.scarcity(state.region).filter(o => o.missing && p.raw.some(r => r.item === o.res)).map(o => nm(o.res)); if (miss.length) red.push(`<div class="err">Seçili bölgede (${f1(state.region.km)} km) olmayan kaynak kullanılıyor: ${esc(miss.join(', '))}. Bölgeyi büyüt, ya da bu kaynak için başka bölgeden taşıma gerekir.</div>`); }
     p.warnings.filter(x => x.type === 'verimsiz-secim').forEach(x => yel.push(`<div class="warnl">${esc(x.text)}</div>`));
     const rest = p.warnings.filter(x => x.type !== 'verimsiz-secim');
@@ -488,7 +489,7 @@
       <td>${r.inputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td><td>${r.outputs.map(i => `${esc(i.name)} ${f1(i.rate)}`).join('<br>')}</td>
       <td><button type="button" data-forbid="${r.id}">Yasakla</button></td></tr>`;
     }).join('');
-    return `${flowSvg()}<p><b>${t.machines}</b> yapı · <b>${f1(t.powerMW)}</b> MW <span class="tag est">${esc(p.status)}</span> · amaç: ${esc(p.objectiveLabel)} · <button type="button" id="abBtn" aria-pressed="${abOn}">${abOn ? 'A/B karşılaştırmayı kapat' : 'A/B karşılaştır (alternatif × Somersloop)'}</button> · <button type="button" id="placeAw" title="Fabrikalar arası akışı azaltan alternatifleri bulur; ~15 sn sürebilir">yerleşime göre sadeleştir</button> <span id="placeAwOut"></span>${state.forbid.length ? ` · <button type="button" id="clrForbid">${state.forbid.length} yasağı kaldır</button>` : ''}${Object.keys(state.locks).length ? ` · <button type="button" id="clrLocks">kilitleri kaldır</button>` : ''}</p>${abOn ? abPanel() : ''}
+    return `${flowSvg()}<p><b>${t.machines}</b> yapı · <b>${f1(t.powerMW)}</b> MW <span class="tag est">${esc(p.status)}</span> · amaç: ${esc(p.objectiveLabel)} · <label>Tier profili <select id="tierSel" aria-label="Tier profili"><option value="">Sınırsız</option>${C.tier.PROFILES.map(x => `<option value="${x.tier}"${state.tierProfile === x.tier ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>${state.tierProfile != null ? tierNote() : ''} · <button type="button" id="abBtn" aria-pressed="${abOn}">${abOn ? 'A/B karşılaştırmayı kapat' : 'A/B karşılaştır (alternatif × Somersloop)'}</button> · <button type="button" id="placeAw" title="Fabrikalar arası akışı azaltan alternatifleri bulur; ~15 sn sürebilir">yerleşime göre sadeleştir</button> <span id="placeAwOut"></span>${state.forbid.length ? ` · <button type="button" id="clrForbid">${state.forbid.length} yasağı kaldır</button>` : ''}${Object.keys(state.locks).length ? ` · <button type="button" id="clrLocks">kilitleri kaldır</button>` : ''}</p>${abOn ? abPanel() : ''}
     <table><thead><tr><th>Ürün</th><th>Tarif ve neden</th><th>Makine</th><th class="n">Adet</th><th class="n">MW</th><th>Girdi /dk</th><th>Çıktı /dk</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     ${shardLine()}
     ${intPanel(p)}
@@ -777,6 +778,7 @@ ${nodeInfo()}</aside></div>`;
   // Somersloop yuvaları makine sayısını düşürür, bu yüzden ilk seçim bütçeyi doldurmaz: bütçe aşılmadan, kalan yuvaları yeniden dağıtır (en çok 3 tur).
   // Somersloop'u sistem seçer (ops.sloopAuto: aday satıra tak, planı yeniden çöz, kazanç/maliyet); plan eski imza için korunur.
   // A/B: aynı hedefin dört ayarı (alternatif tarifler açık/kapalı x Somersloop yok/var). Plan değişince (abOn açıkken) otomatik yeniden hesaplanır.
+  const tierNote = () => { const l = C.tier.limits(state.tierProfile); return ` <span class="muted">bant en çok Mk.${l.beltMk} (${l.beltPerMin}/dk), boru ${l.pipeMk ? 'Mk.' + l.pipeMk + ' (' + l.pipePerMin + ' m³/dk)' : 'yok'}, madenci Mk.${l.minerMk}; yalnız bu Tier'da kurulabilen alternatifler. Bölge kapasitesi hâlâ Mk.3 varsayar.</span>`; };
   let abOn = false, abCache = null;
   function abCompute() {
     const bud = Math.max(0, Math.floor(+($('qSloop') || {}).value || 0)), key = JSON.stringify([state, bud]); if (abCache && abCache.key === key) return abCache;
@@ -787,10 +789,14 @@ ${nodeInfo()}</aside></div>`;
     });
     return (abCache = { key, bud, cells });
   }
+  let abTimer = null;
+  // Debounce: panel açıkken her değişiklikte dört planı hemen hesaplamaz; 200 ms sessizlikten sonra hesaplar, o ana kadar son tabloyu "güncelleniyor" notuyla gösterir.
+  const abKey = () => JSON.stringify([state, Math.max(0, Math.floor(+($('qSloop') || {}).value || 0))]);
   function abPanel() {
-    if (!cur) return ''; const r = abCompute(), cur0 = (state.standardOnly ? 'std' : 'alt') + ',' + (Object.keys(state.sloops || {}).length ? 'sl' : 'no');
+    if (!cur) return ''; if (!abCache || abCache.key !== abKey()) { clearTimeout(abTimer); abTimer = setTimeout(() => { if (abOn && cur) { abCompute(); view(); } }, 200); if (!abCache) return '<div class="card muted">A/B hesaplanıyor…</div>'; }
+    const stale = abCache.key !== abKey(), r = abCache, cur0 = (state.standardOnly ? 'std' : 'alt') + ',' + (Object.keys(state.sloops || {}).length ? 'sl' : 'no');
     const row = (k, lab) => { const c = r.cells[k]; if (!c) return ''; return c.ok ? `<tr${k === cur0 ? ' class="hl"' : ''}><td>${lab}${k === cur0 ? ' <span class="tag">şu an</span>' : ''}</td><td class="n">${c.machines}</td><td class="n">${f1(c.powerMW)}</td><td class="n">${c.rows} (${c.alts} alt.)</td><td class="n">${f1(c.raw)}</td><td class="n">${f1(c.water.rate)}</td><td class="n">${c.water.pumps} (${f1(c.water.mw)} MW)</td><td class="n">${c.used || '-'}</td><td>${k === cur0 ? '' : `<button type="button" data-ab="${k}">Bunu seç</button>`}</td></tr>` : `<tr><td>${lab}</td><td colspan="8" class="muted">${esc(c.error || 'hesaplanamadı')}</td></tr>`; };
-    return `<div class="card"><b>A/B: aynı hedef, dört ayar</b> <span class="tag est">hesaplanan</span> <span class="muted">Seçince plan o ayara göre yeniden kurulur; sonra hedef ya da ayar değişse de tablo kendini günceller.${r.bud ? '' : ' Somersloop satırları için Somersloop bütçesi (sağ panel) girin.'}</span><table><thead><tr><th>Ayar</th><th class="n">Yapı</th><th class="n">MW</th><th class="n">Tarif</th><th class="n">Ham madde /dk</th><th class="n">Su m³/dk</th><th class="n">Su çıkarıcı (Water Extractor, adet · güç)</th><th class="n">Somersloop</th><th></th></tr></thead><tbody>${row('alt,no', 'Alternatifler açık, Somersloop yok')}${row('alt,sl', 'Alternatifler açık, Somersloop var')}${row('std,no', 'Yalnız standart tarifler, Somersloop yok')}${row('std,sl', 'Yalnız standart tarifler, Somersloop var')}</tbody></table></div>`;
+    return `<div class="card"><b>A/B: aynı hedef, dört ayar</b> <span class="tag est">hesaplanan</span>${stale ? ' <span class="muted">güncelleniyor…</span>' : ''} <span class="muted">Seçince plan o ayara göre yeniden kurulur; sonra hedef ya da ayar değişse de tablo kendini günceller.${r.bud ? '' : ' Somersloop satırları için Somersloop bütçesi (sağ panel) girin.'}</span><table><thead><tr><th>Ayar</th><th class="n">Yapı</th><th class="n">MW</th><th class="n">Tarif</th><th class="n">Ham madde /dk</th><th class="n">Su m³/dk</th><th class="n">Su çıkarıcı (Water Extractor, adet · güç)</th><th class="n">Somersloop</th><th></th></tr></thead><tbody>${row('alt,no', 'Alternatifler açık, Somersloop yok')}${row('alt,sl', 'Alternatifler açık, Somersloop var')}${row('std,no', 'Yalnız standart tarifler, Somersloop yok')}${row('std,sl', 'Yalnız standart tarifler, Somersloop var')}</tbody></table></div>`;
   }
   const sloopIter = (plan, bud, mk) => { const r = C.ops.sloopAuto(state, bud, { run: mk, maxSteps: 6, fixed: state.sloopUser }); return { sloops: r.sloops, used: r.used, rows: r.steps }; };
   const logiMat = mods => { const o = {}; ((mods && mods.links) || []).forEach(l => { const t = l.transport, op = t && (t.options || []).find(x => x.mode === t.pick); if (op && op.cost && op.cost.items) Object.entries(op.cost.items).forEach(([k, n]) => { o[k] = (o[k] || 0) + n; }); }); return o; }; // yalnız bant/boru seçilen bağlantılar; tren/kamyon/drone yolu yok
@@ -837,6 +843,7 @@ ${nodeInfo()}</aside></div>`;
   $('targets').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { state.targets.splice(+b.dataset.rm, 1); recalc(); } };
   $('view').addEventListener('change', e => {
     const t = e.target;
+    if (t.id === 'tierSel') { change(() => { state.tierProfile = t.value === '' ? null : +t.value; }, 'Tier profili değişti'); return; }
     if (t.id === 'pTier') { state.playerTier = +t.value; recalc(); view(); }
     if (t.id === 'depotWhere') { state.depotWhere = t.value; recalc(); }
     if (t.id === 'waterMaxKm') { state.waterMaxKm = Math.min(20, Math.max(0.5, num(t.value) || 2)); recalc(); }

@@ -25,7 +25,7 @@
 
   function extractorFor(item, node) {
     const kind = RAW[item], pm = PURITY[node.purity] || 2, clock = node.clock || 1;
-    if (kind === 'miner') { const m = D.machines.Build_MinerMk3_C; return { id: 'Build_MinerMk3_C', name: m.n, rate100: m.ex.perMin * pm, mw: m.mw, exp: m.exp, purity: node.purity, basis: `Mk.3, ${node.purity} düğüm, %${Math.round(clock * 100)} saat = ${m.ex.perMin * pm * clock}/dk` , clock }; }
+    if (kind === 'miner') { const mk = Math.min(3, Math.max(1, node.mk || 3)), mid = 'Build_MinerMk' + mk + '_C', m = D.machines[mid]; return { id: mid, name: m.n, rate100: m.ex.perMin * pm, mw: m.mw, exp: m.exp, purity: node.purity, basis: `Mk.${mk}, ${node.purity} düğüm, %${Math.round(clock * 100)} saat = ${m.ex.perMin * pm * clock}/dk` , clock }; }
     if (kind === 'oil') { const m = D.machines.Build_OilPump_C; return { id: 'Build_OilPump_C', name: m.n, rate100: m.ex.perMin * pm, mw: m.mw, exp: m.exp, purity: node.purity, clock }; }
     if (kind === 'water') { const m = D.machines.Build_WaterPump_C; return { id: 'Build_WaterPump_C', name: m.n, rate100: m.ex.perMin, mw: m.mw, exp: m.exp, purity: '-', clock }; }
     const m = D.machines.Build_FrackingExtractor_C; // azot: kuyu çıkarıcısı (basınçlandırıcı gücü ayrı, tahmin)
