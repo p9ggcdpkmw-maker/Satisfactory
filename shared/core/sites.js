@@ -91,7 +91,10 @@
     const m = D.machines[e.extractor], base = m && m.ex && m.ex.perMin;
     if (!info || !base || !e.rate) return null;
     // gerçek düğümler (kurulu çıkarıcıların düğümleri hariç, World.setBlocked): saf > normal > bozuk; koordinat cm
-    const real = W.nodes.filter(n => n.res === e.item && n.type !== 'geyser' && n.cell.label === info.label && !W.isBlocked(n.i)).sort((a, b) => MULT[b.purity] - MULT[a.purity]);
+    let real = W.nodes.filter(n => n.res === e.item && n.type !== 'geyser' && n.cell.label === info.label && !W.isBlocked(n.i)).sort((a, b) => MULT[b.purity] - MULT[a.purity]);
+    // Bölge yetmezse en yakın komşu düğümlerden tamamla (bölge dışı: far = mesafe, cm). Taşıma/konum bu planda modellenmez, yalnız işaretlenir.
+    const far = new Map(), belt0 = Math.max(...L.belts().map(b => b.perMin)), capOf = arr => arr.reduce((t, n) => t + Math.min(MULT[n.purity] * base * 2.5, belt0), 0);
+    if (capOf(real) < e.rate - 1e-9) for (const { n, d } of W.nodes.filter(n => n.res === e.item && n.type !== 'geyser' && n.cell.label !== info.label && !W.isBlocked(n.i)).map(n => ({ n, d: Math.hypot(n.x - info.x, n.y - info.y) })).sort((a, b) => a.d - b.d)) { if (capOf(real) >= e.rate - 1e-9) break; real.push(n); far.set(n, d); }
     const nodes = real.map(n => MULT[n.purity]);
     const cap100 = nodes.reduce((a, x) => a + x * base, 0); if (!cap100) return null;
     // Bant tavanı: bir düğümün çıkışı tek banta gider (Tier profilinde en yüksek AÇIK bant). Oyun sonu (Mk.3 madenci, Mk.6 bant) kapasitesi ayrıca tutulur: "bu Tier'da yetersiz, oyun sonunda yeter" uyarısı için.
@@ -99,7 +102,7 @@
     const lateCap = nodes.reduce((a, x) => a + Math.min(x * ex3 * 2.5, bLate), 0), capNow = clk => nodes.reduce((a, x) => a + nodeCap(x, clk), 0);
     const clk = Math.max(clockMax || 1, Math.min(2.5, e.rate / cap100)), served = Math.min(e.rate, capNow(2.5));
     let rem = served, n = 0, power = 0, shards = 0; const list = [];
-    for (const x of nodes) { if (rem <= 1e-9) break; const take = Math.min(rem, nodeCap(x, clk)), c = take / (x * base); rem -= take; const nd = real[n]; list.push({ i: nd.i, x: nd.x, y: nd.y, z: nd.z, purity: nd.purity, clock: c }); n++; power += m.mw * Math.pow(c, m.exp || 1.321929); if (c > 1 + 1e-9) shards += Math.ceil((c - 1) / 0.5 - 1e-9); }
+    for (const x of nodes) { if (rem <= 1e-9) break; const take = Math.min(rem, nodeCap(x, clk)), c = take / (x * base); rem -= take; const nd = real[n]; list.push({ i: nd.i, x: nd.x, y: nd.y, z: nd.z, purity: nd.purity, clock: c, far: far.get(nd) || 0 }); n++; power += m.mw * Math.pow(c, m.exp || 1.321929); if (c > 1 + 1e-9) shards += Math.ceil((c - 1) / 0.5 - 1e-9); }
     return { count: n, power, shards, short: Math.max(0, e.rate - served), lateCap, clock: clk, nodes: info.purity, list };
   }
   // çözümden modül nesneleri (modules.split ile aynı biçim) ve bağlantılar
