@@ -538,3 +538,10 @@ Akışların fabrikalar arası elle bölünmesi YAPILMADI: merkez+uydu düzenind
 - `infra.js`: duvar/pencere ve kablo (kayıt oranı), köprü ayağı (`bridge`, en çok %15 eğim varsayımı), kule/direk hattı, su pompası eklendi. Platform yalnız yükleme/boşaltmada 50 MW, boşta 0,1 MW; istasyon hep 50 MW (kaynak wiki.gg, oyunda ölçülmedi).
 - `world.minable`: kuyu merkezi ve elle toplanan yatak hiçbir motorda madenci düğümü değil.
 - Kalan tek dosya işi: ham 16 bit `LandscapeHeightmap` (gerçek eğim, köprü profili).
+
+## 23 Aralık 2026: şema aşağı yayılır, sol panel sorulara göre düzenlendi
+
+- `mountGraphs` (`planner/app.js`): sütunlar alt alta bantlara bölünür (`lay(k)`); bant sayısı ekranda en büyük ölçeği veren seçenektir, yükseklik için ölçek %80'in altına inmez (sayfa aşağı kayar). Sütun atlayan ve bantlar arası oklar bandın altındaki kanaldan geçer (`duct`), kutuların altından geçmez. Elle sürüklenen kutunun okları eski eğriyi kullanır.
+- Sol panel: üstte 4 soru, altında ince ayar grupları. Kutu kimlikleri (`qAllOpen`, `qAnchor`, ...) değişmedi. O an etkisi olmayan ayar soluk görünür (`panelState`, `.na`); düğmeyle uygulanan ayar değişince `#staleNote` çıkar.
+- `recalc()` güç turu: her düzeltmeye %3 pay eklenir, kayıtlı planın açılışı 21 sn'den 12 sn'ye indi (test tarayıcısında ölçüldü).
+- Arayüz testi 122. satırdan sonra 390 px genişlikte çalışıyordu; şema bölümü artık 1920x1080'de sınanır, sonra 390 px'e döner.

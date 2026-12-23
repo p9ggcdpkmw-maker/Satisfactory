@@ -27,55 +27,67 @@
   </main>
   <aside class="panel" aria-label="Plan ayarları">
     <h2>Oyun sonu planı</h2>
-<div class="row"><label for="qElevFrom">Çalışılan faz</label><select id="qElevFrom"><option value="1">Faz 1 (Tier 1-2 oyuncusu)</option><option value="2">Faz 2 (Tier 3-4)</option><option value="3">Faz 3 (Tier 5-6)</option><option value="4">Faz 4 (Tier 7-8)</option><option value="5">Faz 5 (Tier 9)</option></select></div>
-<div class="row"><label for="qSloop">Somersloop bütçesi (adet; en pahalı eşyalara, 0 = kullanma)</label><input id="qSloop" type="number" min="0" step="1" value="0"></div>
-<div class="row"><label for="qAllOpen">Tier 9 varsayımı: tüm tarifler ve Milestone'lar açık sayılsın, ilerlemem önemsenmesin</label><input id="qAllOpen" type="checkbox" checked></div>
+    <p class="note">Bu 4 soruyu yanıtla, düğmeye bas. Gerisi hazır ayarlı.</p>
+<div class="row" data-set="qAllOpen"><label for="qAllOpen"><b>1. Oyunu baştan sona planla</b><small class="hint">Açık: 5 fazın ve bütün Milestone'ların ihtiyacı, tüm tarifler açık sayılır. Kapalı: yalnız kaldığın yerden sonrası.</small></label><input id="qAllOpen" type="checkbox" checked></div>
+<div class="row sub" data-set="qElevFrom"><label for="qElevFrom"><b>Kaldığın yer</b><small class="hint">Save yüklüyse oradan okunur.</small></label><select id="qElevFrom"><option value="1">Faz 1 (Tier 1-2 oyuncusu)</option><option value="2">Faz 2 (Tier 3-4)</option><option value="3">Faz 3 (Tier 5-6)</option><option value="4">Faz 4 (Tier 7-8)</option><option value="5">Faz 5 (Tier 9)</option></select></div>
+<div class="row" data-set="qAnchor"><label for="qAnchor"><b>2. Fabrika ne kadar büyük olsun?</b><small class="hint">Dakikada kaç Ballistic Warp Drive çıksın? Diğer bütün eşyalar buna oranlanır: 0,5 yazarsan hızlar yarıya iner, fabrika küçülür, teslimat iki kat sürer.</small></label><input id="qAnchor" type="number" min="0" step="any" value="1"></div>
+<div class="row" data-set="qFuelGen"><label for="qFuelGen"><b>3. Elektrik nereden gelsin?</b><small class="hint">Seçtiğin santralin yakıtı ve suyu da plana eklenir.</small></label><select id="qFuelGen"><option value="auto">Otomatik (önce Kömür, sonra Yakıt, son çare Uranyum)</option><option value="Build_GeneratorCoal_C">Kömür santrali</option><option value="Build_GeneratorFuel_C">Yakıt (Fuel) santrali</option><option value="Build_GeneratorNuclear_C">Nükleer (atık hesaba katılmaz)</option><option value="">Hesaba katma (elektriğim hazır)</option></select></div>
+<div class="row" data-set="qSloop"><label for="qSloop"><b>4. Kaç Somersloop kullanayım?</b><small class="hint">Elindeki sayı. Üretimi en pahalı eşyalara takılır; 0 = hiç kullanma.</small></label><input id="qSloop" type="number" min="0" step="1" value="0"></div>
     <button id="btnEnd" type="button" class="primary big">🚀 Oyun sonu planını kur</button>
-    <button id="btnScen" type="button" class="linkbtn" title="6 hazır seçeneği ayrı ayrı hesaplar; yavaştır (dakikalar sürebilir)">Seçenekleri karşılaştır (yavaş)</button>
-    <details class="advbox"><summary>Gelişmiş ayarlar</summary>
-<div class="row"><label for="qElevMin">Aşama süresi (dk)</label><input id="qElevMin" type="number" min="1" step="any" value="340"></div>
-<div class="row"><label for="qElevMult">Maliyet çarpanı</label><input id="qElevMult" type="number" min="0.1" step="any" value="1"></div>
-<div class="row"><label for="qDepotWhere">Depot yükleyicileri nerede</label><select id="qDepotWhere"><option value="hub">Merkezde (her şey merkeze akar)</option><option value="factory">Üretildiği fabrikada (merkez kurulmaz; her ürün üretildiği yerden Depot'a yüklenir)</option></select></div>
-<div class="row"><label for="qBuildX">Kendi ekstra yapıların için inşaat payı %</label><input id="qBuildX" type="number" min="0" step="any" value="25"></div>
-<div class="row"><label for="qAnchor">Ballistic Warp Drive hızı (adet/dk). Diğer eşyaların hızı oyunun istediği toplam adet oranında otomatik çıkar; 0 = süreye göre</label><input id="qAnchor" type="number" min="0" step="any" value="1"></div>
-<div class="row"><label for="qTotal">Hatları oyun sonuna kadar toplam ihtiyaca göre boyutla (bir kez kurulur)</label><input id="qTotal" type="checkbox" checked></div>
-<div class="row"><label for="qMile">Kalan Milestone maliyetlerini de ekle</label><input id="qMile" type="checkbox" checked></div>
-<div class="row"><label for="qAutoFac">Fabrika sayısını harita üzerinden otomatik seç</label><input id="qAutoFac" type="checkbox" checked></div>
-<div class="row"><label for="qMaxPer">Fabrika başına en çok makine (otomatik seçimde sınır)</label><input id="qMaxPer" type="number" min="50" step="10" value="300"></div>
-<div class="row"><label for="qMaxFac">En fazla fabrika (merkez hariç; otomatik kapalıyken)</label><input id="qMaxFac" type="number" min="0" max="20" step="1" value="6"></div>
-<div class="row"><label for="qMinerClock">Madenci hızı (Power Shard; yalnız madencilere)</label><select id="qMinerClock"><option value="1">%100 (shard yok)</option><option value="1.5">%150 (1 shard/madenci)</option><option value="2">%200 (2 shard)</option><option value="2.5">%250 (3 shard)</option></select></div>
-<div class="row"><label for="qFuelGen">Santral yakıtı plana katılsın (önce enerji gerekir; yakıt ve su da üretilir)</label><select id="qFuelGen"><option value="auto">Evet: otomatik (önce Kömür, sonra Yakıt, son çare Uranyum)</option><option value="Build_GeneratorCoal_C">Evet: Kömür santrali</option><option value="Build_GeneratorFuel_C">Evet: Yakıt (Fuel) santrali</option><option value="Build_GeneratorNuclear_C">Evet: Nükleer (atık hesaba katılmaz)</option><option value="">Hayır, yalnız makine gücü</option></select></div>
-<div class="row"><label for="qCoalMax">En çok kömür santrali (otomatik yakıtta; kalan güç Yakıt santralinden)</label><input id="qCoalMax" type="number" min="0" step="1" value="32"></div>
-<div class="row"><label for="qRailPay">Tren süresi payı % (eğim, sinyal, kalkış/duruş; varsayım)</label><input id="qRailPay" type="number" min="0" step="5" value="25"></div>
-<div class="row"><label for="qGenClock">Santral hızı (Power Shard; jeneratörler, güç ve yakıt hızla doğrusal)</label><select id="qGenClock"><option value="1">%100 (shard yok)</option><option value="1.5">%150 (1 shard)</option><option value="2">%200 (2 shard)</option><option value="2.5">%250 (3 shard)</option></select></div>
-<div class="row"><label for="oObj">Amaç</label>
-      <select id="oObj"><option value="scarce">En az kıt kaynak (haritaya göre)</option><option value="raw">En az hammadde (eşit ağırlık)</option><option value="power">En az güç</option><option value="machines">En az makine</option></select></div>
-<div class="row"><label for="oAlt">Alternatif tarifler</label>
-      <select id="oAlt"><option value="all">Hepsi açık</option><option value="none">Hiçbiri açık değil</option></select></div>
-<div class="row"><label for="oPur">Düğüm saflığı</label>
-      <select id="oPur"><option value="pure">Saf (×2)</option><option value="normal">Normal (×1)</option><option value="impure">Saf değil (×0,5)</option></select></div>
-<div class="row"><label for="oClk">Çıkarıcı saat hızı %</label><input id="oClk" type="number" min="1" max="250" step="1" value="100"></div>
-<div class="row"><label for="oMClk">Makine saat hızı % (varsayılan 100)</label><input id="oMClk" type="number" min="1" max="250" step="1" value="100"></div>
-<div class="row"><label for="oPow">Güç çarpanı (oyun modu)</label><input id="oPow" type="number" min="0.25" max="5" step="0.05" value="1"></div>
-<div class="row check"><input id="oStd" type="checkbox"><label for="oStd">Yalnız standart tarifler (sade)</label></div>
-<div class="row check"><input id="oHub" type="checkbox" checked><label for="oHub">Merkez + uydu yerleşimi: tüm katı malzemeler tek merkezde, ham petrol gibi akışkanlar kaynağında işlenir (kapalıysa fabrikalar ham madde ailesine göre bölünür)</label></div>
-<div class="row check"><input id="oLast" type="checkbox"><label for="oLast">Kesirli makine yerine son makineyi hızlandır (az makine, Power Shard ister: 7×%100 + 1×%26 yerine 6×%100 + 1×%126)</label></div>
-<div class="row check"><input id="oEven" type="checkbox"><label for="oEven">Dengeli saat hızı (tüm makineler aynı hızda, daha az güç)</label></div>
-<div class="row check"><input id="oComb" type="checkbox"><label for="oComb">Tek birleşik fabrika (modüle bölme)</label></div>
+    <p class="note stale" id="staleNote" hidden>Ayar değişti. Plana işlemesi için düğmeye yeniden bas.</p>
+    <button id="btnScen" type="button" class="linkbtn" title="6 hazır seçeneği ayrı ayrı hesaplar; dakikalar sürebilir">Hazır seçenekleri karşılaştır (yavaş)</button>
+    <h2>İnce ayar (isteğe bağlı)</h2>
+    <details class="advbox"><summary>⛏ Madenci, su ve santral<small>Power Shard, kömür sınırı</small></summary>
+<p class="note">Bu gruptakiler, plan kur düğmesine basınca uygulanır.</p>
+<div class="row" data-set="qMinerClock"><label for="qMinerClock"><b>Madenci hızı</b><small class="hint">Hızlı madenci = daha az maden noktası, daha çok Power Shard.</small></label><select id="qMinerClock"><option value="1">%100 (shard yok)</option><option value="1.5">%150 (1 shard/madenci)</option><option value="2">%200 (2 shard)</option><option value="2.5">%250 (3 shard)</option></select></div>
+<div class="row" data-set="qGenClock"><label for="qGenClock"><b>Santral hızı</b><small class="hint">Hızlı santral = daha az santral binası. Güç ve yakıt aynı oranda artar.</small></label><select id="qGenClock"><option value="1">%100 (shard yok)</option><option value="1.5">%150 (1 shard)</option><option value="2">%200 (2 shard)</option><option value="2.5">%250 (3 shard)</option></select></div>
+<div class="row" data-set="qCoalMax"><label for="qCoalMax"><b>En çok kaç kömür santrali?</b><small class="hint">Yalnız elektrik "otomatik" iken. Kalan güç Yakıt santralinden gelir.</small></label><input id="qCoalMax" type="number" min="0" step="1" value="32"></div>
+    </details>
+    <details class="advbox"><summary>🏭 Fabrikaların yeri<small>kaç fabrika, tren, Depot</small></summary>
+<p class="note">Bu gruptakiler, plan kur düğmesine basınca uygulanır.</p>
+<div class="row" data-set="qAutoFac"><label for="qAutoFac"><b>Fabrika sayısını program seçsin</b><small class="hint">Haritaya bakarak seçer. Kapatırsan sayıyı aşağıda kendin verirsin.</small></label><input id="qAutoFac" type="checkbox" checked></div>
+<div class="row sub" data-set="qMaxPer"><label for="qMaxPer"><b>Bir fabrikada en çok makine</b><small class="hint">Otomatik seçimde sınır. Küçük sayı = daha çok, daha küçük fabrika. Merkez bu sınıra girmez.</small></label><input id="qMaxPer" type="number" min="50" step="10" value="300"></div>
+<div class="row sub" data-set="qMaxFac"><label for="qMaxFac"><b>En çok kaç fabrika?</b><small class="hint">Merkez hariç.</small></label><input id="qMaxFac" type="number" min="0" max="20" step="1" value="6"></div>
+<div class="row" data-set="qDepotWhere"><label for="qDepotWhere"><b>Depot'a nerede yüklensin?</b><small class="hint">Dimensional Depot yükleyicilerinin yeri.</small></label><select id="qDepotWhere"><option value="hub">Merkezde (her şey merkeze akar)</option><option value="factory">Üretildiği fabrikada (merkez kurulmaz; her ürün üretildiği yerden Depot'a yüklenir)</option></select></div>
+<div class="row" data-set="qRailPay"><label for="qRailPay"><b>Tren süresine ek pay (%)</b><small class="hint">Eğim, sinyal ve duruş için. Varsayım, oyunda ölçülmedi.</small></label><input id="qRailPay" type="number" min="0" step="5" value="25"></div>
+<p class="note live">Bu gruptakiler değiştirince hemen uygulanır.</p>
+<div class="row" data-set="oHub"><label for="oHub"><b>Katı malzemeler tek merkezde işlensin</b><small class="hint">Ham petrol ve azot yine kaynağında işlenir. Kapalı: her hammadde ailesi ayrı fabrika.</small></label><input id="oHub" type="checkbox" checked></div>
+<div class="row" data-set="oComb"><label for="oComb"><b>Hepsi tek fabrika olsun</b><small class="hint">Yalnız fabrika sayısı 0 iken etkili.</small></label><input id="oComb" type="checkbox"></div>
+    </details>
+    <details class="advbox"><summary>⚙ Makineler ve tarifler<small>hız, alternatif tarif, amaç</small></summary>
+<p class="note live">Bu gruptakiler değiştirince hemen uygulanır.</p>
+<div class="row" data-set="oObj"><label for="oObj"><b>Tarifler neye göre seçilsin?</b><small class="hint">Aynı eşyanın birden çok tarifi varsa hangisi tercih edilsin.</small></label><select id="oObj"><option value="scarce">En az kıt kaynak (haritaya göre)</option><option value="raw">En az hammadde (eşit ağırlık)</option><option value="power">En az güç</option><option value="machines">En az makine</option></select></div>
+<div class="row" data-set="oAlt"><label for="oAlt"><b>Alternatif tarifler</b><small class="hint">Hard Drive ile açılan tarifler kullanılsın mı?</small></label><select id="oAlt"><option value="all">Hepsi açık</option><option value="none">Hiçbiri açık değil</option></select></div>
+<div class="row" data-set="oStd"><label for="oStd"><b>Yalnız standart tarifler</b><small class="hint">Alternatifleri tamamen kapatır.</small></label><input id="oStd" type="checkbox"></div>
+<div class="row" data-set="oMClk"><label for="oMClk"><b>Bütün makinelerin hızı (%)</b><small class="hint">100 = normal. Tek bir makineyi kendi kartından ayarlayabilirsin.</small></label><input id="oMClk" type="number" min="1" max="250" step="1" value="100"></div>
+<div class="row" data-set="oLast"><label for="oLast"><b>Son makineyi hızlandır</b><small class="hint">7 × %100 + 1 × %26 yerine 6 × %100 + 1 × %126. Bir makine az, Power Shard ister.</small></label><input id="oLast" type="checkbox"></div>
+<div class="row" data-set="oEven"><label for="oEven"><b>Hepsi aynı hızda çalışsın</b><small class="hint">Kesirli makine yerine hepsi biraz yavaşlar; daha az elektrik.</small></label><input id="oEven" type="checkbox"></div>
 <div class="row"><label class="filebtn" style="text-align:center">⬆ Açık şematik yükle (save'den)<input id="fileUnlock" type="file" accept="application/json"></label>
       <span class="note" id="unlockInfo">Save okunmadı: açık/kapalı durumu bilinmiyor.</span></div>
-<p class="note">Miner Mk.3 tabanı: <b id="minerBasis"></b>. Oyun modu çarpanları kayıtta okunamadı; elle girilir, varsayılan 1.</p>
     </details>
-    <details class="advbox"><summary>Elle hedef ekle</summary>
+    <details class="advbox"><summary>📦 Miktar hesabı<small>Milestone, inşaat payı, süre</small></summary>
+<p class="note">Bu gruptakiler, plan kur düğmesine basınca uygulanır.</p>
+<div class="row" data-set="qMile"><label for="qMile"><b>Milestone malzemelerini de üret</b><small class="hint">Kapalı: yalnız Uzay Asansörü parçaları.</small></label><input id="qMile" type="checkbox" checked></div>
+<div class="row" data-set="qBuildX"><label for="qBuildX"><b>Kendi yapıların için ek malzeme (%)</b><small class="hint">Planda olmayan süs, yol, bina için inşaat listesine eklenir.</small></label><input id="qBuildX" type="number" min="0" step="any" value="25"></div>
+<div class="row" data-set="qElevMult"><label for="qElevMult"><b>Uzay Asansörü maliyet çarpanı</b><small class="hint">Oyun ayarında değiştirdiysen yaz; normal oyun = 1.</small></label><input id="qElevMult" type="number" min="0.1" step="any" value="1"></div>
+<div class="row" data-set="qElevMin"><label for="qElevMin"><b>Bir faz kaç dakikada bitsin?</b><small class="hint">2. soru 0 iken hızı bu belirler.</small></label><input id="qElevMin" type="number" min="1" step="any" value="340"></div>
+<div class="row" data-set="qTotal"><label for="qTotal"><b>Hatları bir kez, toplam ihtiyaca göre kur</b><small class="hint">2. soru 0 iken etkili. Kapalı: her faz için ayrı boyut.</small></label><input id="qTotal" type="checkbox" checked></div>
+<p class="note live">Bu gruptakiler değiştirince hemen uygulanır.</p>
+<div class="row" data-set="oPow"><label for="oPow"><b>Güç çarpanı</b><small class="hint">Oyun modunda elektrik tüketimi değiştiyse yaz; normal oyun = 1.</small></label><input id="oPow" type="number" min="0.25" max="5" step="0.05" value="1"></div>
+<div class="row" data-set="oPur"><label for="oPur"><b>Varsayılan düğüm saflığı</b><small class="hint">İlk tahmin için. Haritadaki gerçek düğümler seçilince onların saflığı geçerli olur.</small></label><select id="oPur"><option value="pure">Saf (×2)</option><option value="normal">Normal (×1)</option><option value="impure">Saf değil (×0,5)</option></select></div>
+<div class="row" data-set="oClk"><label for="oClk"><b>Varsayılan çıkarıcı hızı (%)</b><small class="hint">İlk tahmin için; su çıkarıcılar dahil.</small></label><input id="oClk" type="number" min="1" max="250" step="1" value="100"></div>
+<p class="note">Miner Mk.3 tabanı: <b id="minerBasis"></b>.</p>
+    </details>
+    <details class="advbox"><summary>➕ Elle hedef ekle<small>tek bir eşya planla</small></summary>
 <div class="row"><label for="qPick">Oyun sonu eşyası</label>
       <select id="qPick"><option value="">Seç…</option></select></div>
 <div class="row"><label for="qItem">Herhangi eşya</label>
       <input id="qItem" list="itemList" placeholder="örn. Computer" autocomplete="off"><datalist id="itemList"></datalist></div>
 <div class="row"><label for="qRate">Hız (/dk)</label><input id="qRate" type="number" min="0.01" step="any" value="2"></div>
-<button id="btnAdd" type="button" class="primary">+ Hedef ekle</button> <button id="btnElev" type="button">Yalnız hedefleri ekle</button>
+<button id="btnAdd" type="button" class="primary">+ Hedef ekle</button> <button id="btnElev" type="button" title="Yukarıdaki kaldığın yer ve faz süresiyle, fabrika kurmadan yalnız hedefleri yazar">Yalnız Uzay Asansörü parçalarını ekle</button>
 <ul id="targets" class="chips" aria-label="Hedefler"></ul>
     </details>
-    <p class="note">Faz maliyetleri wiki tablosundan (manual; yalnız faz 4 oyunda doğrulandı). Save yüklüyse faz ve teslimat oradan alınır (Harita sekmesinden yükle).</p>
+    <p class="note">Faz maliyetleri wiki tablosundan (manual; yalnız faz 4 oyunda doğrulandı). Save dosyanı Harita sekmesinden yükle.</p>
   </aside>
 </div>
 <section class="bottom" id="bottom" aria-label="Alt analiz panelleri"></section>

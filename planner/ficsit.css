@@ -221,3 +221,8 @@ button.on{background:#a85c12}
 .gin .edge{opacity:.85}.gin .edge text{display:none}.det .gin .edge text{display:block}.gin.f .edge:not(.on){opacity:.1}.gin.f .edge.on path{stroke-width:3.5}.gin.f .edge.on text{display:block;font-size:13px;font-weight:700}
 @media(max-width:900px){.semag{grid-template-columns:minmax(0,1fr)}.jobs{position:static;max-height:40vh}}
 .det .cn,.det .pin,.det .cn .cr,.det .cn .ctl .sl,.det .cn .lk{font-size:14px}.det .cn .io span,.det .cn .io.mf{font-size:13px}.det .cn .io{gap:4px}
+.det .cn .ctl input,.det .cn .ctl select{width:88px!important}
+.panel label>b{display:block;color:#e8f1f8;font-size:13px;font-weight:600}.panel .hint{display:block;font-size:12px;line-height:1.35;color:var(--muted);margin-top:2px}
+.panel .row{margin-bottom:12px}.panel .row:has(>input[type=checkbox]){align-items:flex-start}.panel .row.sub{margin-left:14px;padding-left:10px;border-left:2px solid var(--line)}
+.panel .row.na{opacity:.5}.panel .row.na:is(:hover,:focus-within){opacity:1}.panel .row.na label>b::after{content:" (şu an etkisiz)";font-weight:400}
+.panel .advbox summary small{display:block;margin-left:18px;font-weight:400;font-size:12px}.panel .stale{color:var(--fic);font-weight:600}
