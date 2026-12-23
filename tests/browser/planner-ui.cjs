@@ -160,6 +160,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   const sav = path.join(R, 'veri-ham/oyun/guncel.sav');
   if (fs.existsSync(sav)) {
     await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button'); await go('harita');
+    ok((await pg.locator('.mapov.left').count()) === 0, 'mobil: Save paneli haritayı örtmeden kapalı açılır'); await pg.click('[data-ov=L]');
     await pg.setInputFiles('#saveFile', sav); await pg.waitForFunction(() => document.querySelector('#view').textContent.includes('Oyun sürümü'), null, { timeout: 120000 }); await pg.evaluate(() => document.querySelectorAll('.mapov details').forEach(d => (d.open = true)));
     ok((await pg.locator('.mapov .askq').count()) >= 3 && (await pg.locator('.mapov [data-savemode="keep"]').count()) === 1, 'save: haritada bulgular ve sorular (Koru / Önemseme, alternatifler)');
     const kt = await pg.locator('#view').innerText();
