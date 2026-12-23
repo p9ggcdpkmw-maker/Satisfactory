@@ -20,11 +20,13 @@ test('oyundaki üst sınır: 104 Somersloop, 2.650 Power Shard (Somersloop ile 5
   assert.deepEqual(S.CAP, { sloopsMap: 106, sloops: 104, shards: 2650, shardsSloop: 5300 }); // 2.650 ve 5.300 satisfactory.wiki.gg Power Shard sayfasıyla aynı
   assert.equal(S.sloopBudget(300), 104); assert.equal(S.sloopBudget(-5), 0); assert.equal(S.sloopBudget('12.7'), 12); assert.equal(S.sloopBudget('abc'), 0);
 });
-test('tarife takılacak Somersloop sınırı aşarsa sığmaz, sığan tarif seçilebilir', () => {
+test('sınır tarifin bütün makinelerine yetmezse yalnız yeten kadarına takılır', () => {
   const row = (id, exact, sloops) => ({ id, machine: 'Build_ConstructorMk1_C', sloops: sloops || 0, stack: { exact, machines: Math.ceil(exact) } });
-  const big = row('a', 217.25), small = row('b', 20), on = row('c', 90, 1), pl = { rows: [big, small, on] };
-  assert.deepEqual(S.sloopFit(pl, big, 1), { need: 109, ok: false }); assert.deepEqual(S.sloopFit(pl, small, 1), { need: 10, ok: true });
-  assert.deepEqual(S.sloopFit(pl, on, 1), { need: 90, ok: true }); assert.equal(S.sloopFit(pl, big, 0).ok, true);
+  const big = row('big', 217.8), small = row('small', 20), on = row('on', 90, 1), pl = { rows: [big, small, on] };
+  assert.deepEqual(S.sloopFit(pl, big, 1), { m: 109, need: 109, n: 104, ok: true }); // otomatik takılan 90, kullanıcı seçimine yer açar
+  assert.deepEqual(S.sloopFit(pl, big, 1, { on: 1 }), { m: 109, need: 109, n: 14, ok: true }); // kullanıcının taktığı 90 korunur
+  assert.deepEqual(S.sloopFit(pl, small, 1), { m: 10, need: 10, n: 10, ok: true }); assert.equal(S.sloopFit(pl, on, 1).need, 90);
+  assert.equal(S.sloopFit({ rows: [small, row('full', 104, 1)] }, small, 1, { full: 1 }).ok, false);
 });
 test('madenci hızı eşya başına verilince shard sayılır (çıkarıcının kendi saati)', () => {
   const o = c => P.plan({ targets: [{ item: 'Desc_IronIngot_C', rate: 6000 }], minerClocks: { Desc_OreIron_C: c }, standardOnly: true, explain: false });

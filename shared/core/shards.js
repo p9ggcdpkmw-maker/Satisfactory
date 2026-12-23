@@ -24,12 +24,14 @@
     const R = { blue: 'Research_PowerSlugs_1_C', yellow: 'Research_PowerSlugs_4_C', purple: 'Research_PowerSlugs_5_C' }, sh = Object.entries(SLUG).reduce((a, [k, [id, m]]) => a + (n['slug_' + k] - cost(R[k], id)) * m, 0) - cost('Research_PowerSlugs_2_C', SHARD);
     return { sloopsMap: n.sloop, sloops, shards: sh, shardsSloop: sh * 2 }; })();
   const sloopBudget = v => Math.min(CAP.sloops, Math.max(0, Math.floor(+v || 0)));
-  const sloopsUsed = plan => plan.rows.reduce((a, r) => a + (r.sloops || 0) * r.stack.machines, 0);
-  // Bir tarife makine başına k Somersloop takılırsa gereken toplam (makine sayısı çıktı artışıyla azalır) ve kalan sınıra sığıp sığmadığı.
-  function sloopFit(plan, row, k) {
-    const slots = (D.machines[row.machine] || {}).sloops || 0; if (!slots || !k) return { need: 0, ok: true };
-    const need = Math.ceil(row.stack.exact * (1 + (row.sloops || 0) / slots) / (1 + k / slots) - 1e-9) * k;
-    return { need, ok: sloopsUsed(plan) - (row.sloops || 0) * row.stack.machines + need <= CAP.sloops };
+  const sloopsOf = r => (r.sloops || 0) * (r.sloopN != null ? r.sloopN : r.stack.machines), sloopsUsed = plan => plan.rows.reduce((a, r) => a + sloopsOf(r), 0); // sloopN: Somersloop takılı makine sayısı
+  // Tarifin bütün makinelerine k'şer Somersloop takılırsa makine sayısı (çıktı arttığı için azalır)
+  const sloopMach = (row, k) => { const slots = D.machines[row.machine].sloops, e = row.stack.exact * (row.outMult || 1 + (row.sloops || 0) / slots); return Math.ceil(e / (1 + k / slots) - 1e-6); };
+  // m: hepsi için makine, need: hepsi için Somersloop, n: sınıra sığan makine. user: kullanıcının seçtiği tarifler; otomatik takılanlar yer açar, yalnız kullanıcı seçimleri düşülür.
+  function sloopFit(plan, row, k, user) {
+    const slots = (D.machines[row.machine] || {}).sloops || 0; if (!slots || !k) return { m: 0, need: 0, n: 0, ok: true };
+    const m = sloopMach(row, k), free = CAP.sloops - plan.rows.reduce((a, r) => a + (r.id !== row.id && (user || {})[r.id] ? sloopsOf(r) : 0), 0), n = Math.max(0, Math.min(m, Math.floor(free / k)));
+    return { m, need: m * k, n, ok: n > 0 };
   }
   // Planın tamamı: makineler + (yerleşimden) madenci ve su çıkarıcılar + santraller + paketleyiciler. Resource Well baskılayıcısı sayılmaz.
   function total(plan, ch, genClock) {
@@ -42,7 +44,7 @@
     const slugShards = Object.values(SLUG).reduce((a, [id, k]) => a + ((s.slugs || {})[id] || 0) * k, 0);
     return { need: total, have: s.have || 0, slugShards, slugShardsSloop: slugShards * 2, ok: (s.have || 0) >= total, okSlugs: (s.have || 0) + slugShards >= total, okSloop: (s.have || 0) + slugShards * 2 >= total };
   }
-  const api = { SHARD, SLUG, CAP, per, mach, need, check, sloopBudget, sloopsUsed, sloopFit, total };
+  const api = { SHARD, SLUG, CAP, per, mach, need, check, sloopBudget, sloopsOf, sloopsUsed, sloopMach, sloopFit, total };
   g.SFCore = g.SFCore || {}; g.SFCore.shards = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

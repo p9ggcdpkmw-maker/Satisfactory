@@ -64,14 +64,14 @@
   function trace(plan, row) {
     const D = g.SFData || require('../data/gamedata.js'), MC = C.machine || require('./machine.js'), r = D.recipes.find(x => x.id === row.id);
     if (!r) return [];
-    const k = 60 / r.t, am = MC.boost(r.m, (plan.opts.sloops || {})[r.id] != null ? plan.opts.sloops[r.id] : (plan.opts.sloops || {})[r.m] || 0), out = r.o[0], per = out[1] * k * am.outMult, p = MC.recipePower(r), st = plan.status;
+    const k = 60 / r.t, am = { outMult: row.outMult || 1, powerMult: MC.boost(r.m, row.sloops || 0).powerMult }, mix = row.sloops && row.sloopN < row.stack.machines ? ` (${row.sloopN} makinede; çarpan ortalama)` : '', out = r.o[0], per = out[1] * k * am.outMult, p = MC.recipePower(r), st = plan.status;
     const f = n => +n.toFixed(4);
     return [
       { label: 'Tarif', formula: `${r.t} sn çevrim → dakikada ${f(k)} çevrim`, value: f(k), status: D.meta.status },
-      { label: 'Makine başına çıktı', formula: `${out[1]} × ${f(k)}${am.outMult !== 1 ? ` × Somersloop ${am.outMult}` : ''}`, value: f(per), status: D.meta.status },
+      { label: 'Makine başına çıktı', formula: `${out[1]} × ${f(k)}${am.outMult !== 1 ? ` × Somersloop ${f(am.outMult)}${mix}` : ''}`, value: f(per), status: D.meta.status },
       { label: 'Makine adedi (kesirli)', formula: `${f(row.outputs[0].rate)}/dk ÷ ${f(per)}/dk (planlayıcı doğrusal programdan seçti)`, value: f(row.exact), status: 'calculated' },
       { label: 'Fiziksel yapı', formula: `${row.stack.full} tam + ${row.stack.frac ? 'kalan %' + f(row.stack.frac * 100) + ' saat hızında 1' : '0'} (saat %${f(row.clock * 100)})`, value: row.stack.machines, status: 'calculated' },
-      { label: 'Güç', formula: `${f(p.avg)} MW${p.variable ? ' (ortalama, değişken güç)' : ''} × güç çarpanı ${plan.opts.powerMult}${am.powerMult !== 1 ? ` × Somersloop ${am.powerMult}` : ''}, kısmi makine ∝ saat^${f(MC.EXP_PROD)}`, value: f(row.powerMW), status: p.variable ? 'estimated' : st }
+      { label: 'Güç', formula: `${f(p.avg)} MW${p.variable ? ' (ortalama, değişken güç)' : ''} × güç çarpanı ${plan.opts.powerMult}${am.powerMult !== 1 ? ` × Somersloop ${am.powerMult}${mix}` : ''}, kısmi makine ∝ saat^${f(MC.EXP_PROD)}`, value: f(row.powerMW), status: p.variable ? 'estimated' : st }
     ];
   }
 
@@ -188,29 +188,27 @@
     const rw = Object.fromEntries(cur.plan.raw.map(e => [e.item, e.rate])); res.plan.raw.forEach(e => { const d = e.rate - (rw[e.item] || 0); if (Math.abs(d) > 1e-6) raw[e.item] = d; });
     return { ok: true, result: res, status: 'calculated', diff: { machines, powerMW: res.plan.totals.powerMW - cur.plan.totals.powerMW, raw }, affected };
   }
-  // Somersloop'u SİSTEM seçer (Sink puanı değil): aday satıra tam yuva takıp planı yeniden çözer; kazanç = göreli makine + hammadde azalması,
-  // maliyet = takılan Somersloop (+ek güç raporlanır). Açgözlü, bütçe bitene dek; etki alt zincire yayılır (yeniden çözüm). fixed: {tarifId: yuva} kullanıcı seçimi (dokunulmaz, bütçeden düşer).
-  // Dönüş: {sloops, used, steps:[{id, slots, sloops, machinesDelta, rawPct, powerDeltaMW}], result}. Durum: calculated (kısmi/sloop güç ölçeği oyunda yalnız tam dolu doğrulandı).
+  // Somersloop dağıtımı: önce kullanıcının seçtikleri, kalan bütçe en değerli eşyadan (Sink puanı) başlayarak tam yuva. Sığmayan tarifin yalnız sığan kadar makinesine takılır.
+  // user: {tarifId: yuva | {k: yuva, n: makine}}; 0 = takma. Kullanıcı seçimi bütçeyi değil yalnız oyundaki üst sınırı (CAP) aşamaz.
+  function sloopAlloc(plan, budget, user) {
+    const D = g.SFData || require('../data/gamedata.js'), SH = C.shards || require('./shards.js'), out = {}; let used = 0; user = user || {};
+    const put = (r, k, max, lim) => { const m = SH.sloopMach(r, k), n = Math.min(m, max, Math.floor((lim - used) / k)); if (n > 0) { used += n * k; out[r.id] = { k, n }; } return n === m; };
+    plan.rows.forEach(r => { const v = user[r.id], k = v && typeof v === 'object' ? v.k : v; if (k > 0 && put(r, k, typeof v === 'object' ? v.n : Infinity, SH.CAP.sloops) && typeof v !== 'object') out[r.id] = k; });
+    const val = r => (D.items[r.outputs[0].item] || {}).s || 0;
+    plan.rows.filter(r => user[r.id] == null && D.machines[r.machine].sloops && val(r) > 0).sort((a, b) => val(b) - val(a) || a.id.localeCompare(b.id)).forEach(r => { put(r, D.machines[r.machine].sloops, Infinity, Math.min(budget, SH.CAP.sloops)); });
+    return out;
+  }
+  // Takılan her Somersloop alt zinciri küçültür: dağıt, planı yeniden çöz, dağılım durulana dek yinele. opts.plan: eldeki plan (ilk çözümü atlar).
+  // Dönüş: {sloops, used, steps: [{id, item, slots, machines, sloops}] (yalnız otomatik seçilenler, değer sırasıyla), result}.
   function sloopAuto(state, budget, opts) {
-    opts = opts || {}; const D = g.SFData || require('../data/gamedata.js'), fixed = opts.fixed || {}, maxSteps = opts.maxSteps || 12;
-    const usedOf = c => c.plan.rows.reduce((a, r) => a + (r.sloops || 0) * r.stack.machines, 0), run = opts.run || (sl => F.compute(Object.assign({}, state, { sloops: sl })));
-    let sloops = Object.assign({}, fixed), cur = run(sloops); const steps = [];
-    if (!cur.ok) return { ok: false, error: cur.error };
-    for (let k = 0; k < maxSteps; k++) {
-      const left = budget - usedOf(cur); if (left <= 0) break;
-      let best = null; // her aday için tam LP pahalı (~1 sn): önce ucuz tahminle (tam dolu = x2 çıktı → exact/2 makine, sloop başına) ilk topK seçilir, yalnız onlar çözülür
-      const cand = cur.plan.rows.map(r => ({ r, slots: D.machines[r.machine] && D.machines[r.machine].sloops || 0 })).filter(({ r, slots }) => slots && sloops[r.id] == null && fixed[r.id] == null && r.stack.machines * slots <= left)
-        .map(x => Object.assign(x, { est: x.r.stack.exact / 2 / (x.r.stack.machines * x.slots) })).sort((a, b) => b.est - a.est).slice(0, opts.topK || 3);
-      cand.forEach(({ r, slots }) => {
-        const c = run(Object.assign({}, sloops, { [r.id]: slots })); if (!c.ok) return;
-        const dm = cur.plan.totals.machines - c.plan.totals.machines, rawPct = cur.plan.totals.rawCost > 0 ? 1 - c.plan.totals.rawCost / cur.plan.totals.rawCost : 0, n = Math.max(1, usedOf(c) - usedOf(cur));
-        const score = (dm / Math.max(1, cur.plan.totals.machines) + rawPct) / n;
-        if (score > 1e-9 && (!best || score > best.score)) best = { score, id: r.id, slots, c, dm, rawPct, n };
-      });
-      if (!best) break;
-      sloops[best.id] = best.slots; steps.push({ id: best.id, item: cur.plan.rows.find(x => x.id === best.id).outputs[0].item, slots: best.slots, sloops: best.n, machinesDelta: -best.dm, rawPct: -best.rawPct * 100, powerDeltaMW: best.c.plan.totals.powerMW - cur.plan.totals.powerMW }); cur = best.c;
+    opts = opts || {}; const D = g.SFData || require('../data/gamedata.js'), SH = C.shards || require('./shards.js'), fixed = opts.fixed || {}, run = opts.run || (sl => F.compute(Object.assign({}, state, { sloops: sl })));
+    let cur = opts.plan ? { ok: true, plan: opts.plan } : run({}), sloops = {}, last = '{}'; if (!cur.ok) return { ok: false, error: cur.error };
+    for (let k = 0; k < (opts.rounds || 5); k++) {
+      const next = sloopAlloc(cur.plan, budget, fixed), key = JSON.stringify(next); if (key === last && !(k === 0 && opts.plan)) break;
+      const c = run(next); if (!c.ok) break; cur = c; sloops = next; last = key;
     }
-    return { ok: true, sloops, used: usedOf(cur), steps, result: cur, status: 'calculated' };
+    const steps = cur.plan.rows.filter(r => r.sloops && fixed[r.id] == null).map(r => ({ id: r.id, item: r.outputs[0].item, slots: r.sloops, machines: r.sloopN, sloops: SH.sloopsOf(r) })).sort((a, b) => (D.items[b.item].s || 0) - (D.items[a.item].s || 0));
+    return { ok: true, sloops, used: SH.sloopsUsed(cur.plan), steps, result: cur, status: 'calculated' };
   }
   // Yerleşime duyarlı tarif seçimi: LP tek başına hangi fabrikaya düşeceğini bilmez (Coated Iron Plate gibi petrol girdili alternatif, demir ürünlerini petrol fabrikasına iter).
   // Açgözlü: plandaki her alternatifi (en büyük topK) yasaklayıp yeniden çözer; fabrikalar arası toplam akış >= minDrop düşüyor ve makine artışı <= maxMach ise en iyisini yasakla.
@@ -231,7 +229,7 @@
     }
     return { ok: true, forbid, steps, result: cur, crossBefore: startX, crossAfter: curX, machinesBefore: startM, machinesAfter: cur.plan.totals.machines, status: 'calculated' };
   }
-  const api = { placeAware, sloopAuto, rescale, altCompare, recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks, connections };
+  const api = { placeAware, sloopAlloc, sloopAuto, rescale, altCompare, recommend, trace, compareSaved, depot, elevator, audit, scenarios, suggestUnlocks, connections };
   g.SFCore = g.SFCore || {}; g.SFCore.ops = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

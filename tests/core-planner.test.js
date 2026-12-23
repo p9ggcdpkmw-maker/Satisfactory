@@ -131,3 +131,11 @@ test('külfet ağırlıkları ayarlanır: ağırlık büyüyünce eşik (need) y
   const t = [{ item: 'Desc_Motor_C', rate: 50 }], a = P.plan({ targets: t, explain: false }), b = P.plan({ targets: t, explain: false, burdenW: [10, 20, 30] });
   const nd = p => Math.max(...p.pruned.map(d => d.need)); assert.ok(nd(b) > nd(a));
 });
+
+test('kısmi Somersloop: 1 makine sloop\'lu, 3 makine düz; Iron Plate 100/dk, girdi ve güç elle hesapla aynı', () => {
+  const I = require('../shared/core/integer.js'), id = 'Recipe_IronPlate_C', plan = v => P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 100 }], standardOnly: true, explain: false, sloops: { [id]: v } }), p = plan({ k: 1, n: 1 }), r = p.rows.find(x => x.id === id);
+  assert.equal(r.stack.machines, 4); assert.equal(r.sloopN, 1); assert.ok(Math.abs(r.outputs[0].rate - 100) < 1e-6 && Math.abs(r.inputs[0].rate - 120) < 1e-6); // 1x40 + 3x20 çıktı, 4x30 külçe
+  assert.ok(Math.abs(r.powerMW - (4 * 4 + 3 * 4)) < 1e-6); // sloop'lu makine 4 kat güç
+  const all = plan({ k: 1, n: 9 }).rows.find(x => x.id === id), num = plan(1).rows.find(x => x.id === id); assert.ok(Math.abs(all.exact - 2.5) < 1e-6 && all.sloopN === 3 && Math.abs(all.powerMW - num.powerMW) < 1e-6);
+  const l = I.layout(p).rows.find(x => x.id === id); assert.equal(l.machines, 4); assert.ok(Math.abs(l.powerMW - 28) < 1e-6);
+});

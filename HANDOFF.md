@@ -549,6 +549,8 @@ Akışların fabrikalar arası elle bölünmesi YAPILMADI: merkez+uydu düzenind
 ## 23 Aralık 2026: oyundaki üst sınırlar ve sadeleştirme
 
 - `C.shards.CAP` (`shared/core/shards.js`): 104 Somersloop (haritada 106, zorunlu MAM araştırması 2) ve 2.650 Power Shard (Somersloop'lu Constructor ile 5.300; wiki ile aynı). Sayılar `collectibles.js` ve şematik maliyetlerinden hesaplanır. İsteğe bağlı MAM araştırmaları, Lizard Doggo ve Resource Well baskılayıcısı sayılmaz.
-- `#qSloop` 104'te durur; karttaki seçim (`sloopFit`) sınırı aşıyorsa kapalıdır. Plan sonradan aşarsa kırmızı uyarı çıkar; otomatik seçim geri alınır. Bir tarifin yalnız bazı makinelerine Somersloop takmak desteklenmez.
+- `#qSloop` 104'te durur; karttaki seçim (`sloopFit`) hiç Somersloop kalmadıysa kapalıdır. Plan sonradan aşarsa kırmızı uyarı çıkar.
+- Somersloop varsayılan 104 ve en değerli eşyadan (Sink puanı) başlar: `ops.sloopAlloc` / `sloopAuto`. Değer `{k: yuva, n: makine}` ise tarif LP'de iki sütundur (n makine Somersloop'lu, kalanı düz); satırda `sloops`, `sloopN`, `outMult`. Kısmi satırda `evenClock` ve `lastOver` uygulanmaz.
+- Kartta yuva ve "Takılı makine" seçilir (`state.sloopUser`). Seçim anındaki adet sabitlenir; otomatik takılanlar ona yer açar (`state.sloopBud`).
 - `C.shards.total`: makine + madenci/su + santral + paketleyici shard toplamı. 5.300 aşılırsa uyarıdaki düğme `Desc_CrystalShard_C` hedefini 5/dk ekler (Synthetic Power Shard).
 - Plan kartında hesap ve bağlantı satırları kapalı (`data-cdet`, hepsi için `data-cmore`, `sf-cmore`); uyarılar üst çubuktaki `.wpop` düğmesinde; haritada planın düğümleri `data-use` halkalı, ötekiler soluk.

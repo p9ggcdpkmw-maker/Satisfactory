@@ -107,3 +107,11 @@ test('sloopAuto: bütçe aşılmaz, adım makine ya da hammaddeyi azaltır, kull
   const id = base.plan.rows.find(x => x.machine === 'Build_ConstructorMk1_C').id, f = O.sloopAuto(st, 40, { maxSteps: 2, fixed: { [id]: 1 } });
   assert.equal(f.sloops[id], 1); assert.ok(!f.steps.some(x => x.id === id));
 });
+
+test('sloopAuto: önce en değerli eşya, bütçe sığan makinelere bölünür, kullanıcı seçimi önceliklidir', () => {
+  const O = require('../shared/core/ops.js'), F = require('../shared/core/freedom.js'), D = require('../shared/data/gamedata.js'), st = F.blank(); st.targets = [{ item: 'Desc_ModularFrameHeavy_C', rate: 10 }, { item: 'Desc_Motor_C', rate: 50 }];
+  const a = O.sloopAuto(st, 10), rows = a.result.plan.rows, hmf = rows.find(r => r.outputs[0].item === 'Desc_ModularFrameHeavy_C'), vals = a.steps.map(x => D.items[x.item].s);
+  assert.ok(a.used <= 10 && a.used > 6 && hmf.sloops > 0 && vals.every((v, i) => !i || v <= vals[i - 1]));
+  const cheap = rows.filter(r => r.machine === 'Build_ConstructorMk1_C').sort((x, y) => y.stack.machines - x.stack.machines)[0], u = O.sloopAuto(st, 10, { fixed: { [cheap.id]: { k: 1, n: 2 }, [hmf.id]: 0 } });
+  assert.equal(u.result.plan.rows.find(r => r.id === cheap.id).sloopN, 2); assert.equal(u.result.plan.rows.find(r => r.id === hmf.id).sloops, 0); assert.ok(u.used <= 10);
+});

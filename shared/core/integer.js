@@ -16,8 +16,10 @@
     if ((popts.clock || 1) !== 1) warnings.push({ type: 'saat', text: 'Tam sayı yerleşim tüm makineleri %100 saat hızında kurar; planın saat hızı ayarı yok sayıldı.' });
     const R = plan.rows.map(row => {
       const r = byId[row.id], k = 60 / r.t, am = MC.boost(r.m, row.sloops || 0);
-      return { row, r, n: Math.max(1, Math.ceil(row.exact / 1 - EPS)), in100: r.i.map(([i, a]) => [i, a * k]), out100: r.o.map(([i, a]) => [i, a * k * am.outMult]), p100: MC.recipePower(r).avg * pm * am.powerMult };
+      return { row, r, n: Math.max(1, Math.ceil(row.exact / 1 - EPS)), in100: r.i.map(([i, a]) => [i, a * k]), out100: r.o.map(([i, a]) => [i, a * k]), boost: am.outMult, sn: row.sloops ? row.sloopN < row.stack.machines ? row.sloopN : Infinity : 0, p100: MC.recipePower(r).avg * pm, pb: am.powerMult };
     });
+    // sn: Somersloop takılı makine sınırı; eq = çıktı, pq = güç cinsinden düz makine karşılığı
+    const eq = x => x.n + Math.min(x.n, x.sn) * (x.boost - 1), pq = x => x.n + Math.min(x.n, x.sn) * (x.pb - 1);
     const want = {}; (popts.targets || []).forEach(t => (want[t.item] = (want[t.item] || 0) + t.rate));
     const produced = new Set(); R.forEach(x => x.out100.forEach(([i]) => produced.add(i)));
     // capped: döngüsel (yan ürün geri dönüşümlü) eşyalar. Bunların tüketimi makine sayısıyla büyütülmez, LP'nin gerçek akışında tutulur
@@ -25,7 +27,7 @@
     const capped = new Set(), n0 = R.map(x => x.n);
     const flow = () => {
       const sup = {}, dem = Object.assign({}, want);
-      R.forEach(x => { x.out100.forEach(([i, a]) => (sup[i] = (sup[i] || 0) + a * x.n)); x.in100.forEach(([i, a]) => (dem[i] = (dem[i] || 0) + a * (capped.has(i) ? x.row.exact : x.n))); });
+      R.forEach(x => { x.out100.forEach(([i, a]) => (sup[i] = (sup[i] || 0) + a * eq(x))); x.in100.forEach(([i, a]) => (dem[i] = (dem[i] || 0) + a * (capped.has(i) ? x.row.exact : x.n))); });
       return { sup, dem };
     };
     let converged = false;
@@ -38,7 +40,7 @@
           const miss = (dem[i] || 0) - (sup[i] || 0); if (miss <= 1e-7) continue;
           lastMiss.push(i);
           const ps = R.filter(x => x.out100.some(([o]) => o === i)).sort((a, b) => (b.r.o[0][0] === i) - (a.r.o[0][0] === i) || b.row.exact - a.row.exact);
-          const x = ps[0], a = x.out100.find(([o]) => o === i)[1]; x.n += Math.ceil(miss / a - 1e-9); changed = true;
+          const x = ps[0], a = x.out100.find(([o]) => o === i)[1] * (x.n < x.sn ? x.boost : 1); x.n += Math.ceil(miss / a - 1e-9); changed = true;
         }
       }
       if (!changed) converged = true; else lastMiss.forEach(i => capped.add(i));
@@ -56,7 +58,7 @@
     const sinks = solid > EPS ? Math.ceil(solid / SINK.itemsPerMin - EPS) : 0;
     const raw = plan.raw.map(o => { const need = dem[o.item] || 0, e = PL.extractorFor(o.item, popts.node || { purity: 'pure', clock: 1 }), per = e.rate100 * (e.clock || 1), n = Math.ceil(need / per - EPS);
       return { item: o.item, name: o.name, rate: need, extractor: o.extractorName, count: n, powerMW: n * e.mw * Math.pow(e.clock || 1, e.exp || MC.EXP_PROD) * pm }; });
-    const rows = R.map(x => ({ id: x.row.id, name: x.row.name, machine: x.row.machine, machineName: x.row.machineName, machines: x.n, exact: x.row.exact, extraMachines: x.n - Math.ceil(x.row.exact - EPS), powerMW: x.n * x.p100 }));
+    const rows = R.map(x => ({ id: x.row.id, name: x.row.name, machine: x.row.machine, machineName: x.row.machineName, machines: x.n, exact: x.row.exact, extraMachines: x.n - Math.ceil(x.row.exact - EPS), powerMW: pq(x) * x.p100 }));
     const totals = { machines: rows.reduce((a, r) => a + r.machines, 0) + raw.reduce((a, r) => a + r.count, 0) + sinks, powerMW: rows.reduce((a, r) => a + r.powerMW, 0) + raw.reduce((a, r) => a + r.powerMW, 0) + sinks * SINK.mw };
     return { ok: true, status: 'calculated', rows, raw, surplus, sink: { count: sinks, itemsPerMin: solid, mw: sinks * SINK.mw, pointsPerMin: points, status: SINK.status }, totals, warnings };
   }

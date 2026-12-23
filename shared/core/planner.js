@@ -18,7 +18,9 @@
 
   // Somersloop: opts.sloops = {makineId: dolu yuva}. Çıktı ×outMult, güç ×powerMult; girdi aynı kalır.
   // Anahtar tarif id'si (tek tarife) ya da makine id'si (o makinedeki tüm tarifler) olabilir; tarif anahtarı önceliklidir.
-  const slotsOf = (opts, r) => { const s = opts.sloops || {}; return s[r.id] != null ? s[r.id] : s[r.m] || 0; };
+  // Değer sayıysa bütün makinelere, {k: dolu yuva, n: makine} ise yalnız n makineye takılır.
+  const sloopOf = (opts, r) => { const s = opts.sloops || {}, v = s[r.id] != null ? s[r.id] : s[r.m] || 0; return typeof v === 'object' ? { k: v.n > 0 ? v.k : 0, n: v.n } : { k: v, n: Infinity }; };
+  const slotsOf = (opts, r) => sloopOf(opts, r).k, clockOf = (opts, r) => (opts.clocks && opts.clocks[r.id]) || opts.clock || 1;
   const ampOf = (opts, r) => MC.boost(r.m, slotsOf(opts, r));
   const byId = {}; D.recipes.forEach(r => (byId[r.id] = r));
   const nameOf = id => (D.items[id] ? D.items[id].n : id);
@@ -81,8 +83,10 @@
   function solveModel(opts, model) {
     const { cRec, rawIds, cRaw } = costVectors(opts, model);
     const have = opts.have || {}, haveIds = Object.keys(have).filter(i => i in model.idx && have[i] > 0);
-    const nR = model.rec.length, n = nR + rawIds.length + haveIds.length, m = model.items.length;
-    const A = Array.from({ length: m + haveIds.length }, () => new Array(n).fill(0));
+    const nR = model.rec.length, m = model.items.length, m0 = m + haveIds.length;
+    // Kısmi Somersloop: tarifin ikinci (Somersloop'suz) sütunu; asıl sütun n makineyle sınırlı
+    const part = model.rec.map((r, j) => ({ r, j, s: sloopOf(opts, r) })).filter(x => x.s.k && x.s.n !== Infinity), p0 = nR + rawIds.length + haveIds.length, n = p0 + part.length;
+    const A = Array.from({ length: m0 + part.length }, () => new Array(n).fill(0));
     model.rec.forEach((r, j) => {
       const k = 60 / r.t;
       r.i.forEach(([i, a]) => (A[model.idx[i]][j] -= a * k));
@@ -90,12 +94,14 @@
       r.o.forEach(([i, a]) => (A[model.idx[i]][j] += a * k * am));
     });
     rawIds.forEach((i, j) => (A[model.idx[i]][nR + j] += 1));
-    const b = new Array(m + haveIds.length).fill(0);
+    const b = new Array(m0 + part.length).fill(0);
     (opts.targets || []).forEach(t => (b[model.idx[t.item]] += t.rate));
     // eldeki stok: bedava ama üst sınırlı kaynak (-s >= -have)
     haveIds.forEach((i, j) => { const col = nR + rawIds.length + j; A[model.idx[i]][col] += 1; A[m + j][col] = -1; b[m + j] = -have[i]; });
-    const r = LP.solve(cRec.concat(cRaw, haveIds.map(() => 0)), A, b);
-    return { r, rawIds, haveIds, nR, A, b };
+    part.forEach(({ r, j, s }, q) => { const k = 60 / r.t; r.i.forEach(([i, a]) => (A[model.idx[i]][p0 + q] -= a * k)); r.o.forEach(([i, a]) => (A[model.idx[i]][p0 + q] += a * k)); A[m0 + q][j] = -1; b[m0 + q] = -s.n * clockOf(opts, r); });
+    const r = LP.solve(cRec.concat(cRaw, haveIds.map(() => 0), part.map(({ r, j }) => (opts.objective === 'power' ? cRec[j] / ampOf(opts, r).powerMult : cRec[j]))), A, b), plain = {};
+    if (r.status === 'optimal') part.forEach(({ j }, q) => { plain[j] = r.x[p0 + q]; r.x[j] += plain[j]; }); // x[j] = toplam makine eşdeğeri, plain[j] = Somersloop'suz kısmı
+    return { r, plain, rawIds, haveIds, nR, A, b };
   }
 
   // Alternatif tarif eşiği: kullanılan her alternatif için, o olmadan çözüm hammadde maliyetini (ağırlıklı) kaç % artırır = kazanç.
@@ -148,15 +154,17 @@
     model.rec.forEach((r, j) => {
       if (x[j] < EPS) return;
       const ck0 = (opts.clocks && opts.clocks[r.id]) || opts.clock || 1; let ck = ck0, st = MC.stack(x[j] / ck); // opts.clocks: tarif başına makine hızı (kullanıcı), yoksa global opts.clock
-      const p = MC.recipePower(r), am = ampOf(opts, r), p100 = p.avg * opts.powerMult * am.powerMult;
-      const ev = opts.evenClock ? MC.stackEven(x[j], ck, p100, D.machines[r.m].exp) : null; if (ev) { st = ev.stack; st.exact = x[j] / ck0; ck = ev.each; }
+      const am0 = ampOf(opts, r), pl = S.plain[j] || 0, am = pl > EPS ? { outMult: 1 + (am0.outMult - 1) * (x[j] - pl) / x[j], powerMult: 1 + (am0.powerMult - 1) * (x[j] - pl) / x[j] } : am0; // iki grubun ağırlıklı ortalaması
+      const slk = slotsOf(opts, r), sln = !slk ? 0 : pl > EPS ? Math.ceil((x[j] - pl) / ck0 - 1e-6) : null;
+      const p = MC.recipePower(r), p100 = p.avg * opts.powerMult * am.powerMult;
+      const ev = opts.evenClock && !(pl > EPS) ? MC.stackEven(x[j], ck, p100, D.machines[r.m].exp) : null; if (ev) { st = ev.stack; st.exact = x[j] / ck0; ck = ev.each; }
       let pw = null; // lastOver: tam makine + kesirli makine yerine, kesiri son makineye ekle (örn. 7 x %100 + 1 x %26 -> 6 x %100 + 1 x %126); Power Shard ister
-      if (opts.lastOver && !ev) { const n = x[j] / ck, fl = Math.floor(n + 1e-9), f = n - fl, ex = D.machines[r.m].exp; if (f > 1e-9 && fl >= 1 && (1 + f) * ck <= 2.5 + 1e-9) { st = { exact: n, full: fl - 1, frac: 1 + f, machines: fl, clockLast: 1 + f }; pw = (fl - 1) * p100 * Math.pow(ck, ex == null ? MC.EXP_PROD : ex) + p100 * Math.pow((1 + f) * ck, ex == null ? MC.EXP_PROD : ex); } }
+      if (opts.lastOver && !ev && !(pl > EPS)) { const n = x[j] / ck, fl = Math.floor(n + 1e-9), f = n - fl, ex = D.machines[r.m].exp; if (f > 1e-9 && fl >= 1 && (1 + f) * ck <= 2.5 + 1e-9) { st = { exact: n, full: fl - 1, frac: 1 + f, machines: fl, clockLast: 1 + f }; pw = (fl - 1) * p100 * Math.pow(ck, ex == null ? MC.EXP_PROD : ex) + p100 * Math.pow((1 + f) * ck, ex == null ? MC.EXP_PROD : ex); } }
       const k = 60 / r.t;
       rows.push({ id: r.id, name: r.n, alt: !!r.alt, machine: r.m, machineName: D.machines[r.m].n, exact: x[j], stack: st,
         inputs: r.i.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),
-        outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] * am.outMult })), sloops: slotsOf(opts, r), shards: MC.boost(r.m, 0, pw != null ? st.frac * ck : ck).shards,
-        clock: ck, powerMW: ev ? ev.powerMW : pw != null ? pw : MC.stackPowerClock(x[j], ck, p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult * am.powerMult, p.max * opts.powerMult * am.powerMult] });
+        outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] * am.outMult })), sloops: slk, sloopN: sln == null ? st.machines : sln, outMult: am.outMult, shards: MC.boost(r.m, 0, pw != null ? st.frac * ck : ck).shards,
+        clock: ck, powerMW: ev ? ev.powerMW : pw != null ? pw : pl > EPS ? MC.stackPowerClock(x[j] - pl, ck, p.avg * opts.powerMult * am0.powerMult, D.machines[r.m].exp) + MC.stackPowerClock(pl, ck, p.avg * opts.powerMult, D.machines[r.m].exp) : MC.stackPowerClock(x[j], ck, p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult * am.powerMult, p.max * opts.powerMult * am.powerMult] });
     });
     const raw = S.rawIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + j] })).filter(o => o.rate > EPS).map(o => {
       const mck = opts.minerClocks && opts.minerClocks[o.item], e = extractorFor(o.item, mck ? Object.assign({}, opts.node, { clock: mck }) : opts.node), per = e.rate100 * e.clock, ev = opts.evenClock ? MC.stackEven(o.rate / e.rate100, e.clock, e.mw, e.exp) : null, st = ev ? ev.stack : MC.stack(o.rate / per);

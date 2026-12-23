@@ -115,7 +115,7 @@
   function installList(m, g, nm) {
     nm = nm || (x => x); const pl = m.placement, lines = [];
     (m.extractors || []).forEach(e => { if (e.item === 'Desc_Water_C') return; (e.nodeList || []).forEach(n => lines.push({ kind: 'madenci', text: `${e.extractorName} × 1 · ${nm(e.item)} · düğüm x ${mt(n.x)} m, y ${mt(n.y)} m, z ${mt(n.z)} m (${n.purity}) · saat %${pct(n.clock)}` })); if (!(e.nodeList || []).length) lines.push({ kind: 'madenci', text: `${e.extractorName} × ${e.stack ? e.stack.machines : '?'} · ${nm(e.item)} (düğüm konumu yok)` }); });
-    m.rows.forEach(r => { const s = r.stack, c = r.clock || 1, sl = r.sloops ? ` · Somersloop ${r.sloops}/makine (toplam ${r.sloops * s.machines})` : '';
+    m.rows.forEach(r => { const s = r.stack, c = r.clock || 1, sl = r.sloops ? ` · Somersloop ${r.sloops}/makine, ${r.sloopN} makinede (toplam ${r.sloops * r.sloopN})` : '';
       const clk = s.machines <= 1 ? `%${pct((s.full ? 1 : s.clockLast) * c)}` : s.full >= s.machines ? `%${pct(c)}` : `${s.full} × %${pct(c)} + 1 × %${pct(s.clockLast * c)}`;
       lines.push({ kind: 'makine', text: `${r.machineName} × ${s.machines} · ${r.name} · saat ${clk}${sl}${r.shards ? ` · Power Shard ${r.shards}/makine` : ''}` }); });
     const conn = (a, dirIn) => a.map(s => `${nm(s.item)} ${Math.round(s.rate * 10) / 10}/dk ${dirIn ? '← ' + s.fromLabel : '→ ' + s.toLabel}: ${s.mode}${s.km != null ? ', ' + s.km + ' km' : ''}`);
