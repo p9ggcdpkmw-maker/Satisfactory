@@ -142,3 +142,11 @@ test('madenden fabrikaya taşıma: düğüm mesafesi ve konum geçersiz kılma (
   const b = CH.build(c.plan, { hub: true, nodes, posOverride: { A: { x: f.pos.x + 500000, y: f.pos.y } } }); // 5 km doğuya
   assert.equal(b.factories[0].pos.x, f.pos.x + 500000); assert.ok(b.factories[0].rawIn[0].maxM > f.rawIn[0].maxM || b.factories[0].rawIn[0].avgM !== f.rawIn[0].avgM);
 });
+test('merkez yeri: arazi karolarından en düz yer seçilir (pürüz, düğüm merkezinden daha az), elle yer verilince korunur', () => {
+  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), W = require('../shared/core/world.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }, { item: 'Desc_Plastic_C', rate: 30 }]; st.maxFactories = 3;
+  const c = F.compute(st), nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList]));
+  const off = CH.build(c.plan, { hub: true, nodes, noTerrain: true }).factories[0], on = CH.build(c.plan, { hub: true, nodes }).factories[0];
+  assert.ok(on.hub && on.site); const q0 = W.roughness(off.pos.x, off.pos.y, 800); if (q0 && on.site.auto) assert.ok(on.site.roughM <= q0.roughM, 'seçilen yer merkezden daha düz olmalı');
+  assert.ok(on.site.auto ? Math.hypot(on.pos.x - off.pos.x, on.pos.y - off.pos.y) <= 3000 * 100 + 1 : true);
+  const man = CH.build(c.plan, { hub: true, nodes, posOverride: { A: { x: 1000, y: 2000 } } }).factories[0]; assert.deepEqual(man.pos, { x: 1000, y: 2000 });
+});

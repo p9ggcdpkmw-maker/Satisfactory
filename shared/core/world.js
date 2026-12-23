@@ -42,6 +42,18 @@
   function tileAt(x, y) { return LS.tiles[Math.floor(x / LS.cell) + ',' + Math.floor(y / LS.cell)] || null; }
   // Karo yoksa (arazi verisi bölgenin ~%25'ini kapsamıyor olabilir) eski yönteme dön.
   function groundZ(x, y) { const t = tileAt(x, y); if (t) return t[0]; let b = Infinity, bz = null; nodes.forEach(n => { const d = Math.hypot(n.x - x, n.y - y); if (d < b) { b = d; bz = n.z; } }); return b <= 300000 ? bz / 100 : null; }
+  // Arazi pürüzü: (x,y) merkezli sizeM kareyi kaplayan karoların (127 m; ort/maks/min z) hem karolar arası ortalama farkı hem karo içi farkı. Karo kapsamı < %80 ise null (okyanus/boşluk). estimated: yalnız karo min/maks/ort, gerçek eğim değil.
+  function roughness(x, y, sizeM) {
+    const h = sizeM * 100 / 2, g0 = Math.floor((x - h) / LS.cell), g1 = Math.floor((x + h) / LS.cell), r0 = Math.floor((y - h) / LS.cell), r1 = Math.floor((y + h) / LS.cell); let tot = 0, known = 0, lo = Infinity, hi = -Infinity, inT = 0;
+    for (let gx = g0; gx <= g1; gx++) for (let gy = r0; gy <= r1; gy++) { tot++; const t = LS.tiles[gx + ',' + gy]; if (!t) continue; known++; lo = Math.min(lo, t[0]); hi = Math.max(hi, t[0]); inT += t[1] - t[2]; }
+    if (!tot || known / tot < 0.8) return null; return { roughM: (hi - lo) + inT / known, spreadM: hi - lo, known, total: tot };
+  }
+  // Düz yer arama: merkez çevresinde (radiusM) sizeM kareyi en az pürüzlü yapan nokta; ölçüt = pürüz + 3 m/km x uzaklık. Karo verisi yoksa null.
+  function flatSpot(cx, cy, o) {
+    o = o || {}; const R = (o.radiusM || 3000) * 100, step = (o.stepM || 254) * 100, size = o.sizeM || 800; let best = null;
+    for (let dx = -R; dx <= R; dx += step) for (let dy = -R; dy <= R; dy += step) { const d = Math.hypot(dx, dy); if (d > R) continue; const q = roughness(cx + dx, cy + dy, size); if (!q) continue; const sc = q.roughM + 3 * d / 100000; if (!best || sc < best.score) best = { x: cx + dx, y: cy + dy, score: sc, roughM: q.roughM, spreadM: q.spreadM, moveM: d / 100, sizeM: size, source: 'estimated' }; }
+    return best;
+  }
   // Su hattı sırtı: (x,y)'den en yakın suya düz çizgide ~50 m adımla karo en yüksek z'sinin tepesi (m); karo olmayan adım atlanır. Boru bu tepeyi aşmak zorunda.
   function ridgeZ(x, y, nx, ny) { const d = Math.hypot(nx - x, ny - y), n = Math.max(1, Math.ceil(d / 5000)); let m = -Infinity, known = 0; for (let i = 0; i <= n; i++) { const t = tileAt(x + (nx - x) * i / n, y + (ny - y) * i / n); if (t) { known++; if (t[1] > m) m = t[1]; } } return { maxZM: known ? m : null, known, steps: n + 1 }; }
   // Su lojistiği (kullanıcı kuralı): birincil ölçüt YÜKSEKLİK FARKI (zemin - su), ikincil yatay uzaklık. <=10 m düz boru; 10-55 m Mk.2 pompa (N = ceil(akış/600 m³/dk), Pump Mk.2 yük 55 m); >55 m paketleme ya da fabrikayı suya yaklaştır. Durum: estimated.
@@ -98,7 +110,7 @@
       return Object.assign(o, { missing: miss && !!region, weight: r === 'Desc_Water_C' ? WATER_W : mw, mapWeight: mw }); }).sort((a, b) => b.cap - a.cap);
   }
   const resourceWeights = region => Object.fromEntries(scarcity(region).map(o => [o.res, o.weight]));
-  const api = { setBlocked, setClaimed, isBlocked, waterNear, waterLevel, groundZ, waterLift, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  const api = { roughness, flatSpot, setBlocked, setClaimed, isBlocked, waterNear, waterLevel, groundZ, waterLift, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
