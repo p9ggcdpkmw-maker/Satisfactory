@@ -1101,7 +1101,7 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
     const waterOf = pl => { const w = pl.raw.find(r => r.item === 'Desc_Water_C'); return w ? { rate: w.rate, pumps: w.stack.machines, mw: w.powerMW } : { rate: 0, pumps: 0, mw: 0 }; }, cells = {}, sumRaw = pl => pl.raw.reduce((t, r) => t + r.rate, 0), cell = (c, sloops, used) => c.ok ? { ok: true, machines: c.plan.totals.machines, powerMW: c.plan.totals.powerMW, rows: c.plan.rows.length, alts: c.plan.rows.filter(r => r.alt).length, raw: sumRaw(c.plan), water: waterOf(c.plan), sloops, used: used || 0 } : { ok: false, error: c.error };
     [['alt', false], ['std', true]].forEach(([nmk, std]) => {
       const mk = sl => F.compute(Object.assign({}, state, { standardOnly: std, sloops: sl })), c0 = mk({}); cells[nmk + ',no'] = cell(c0, {});
-      if (bud > 0) { if (c0.ok) { const pk = sloopIter(c0.plan, bud, mk); cells[nmk + ',sl'] = cell(mk(pk.sloops), pk.sloops, pk.used); } else cells[nmk + ',sl'] = cell(c0, {}); }
+      if (bud > 0) { if (c0.ok) { const pk = sloopIter(c0.plan, bud, mk, true); cells[nmk + ',sl'] = cell(mk(pk.sloops), pk.sloops, pk.used); } else cells[nmk + ',sl'] = cell(c0, {}); }
     });
     return (abCache = { key, bud, cells });
   }
@@ -1114,7 +1114,8 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
     const row = (k, lab) => { const c = r.cells[k]; if (!c) return ''; return c.ok ? `<tr${k === cur0 ? ' class="hl"' : ''}><td>${lab}${k === cur0 ? ' <span class="tag">şu an</span>' : ''}</td><td class="n">${c.machines}</td><td class="n">${f1(c.powerMW)}</td><td class="n">${c.rows} (${c.alts} alt.)</td><td class="n">${f1(c.raw)}</td><td class="n">${f1(c.water.rate)}</td><td class="n">${c.water.pumps} (${f1(c.water.mw)} MW)</td><td class="n">${c.used || '-'}</td><td>${k === cur0 ? '' : `<button type="button" data-ab="${k}">Bunu seç</button>`}</td></tr>` : `<tr><td>${lab}</td><td colspan="8" class="muted">${esc(c.error || 'hesaplanamadı')}</td></tr>`; };
     return `<div class="card"><b>A/B: aynı hedef, dört ayar</b> <span class="tag est">hesaplanan</span>${stale ? ' <span class="muted">güncelleniyor…</span>' : ''} <span class="muted">Seçince plan o ayara göre yeniden kurulur; sonra hedef ya da ayar değişse de tablo kendini günceller.${r.bud ? '' : ' Somersloop satırları için Somersloop bütçesi (sağ panel) girin.'}</span><table><thead><tr><th>Ayar</th><th class="n">Yapı</th><th class="n">MW</th><th class="n">Tarif</th><th class="n">Ham madde /dk</th><th class="n">Su m³/dk</th><th class="n">Su çıkarıcı (Water Extractor, adet · güç)</th><th class="n">Somersloop</th><th></th></tr></thead><tbody>${row('alt,no', 'Alternatifler açık, Somersloop yok')}${row('alt,sl', 'Alternatifler açık, Somersloop var')}${row('std,no', 'Yalnız standart tarifler, Somersloop yok')}${row('std,sl', 'Yalnız standart tarifler, Somersloop var')}</tbody></table></div>`;
   }
-  const sloopIter = (plan, bud, mk) => { const r = C.ops.sloopAuto(state, bud, { run: mk, plan: plan, fixed: state.sloopUser }); return { sloops: r.sloops, used: r.used, rows: r.steps }; };
+  const sloopIter = (plan, bud, mk, short) => { const r = C.ops.sloopAuto(state, bud, Object.assign({ run: mk, plan: plan, fixed: state.sloopUser }, short ? { rounds: 2, kicks: 50 } : {})); // short: karşılaştırma ekranları (birçok plan)
+    return { sloops: r.sloops, used: r.used, rows: r.steps }; };
   const logiMat = mods => { const o = {}; ((mods && mods.links) || []).forEach(l => { const t = l.transport, op = t && (t.options || []).find(x => x.mode === t.pick); if (op && op.cost && op.cost.items) Object.entries(op.cost.items).forEach(([k, n]) => { o[k] = (o[k] || 0) + n; }); }); return o; }; // yalnız bant/boru seçilen bağlantılar; tren/kamyon/drone yolu yok
   const genBuild = (res, tot, k) => { try { const pw = C.guide.build(res, null, state.unlockedSchematics, state.playerTier || 0, state.reserve, state.genClock).power, last = pw[pw.length - 1], m = last && last.pick && D.machines[last.pick.id]; if (m && m.cost) m.cost.forEach(([i, a]) => { tot[i] = (tot[i] || 0) + a * last.pick.count * k; }); } catch (e) { /* Rehber kurulamazsa santral eklenmez */ } return tot; };
   const autoK = plan => $('qAutoFac').checked ? C.sites.autoK(plan, { capFactor: state.siteCap, region: state.region, groups: state.groups }, +$('qMaxPer').value).K : Math.max(0, Math.floor(+$('qMaxFac').value || 0));
@@ -1122,7 +1123,7 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
     { n: 'Hızlı', d: 'aşama süresi 120 dk', min: 120, sl: 0, mc: 1 },
     { n: 'Dengeli', d: '340 dk', min: 340, sl: 0, mc: 1 },
     { n: 'Dengeli + madenciler %250', d: '340 dk, madencilere Power Shard', min: 340, sl: 0, mc: 2.5 },
-    { n: 'Dengeli + Somersloop', d: '340 dk, en pahalı eşyalara 64 Somersloop', min: 340, sl: 64, mc: 1 },
+    { n: 'Dengeli + Somersloop', d: '340 dk, en çok kazandıran yerlere 64 Somersloop', min: 340, sl: 64, mc: 1 },
     { n: 'Dengeli + Somersloop + madenciler %250', d: '340 dk, 64 Somersloop, madencilere Power Shard', min: 340, sl: 64, mc: 2.5 },
     { n: 'Rahat', d: '480 dk', min: 480, sl: 0, mc: 1 }];
   const scenRun = sc => {
@@ -1133,7 +1134,7 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
     for (let k = 0; k < 3 && !c1.ok; k++) { const bad = z.targets.filter(t => !feas([t]).ok).map(t => t.item); if (!bad.length) break; b.exclude = [...new Set([...(b.exclude || []), ...bad])]; z = C.endgame.sizing(b); c1 = feas(z.targets); }
     if (!c1.ok) return { err: 'hedefler üretilemiyor' };
     const K = autoK(c1.plan), mk = sl => F.compute(Object.assign({}, state, { targets: z.targets.map(t => ({ item: t.item, rate: t.rate })), depotExtra: z.depotExtra, maxFactories: K, minerClock: sc.mc, sloops: sl }));
-    let c = mk({}); if (sc.sl > 0 && c.ok) c = mk(sloopIter(c1.plan, sc.sl, mk).sloops);
+    let c = mk({}); if (sc.sl > 0 && c.ok) c = mk(sloopIter(c1.plan, sc.sl, mk, true).sloops);
     if (!c.ok) return { err: 'plan kurulamadı' };
     const md = c.modules.modules, ex = md.flatMap(m => m.extractors || []), ore = ex.filter(e => e.item !== 'Desc_Water_C'), bc = C.endgame.buildCosts({ rows: md.flatMap(m => m.rows), raw: ex }, Math.max(0, +$('qBuildX').value || 0), sd ? sd.machineCounts : null, haveRec(sd));
     return { machines: md.reduce((a, m) => a + m.machines, 0), mw: md.reduce((a, m) => a + m.powerMW, 0), miners: ore.reduce((a, e) => a + e.stack.machines, 0), shards: ore.reduce((a, e) => a + (e.shards || 0), 0), sloops: md.reduce((a, m) => a + m.rows.reduce((b2, r) => b2 + C.shards.sloopsOf(r), 0), 0), build: Object.values(bc).reduce((a, o) => a + Object.values(o).reduce((x, y) => x + y, 0), 0) + Object.values(genBuild(c.modules, {}, 1 + Math.max(0, +$('qBuildX').value || 0) / 100)).reduce((x, y) => x + y, 0) + Object.values(logiMat(c.modules)).reduce((x, y) => x + y, 0) };

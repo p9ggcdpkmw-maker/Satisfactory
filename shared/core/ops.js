@@ -199,7 +199,7 @@
     return out;
   }
   // En iyi dağıtım (sloops.js) aranır, plan gerçekten çözülür, yeni planla yeniden aranır; gerçek toplamları (makine, güç, hammadde) en düşük olan tutulur.
-  // opts: plan (eldeki plan, ilk çözümü atlar), fixed (kullanıcı seçimleri), seed (yalnız bu dağıtımdan başla: hızlı), rounds, kicks (arama uzunluğu).
+  // opts: plan (eldeki plan, ilk çözümü atlar), fixed (kullanıcı seçimleri), seed (değer sırası yerine bu dağıtımdan başla; bütçeye sığmazsa boştan aranır), rounds, kicks (arama uzunluğu).
   // Dönüş: {sloops, used, steps: [{id, item, slots, machines, sloops}] (yalnız otomatik seçilenler, değer sırasıyla), result}.
   function sloopAuto(state, budget, opts) {
     opts = opts || {}; const D = g.SFData || require('../data/gamedata.js'), SH = C.shards || require('./shards.js'), SL = C.sloops || require('./sloops.js'), fixed = opts.fixed || {}, run = opts.run || (sl => F.compute(Object.assign({}, state, { sloops: sl })));
@@ -208,7 +208,7 @@
     let cur = first, sloops = {}, seeds = null, win = null, last = null;
     for (let k = 0; k < (opts.rounds || 3); k++) {
       const mine = sloopAlloc(cur.plan, 0, fixed), fx = {}; cur.plan.rows.forEach(r => { if (fixed[r.id] != null) { const v = mine[r.id]; fx[r.id] = !v ? { k: 0, n: 0 } : typeof v === 'object' ? v : { k: v, n: SL.ALL }; } });
-      const lim = Math.min(budget, SH.CAP.sloops), next = SL.best(cur.plan, lim, fx, seeds || (opts.seed ? [opts.seed] : [{}, sloopAlloc(cur.plan, lim, fixed)]), opts.kicks).sloops; Object.assign(next, mine);
+      const lim = Math.min(budget, SH.CAP.sloops), next = SL.best(cur.plan, lim, fx, seeds || (opts.seed ? [opts.seed, {}] : [{}, sloopAlloc(cur.plan, lim, fixed)]), opts.kicks).sloops; Object.assign(next, mine);
       const key = JSON.stringify(Object.entries(next).sort()); if (key === last) break; last = key;
       const c = run(next); if (!c.ok) break; cur = c; seeds = [next]; const s = score(c); if (!win || s < win.s - 1e-9) win = { s, c, sloops: next };
     }

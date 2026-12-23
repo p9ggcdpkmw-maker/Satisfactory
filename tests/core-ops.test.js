@@ -114,6 +114,7 @@ test('sloopAuto: her sayıda değer sırasından kötü değil, sayı arttıkça
   for (const b of [1, 2, 4, 7, 10, 20, 40]) { const vo = O.sloopAlloc(base, b, {}), r = SL.best(base, b, {}, [{}, vo]), chk = M.run(r.sloops);
     assert.ok(r.used <= b && Math.abs(chk.s - r.score) < 1e-9 && r.score <= M.run(vo).s + 1e-9 && r.score <= last + 1e-9 && r.score >= M.bound(b) - 1e-9, 'bütçe ' + b); last = r.score; }
   const a = O.sloopAuto(st, 10), t = a.result.plan.totals; assert.ok(a.used <= 10 && t.machines < base.totals.machines && t.rawCost < base.totals.rawCost);
+  const seeded = O.sloopAuto(st, 10, { plan: a.result.plan, seed: a.sloops, rounds: 1, kicks: 0, fixed: { [base.rows.filter(r => r.machine === 'Build_ConstructorMk1_C')[0].id]: { k: 1, n: 1 } } }); assert.ok(seeded.steps.length > 0 && seeded.used <= 10, 'kullanıcı seçimi bütçeyi aşırsa otomatik dağıtım boşalmaz, yeniden kurulur');
   const id = a.steps[0].id, cheap = base.rows.filter(r => r.machine === 'Build_ConstructorMk1_C').sort((x, y) => y.stack.machines - x.stack.machines)[0].id, u = O.sloopAuto(st, 10, { fixed: { [cheap]: { k: 1, n: 2 }, [id]: 0 } }).result.plan.rows;
   assert.equal(u.find(r => r.id === cheap).sloopN, 2); assert.equal(u.find(r => r.id === id).sloops, 0); assert.ok(u.reduce((q, r) => q + r.sloops * r.sloopN, 0) <= 10);
 });
