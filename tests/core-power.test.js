@@ -31,3 +31,7 @@ test('ortak düğüm havuzu: nükleer kompleks ana planın kilitli düğümlerin
   assert.ok(idx.length > 0); const lock = N.build(st, { mode: 'sink', plants: 1, claimed: idx }); const idx2 = lock.res.modules.modules.flatMap(m => m.extractors || []).flatMap(e => (e.nodeList || []).map(n => n.i));
   assert.ok(idx2.every(i => !idx.includes(i))); assert.equal(W.isBlocked(idx[0]), false); // kilit hesap sonrası bırakılır
 });
+test('güç: petrol sınırı planın kendi yakıt tarifiyle ölçülür, petrol dururken nükleere geçilmez', () => {
+  const st = heavy(); st.allOpen = true; st.objective = 'scarce'; st.extraMW = 100000; const c = F.compute(st), oil = c.plan.raw.find(r => r.item === 'Desc_LiquidOil_C').rate;
+  assert.ok(oil < W.scarcity().find(o => o.res === 'Desc_LiquidOil_C').cap); assert.ok(!gens(c).includes('Build_GeneratorNuclear_C')); assert.equal(c.fuelGapMW, 0);
+});

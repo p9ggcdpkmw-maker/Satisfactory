@@ -517,3 +517,15 @@ Akışların fabrikalar arası elle bölünmesi YAPILMADI: merkez+uydu düzenind
 - Maden durakları: 500 m içindeki düğümler bir durakta (varsayım, `chain.js` `cluster`); taşıma durak başına seçilir, düğüm-durak hattı `chain.feed` ile inşaat malzemesine girer. Tren süresine %25 pay (`state.railMargin`, `#qRailPay`, varsayım). Ray parçası başına kot farkı, en dik 500 m ve tren aralığı gösterilir.
 - İnşaat malzemesinde santral ve hat maliyeti artık ekrandaki plandan (`buildChain`), eski modül düzeninden değil. Ray, istasyon, tren, direk, asansör ve destek maliyeti dahil değil (veride yok).
 - Kullanıcıdan beklenen: oyun içi ölçüm, ham `LandscapeHeightmap`, eski motorları silme kararı.
+
+### Altyapı ve tren gücü (23 Aralık, sonraki tur)
+- `shared/core/infra.js` (`chain.build().infra`): ray, sinyal, durak, tren, drone, direk, asansör, ayırıcı, fabrika içi bant/boru ve temel adedi, malzemesi ve tren elektriği. Birim maliyet oyun dosyasından; adetler tahmin (çift ray, 12 m parça, yön başına ayrı durak, makine başına oran).
+- Tren ve durak elektriği (durak ve platform 50 MW sürekli, lokomotif 25-110 MW) artık santral sayısına giriyor. Platformun boştayken daha az çekip çekmediği bilinmiyor; üst sınır sayıldı.
+- Yakıt santralinin petrol sınırı, planın kendi tariflerinden ölçülen petrol/yakıt oranıyla hesaplanıyor (`freedom.js` `oilRate`). Sabit 1,5 oranı, petrol dururken nükleer santral ekliyordu.
+- Hâlâ yok: duvar, köprü ayağı, elektrik kablosu, boru pompası.
+
+### Tüm haritada yer seçimi (23 Aralık, kullanıcı isteği)
+- `shared/core/placement.js`: fabrika yerleri ve düğümler birlikte, 254 m ızgarayla tüm harita taranarak seçilir. `chain.build({ place: true, hub: true })` kullanır; sonuç `chain.placement`, Plan sekmesinde "Fabrika yerleri" (`#yerler`). Seçilen düğümler `syncNodes()` ile modüllere yazılır.
+- Ceza: ham madde vagon·km + döşenecek hat (MST) + su (boru x km, pompa/yükseklik) + fabrikalar arası akış + arazi. Ağırlıklar (`K`) varsayım. Merkez için X6Y5 ve X3Y5 çevresi birbirine yakın çıkıyor; ağırlık değişince yer değiştirebilir.
+- Kayıt yüklenince kullanılan düğümler hemen kilitlenir (eskiden soru yanıtlanınca), kurulu binaların üstüne fabrika konmaz, `NPS_All*` saflık ayarı düğümlere uygulanır. Plan düğmesi kayıt okunurken basılırsa okumayı bekler.
+- Kuyu merkezleri (`frackingCore`) artık madenci düğümü sayılmaz (yalnız yeni seçicide; `sites.layout` eski davranışta).

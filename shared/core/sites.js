@@ -87,14 +87,14 @@
   // clockMax: çıkarıcı saat üst sınırı (1 = Power Shard yok; 1,5/2/2,5 = 1/2/3 shard). Hücre %100'de yetmezse hız, yalnız gerektiği kadar (en çok 2,5) artar; ondan fazlası "short" olarak başka yerden varsayılır.
   const MULT = { impure: 0.5, normal: 1, pure: 2 };
   // shortcut: su yüksekliği veride yok, uzaklık eşiği (waterMaxKm, varsayılan 2 km, kullanıcı tercihi) kullanılır; yükseklik verisi gelince fark (<=10 m düz boru) ölçütüne geç.
-  function nodeAlloc(e, info, clockMax) {
+  function nodeAlloc(e, info, clockMax, order) { // order: hazır sıralı düğüm listesi (placement.js); verilirse hücreye bakılmaz
     const m = D.machines[e.extractor], base = m && m.ex && m.ex.perMin;
     if (!info || !base || !e.rate) return null;
     // gerçek düğümler (kurulu çıkarıcıların düğümleri hariç, World.setBlocked): saf > normal > bozuk; koordinat cm
-    let real = W.nodes.filter(n => n.res === e.item && n.type !== 'geyser' && n.cell.label === info.label && !W.isBlocked(n.i)).sort((a, b) => MULT[b.purity] - MULT[a.purity]);
+    let real = order || W.nodes.filter(n => n.res === e.item && n.type !== 'geyser' && n.cell.label === info.label && !W.isBlocked(n.i)).sort((a, b) => MULT[b.purity] - MULT[a.purity]);
     // Bölge yetmezse en yakın komşu düğümlerden tamamla (bölge dışı: far = mesafe, cm). Taşıma/konum bu planda modellenmez, yalnız işaretlenir.
     const far = new Map(), belt0 = Math.max(...L.belts().map(b => b.perMin)), capOf = arr => arr.reduce((t, n) => t + Math.min(MULT[n.purity] * base * 2.5, belt0), 0);
-    if (capOf(real) < e.rate - 1e-9) for (const { n, d } of W.nodes.filter(n => n.res === e.item && n.type !== 'geyser' && n.cell.label !== info.label && !W.isBlocked(n.i)).map(n => ({ n, d: Math.hypot(n.x - info.x, n.y - info.y) })).sort((a, b) => a.d - b.d)) { if (capOf(real) >= e.rate - 1e-9) break; real.push(n); far.set(n, d); }
+    if (!order && capOf(real) < e.rate - 1e-9) for (const { n, d } of W.nodes.filter(n => n.res === e.item && n.type !== 'geyser' && n.cell.label !== info.label && !W.isBlocked(n.i)).map(n => ({ n, d: Math.hypot(n.x - info.x, n.y - info.y) })).sort((a, b) => a.d - b.d)) { if (capOf(real) >= e.rate - 1e-9) break; real.push(n); far.set(n, d); }
     const nodes = real.map(n => MULT[n.purity]);
     const cap100 = nodes.reduce((a, x) => a + x * base, 0); if (!cap100) return null;
     // Bant tavanı: bir düğümün çıkışı tek banta gider (Tier profilinde en yüksek AÇIK bant). Oyun sonu (Mk.3 madenci, Mk.6 bant) kapasitesi ayrıca tutulur: "bu Tier'da yetersiz, oyun sonunda yeter" uyarısı için.
@@ -162,7 +162,7 @@
     const best = pool.reduce((a, t) => (ok.length ? t.km < a.km : t.maxMachines < a.maxMachines) ? t : a);
     return { K: best.K, tried, limit: lim };
   }
-  const api = { layout, autoK };
+  const api = { layout, autoK, nodeAlloc };
   g.SFCore = g.SFCore || {}; g.SFCore.sites = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

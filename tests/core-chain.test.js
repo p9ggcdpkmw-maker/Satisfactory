@@ -212,3 +212,26 @@ test('maden durakları: düğüm payları toplamı korunur, düğüm-durak hatt�
   const P = { A: { x: 0, y: 0 }, B: { x: 300000, y: 0 } }, fl = [{ from: 'A', to: 'B', item: 'Desc_IronPlate_C', rate: 900 }], a = LG.railNet(P, fl, { margin: 0 }), b = LG.railNet(P, fl); assert.ok(b.lines[0].roundTripSec > a.lines[0].roundTripSec);
   assert.ok(Math.abs(b.edges[0].everySec - b.lines[0].roundTripSec / b.lines[0].trains) < 1e-9);
 });
+test('altyapı: ray, durak ve tren adedi ağdan türer, malzeme birim maliyet x adet, elektrik istasyon + lokomotiften', () => {
+  const LG = require('../shared/core/logistics.js'), IN = require('../shared/core/infra.js'), I = require('../shared/data/infra.js'), P = { A: { x: 0, y: 0 }, B: { x: 300000, y: 0 } };
+  const run = fl => { const rail = LG.railNet(P, fl), x = IN.build({ rail, links: [], factories: [] }); return { rail, x, n: id => (x.rows.find(r => r.id === id) || { count: 0 }).count }; };
+  const one = run([{ from: 'A', to: 'B', item: 'Desc_IronPlate_C', rate: 900 }]), both = run([{ from: 'A', to: 'B', item: 'Desc_IronPlate_C', rate: 900 }, { from: 'B', to: 'A', item: 'Desc_Water_C', rate: 600 }]);
+  assert.equal(one.n('rail'), 2 * Math.ceil(one.rail.railM / 12)); assert.equal(one.n('loco'), one.rail.trains); assert.equal(one.n('platformFluid'), 0);
+  assert.ok(both.n('station') > one.n('station') && both.n('platformFluid') > 0, 'dönüş akışı ayrı durak ister');
+  const steel = both.x.rows.reduce((s, r) => s + (I.parts[r.id].cost.find(c => c[0] === 'Desc_SteelPipe_C') || [0, 0])[1] * r.count, 0); assert.equal(both.x.items.Desc_SteelPipe_C, steel);
+  assert.equal(one.x.mw, 50 * (one.n('station') + one.n('platform')) + one.n('loco') * 67.5); assert.ok(one.x.peakMW > one.x.mw);
+  const none = IN.build({ rail: LG.railNet({}, []), links: [], factories: [] }); assert.equal(none.rows.length, 0); assert.equal(none.mw, 0);
+});
+test('tüm haritada yer seçimi: kurulu düğüm ve bina atlanır, elle yer korunur, seçilen yer daha düşük cezalı, fabrikalar çakışmaz', () => {
+  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), W = require('../shared/core/world.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 60 }, { item: 'Desc_Plastic_C', rate: 200 }];
+  const c = F.compute(st), o = { hub: true, place: true }, a = CH.build(c.plan, o), P = a.placement, ids = x => Object.values(x.nodes).flat().map(n => n.i);
+  assert.ok(P && a.factories.length >= 2); a.factories.forEach((f, i) => assert.deepEqual(f.pos, P.pos[i])); assert.ok(ids(P).every(i => ['node', 'frackingSatellite'].includes(W.nodes[i].type)), 'kuyu merkezi madenci düğümü sayılmaz');
+  const s = a.factories.map(f => f.site.sizeM), d = Math.max(Math.abs(P.pos[0].x - P.pos[1].x), Math.abs(P.pos[0].y - P.pos[1].y)) / 100; assert.ok(d >= Math.min(...s));
+  c.plan.raw.filter(r => P.nodes[r.item]).forEach(r => assert.ok(P.short[r.item] < 1e-6, r.item));
+  const far = CH.build(c.plan, { ...o, posOverride: { A: { x: P.pos[0].x > 0 ? -200000 : 300000, y: 0 } } }); assert.deepEqual(far.placement.pos[0], far.factories[0].pos); assert.ok(far.placement.cost > P.cost);
+  try { W.setBlocked(ids(P)); const b = CH.build(c.plan, o).placement; assert.ok(ids(b).every(i => !ids(P).includes(i)), 'kullanılan düğüm yeniden önerilmez'); assert.ok(b.cost >= P.cost - 1e-6, 'ikinci en iyi seçim'); } finally { W.setBlocked([]); }
+  const occ = Array.from({ length: 20 }, () => P.pos[0]), n = CH.build(c.plan, { ...o, occupied: occ }).placement; assert.ok(Math.hypot(n.pos[0].x - P.pos[0].x, n.pos[0].y - P.pos[0].y) > 0, 'kurulu binanın üstüne gelmez');
+});
+test('save düğüm saflığı ayarı: hepsi saf ise bütün düğümler saf sayılır, geri alınınca eski hali döner', () => {
+  const W = require('../shared/core/world.js'), was = W.nodes.map(n => n.purity); assert.equal(W.setPurity('NPS_AllPure'), 'pure'); assert.ok(W.nodes.filter(n => n.type === 'node').every(n => n.purity === 'pure')); W.setPurity(null); assert.deepEqual(W.nodes.map(n => n.purity), was);
+});

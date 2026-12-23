@@ -14,7 +14,7 @@
 
   let slKey = '', slVal = null; // son yerleşim önbelleği (plan değişmedikçe yeniden hesaplanmaz)
   function siteLayout(plan, st) {
-    const key = JSON.stringify([st.groups, st.maxFactories, st.siteCap, st.waterMaxKm, st.minerClock, st.minerClocks, st.beltPct, st.tierProfile, st.region, plan.raw.map(r => [r.item, Math.round(r.rate)]), plan.rows.map(r => [r.id, Math.round(r.exact * 100)]), st.depotWhere === 'factory']);
+    const key = JSON.stringify([st.groups, st.maxFactories, st.siteCap, st.waterMaxKm, st.minerClock, st.minerClocks, st.beltPct, st.tierProfile, st.region, WD.blockKey(), plan.raw.map(r => [r.item, Math.round(r.rate)]), plan.rows.map(r => [r.id, Math.round(r.exact * 100)]), st.depotWhere === 'factory']);
     if (key !== slKey) { slVal = SI.layout(plan, { groups: st.groups, maxFactories: st.maxFactories, capFactor: st.siteCap, waterMaxKm: st.waterMaxKm, minerClock: st.minerClock, minerClocks: st.minerClocks, region: st.region, noHub: st.depotWhere === 'factory' }); slKey = key; }
     return JSON.parse(JSON.stringify(slVal)); // relocate sonucu değiştirir; önbellek bozulmasın
   }
@@ -57,10 +57,12 @@
       const rawUse = it => out.plan.raw.filter(r => r.item === it).reduce((a, r) => a + r.rate, 0), G = C.guide || require('./guide.js');
       // aşama: santral tipi + karşılayabileceği en çok MW (kaynak kapasitesi - ana planın kullandığı); manuel seçimde tek aşama, sınırsız
       const t12Share = (() => { const tot = out.plan.totals.powerMW || 1; return out.plan.rows.filter(r => { const t = G.unlockOf(G.bRec(r.machine || '')).tier; return t == null || t <= 2; }).reduce((a, r) => a + r.powerMW, 0) / tot; })();
+      // Yakıtın petrol karşılığı planın kendi tariflerinden ölçülür (Diluted Fuel ile ~0,4; standart tarif 1,5): sabit 1,5 petrol dururken nükleere geçiriyordu.
+      const oilRate = () => { const p = P.plan(Object.assign(base(), { targets: st.targets.concat({ item: 'Desc_LiquidFuel_C', rate: 1000 }), have: Object.assign({}, st.have) })), d = p.ok ? (p.raw.filter(r => r.item === 'Desc_LiquidOil_C').reduce((a, r) => a + r.rate, 0) - rawUse('Desc_LiquidOil_C')) / 1000 : 0; return d > 0.01 ? d : oilPerFuel; };
       const stages = (manual ? [st.fuelGen] : GEN_ORDER).map(gid => {
         const gen = D.machines[gid], f = D.genFuel.find(x => x.gen === gid); if (!gen || !gen.gen || !f) return null;
         if (!manual && st.tierProfile != null) { const t = G.unlockOf(G.bRec(gid)).tier; if (t != null && t > st.tierProfile) { fuelNotes.push(`${gen.n} Tier ${t}'de açılır (profil Tier ${st.tierProfile}): atlandı.`); return null; } }
-        const raw = f.fuel === 'Desc_Coal_C' ? 'Desc_Coal_C' : f.fuel === 'Desc_LiquidFuel_C' ? 'Desc_LiquidOil_C' : null, per = raw === 'Desc_LiquidOil_C' ? f.perMin * oilPerFuel : f.perMin;
+        const raw = f.fuel === 'Desc_Coal_C' ? 'Desc_Coal_C' : f.fuel === 'Desc_LiquidFuel_C' ? 'Desc_LiquidOil_C' : null, per = raw === 'Desc_LiquidOil_C' ? f.perMin * oilRate() : f.perMin;
         const rawCap = manual || !raw ? Infinity : Math.max(0, capOf(raw) - rawUse(raw)) / per * gen.gen.mw;
         // Kömür yalnız Tier 1-2 makinelerin güç payını besler (pay = o satırların MW'ı / toplam MW); sonrası Yakıt, o da yetmezse Uranyum
         const coalShare = !manual && gid === 'Build_GeneratorCoal_C' ? t12Share : 1; return { gid, gen, f, rawCap, coalShare };

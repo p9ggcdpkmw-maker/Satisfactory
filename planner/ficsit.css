@@ -200,3 +200,6 @@ button.on{background:#a85c12}
 .mapwrap{display:flex;flex-direction:column}.mapwrap .mapbar{position:static;max-width:none;width:auto;margin:0;border-radius:10px 10px 0 0}.mapwrap svg.map{height:60vh}
 .mapov.left,.mapov.right,.mapov.drawer,.mapwrap .mapside{left:8px;right:8px;width:auto;box-sizing:border-box;top:auto;bottom:8px;max-height:min(52vh,calc(100% - 180px))}/* alttan açılır: araç çubuğu hep basılabilir */
 }
+
+/* Altyapı tabloları geniş ekranda yan yana */
+.infg{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:0 16px;align-items:start}

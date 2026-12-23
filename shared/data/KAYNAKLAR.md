@@ -44,3 +44,6 @@ Lisans notu: türev sayılar (oranlar, güç) olgu verisidir; rockfactory MIT te
 
 ## Ek: makine taban ölçüleri (23 Aralık)
 `shared/data/footprint.js`: 14 üretim makinesi ve santralin en x boy ölçüsü (m), rockfactory/satisfactory-logistics `FactoryBuildings.json` `clearance` alanı (oyunun Docs verisinden türetilmiş). Durum estimated: oyunda ölçülmedi.
+
+## Ek: altyapı maliyetleri (23 Aralık)
+`shared/data/infra.js`: ray, durak, tren, sinyal, direk, asansör, ayırıcı ve temel yapım maliyeti ile durak/lokomotif gücü, kullanıcının Docs dosyasından (1.2.5.3). Üretim: `node tools/gamedata/build-infra.cjs`. `ratio`: bir kayıttaki 736 üretim makinesine 60 m yakınlıktaki parçaların makine başına ortalaması; başka plana uygulanınca `estimated`.
