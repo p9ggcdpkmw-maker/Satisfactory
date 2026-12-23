@@ -190,6 +190,9 @@ button.on{background:#a85c12}
 .mapwrap .mapbar .hint{display:none}
 .mapov,.mapwrap .mapside{top:64px;max-height:calc(100% - 76px)}
 .mapov.drawer li:has(>details){list-style:none;margin-left:-16px}
+/* geniş PC ekranı: planın tamamı ekran eninde, harita çekmecesi iki sütun kart */
+.tosetup{align-self:center;color:#ffb866}.layout,body[data-tab="sema"] .layout{max-width:none}.outtab{max-height:75vh}
+@media(min-width:1500px){.mapov.drawer{width:600px}.mapov.drawer .mgrid{grid-template-columns:1fr 1fr}}
 @media(max-width:860px){
 .ph{position:relative}.ph h1{font-size:16px;letter-spacing:.08em}.topnav{margin:0;width:100%;order:3}.topnav button{flex:1;padding:10px 4px;font-size:14px;white-space:nowrap}.topnav .ic{display:none}.ph-actions button,.ph-actions .filebtn{padding:6px 9px;font-size:12px}
 .layout{padding:8px}.sumstrip{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sumstrip .sc{min-width:0;padding:8px 10px}.sumstrip .sc b{font-size:18px}

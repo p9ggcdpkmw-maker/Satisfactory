@@ -513,3 +513,4 @@ Akışların fabrikalar arası elle bölünmesi YAPILMADI: merkez+uydu düzenind
 - Madenci adedi, gücü ve Power Shard artık gerçek düğüm listesinden (`chain.js`). Eskiden kart saf düğüm varsayımını, çekmece gerçek düğümleri gösteriyordu.
 - Su: boru miktarı = çıkarıcıların verdiği. Yan ürün su kendi fabrikasında düşülür; eskiden boru hesabına bir daha giriyordu.
 - Haritada toplanabilirlerden yalnız Somersloop açık gelir; şemada hız yazıları kutunun üstüne gelince çıkar.
+- Kullanıcı önceliği: PC tam ekran; telefon ikinci planda. Sayfa ekran enini tam kullanır, şemada "↔ Sığdır", harita çekmecesinde kurulum listesine kısayol var.
