@@ -251,4 +251,7 @@ test('üretim hatları: her adım ve madenci tek hatta, hattın dışından gele
   fs.forEach(f => { const L = LN.split(f); if (f.steps.length <= 10) assert.equal(L.length, 1); assert.deepEqual(L.flatMap(l => l.steps.map(x => x.n)).sort((a, b) => a - b), f.steps.map(x => x.n)); assert.deepEqual(L.flatMap(l => l.miners).sort((a, b) => a - b), f.miners.map((_, k) => k));
     const sum = (k, fab) => L.flatMap(l => l[k]).filter(x => k === 'outs' || !!x.letter === fab).reduce((a, x) => a + x.rate, 0); assert.ok(Math.abs(sum('ins', false) - sum('outs')) < 1e-6 * (1 + sum('outs')), 'hatlar arası gelen = giden'); });
   const iron = ls.find(l => l.id === 'demir'); assert.ok(iron.steps.every(x => /^Desc_Iron|^Desc_ModularFrame_C/.test(x.out[0].item)));
+  const S = LN.stages(fs), jobs = S.byFac[hub.letter]; assert.deepEqual(jobs.flatMap(j => j.steps.map(x => x.n)).sort((a, b) => a - b), hub.steps.map(x => x.n)); assert.ok(jobs.every((j, i) => !i || j.tier >= jobs[i - 1].tier), 'işler Tier sırasında');
+  // Bir adım, girdisinin en erken üretilebildiği Tier'dan önce gelemez.
+  fs.forEach(f => f.steps.forEach(x => x.in.forEach(i => { const p = fs.flatMap(q => q.steps.filter(y => y.out.some(o => o.item === i.item)).map(y => S.tier[q.letter + y.n])); if (p.length) assert.ok(S.tier[f.letter + x.n] >= Math.min(...p)); })));
 });

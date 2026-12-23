@@ -531,7 +531,9 @@ Akışların fabrikalar arası elle bölünmesi YAPILMADI: merkez+uydu düzenind
 - Kuyu merkezleri (`frackingCore`) artık madenci düğümü sayılmaz (yalnız yeni seçicide; `sites.layout` eski davranışta).
 
 ### Üretim hatları ve varsayımları azaltma turu (23 Aralık)
-- `core/lines.js`: 10'dan çok adımı olan fabrika demir, çelik, bakır, elektronik... hatlarına ayrılır (eşya tablosu; listede olmayan eşya en büyük girdisinin hattına). Yalnız gruplama, plan sayıları değişmez. Yapım şemasında her hattın ayrı çizimi, kesikli "geliş" kutuları ve hatlar arası bağlantıları var; Plan kartları ve sade liste de aynı başlıklarla ayrılır. Kutu konumu anahtarı `A/demir|s:...`.
+- `core/lines.js`: 10'dan çok adımı olan fabrika demir, çelik, bakır, elektronik... hatlarına ayrılır (eşya tablosu; listede olmayan eşya en büyük girdisinin hattına). Yalnız gruplama, plan sayıları değişmez. Plan kartları ve sade liste de aynı başlıklarla ayrılır.
+- Yapım şeması tek seferde tek iş gösterir: `lines.stages()` her adımın en erken Tier'ını bulur (tarif, makine ve girdileri), hatları Tier'a böler ve sıralar (id `demir:5`). Solda sıra, sağda çizim; ekrana kendisi sığar (`sf-gzoom` yoksa otomatik). Açık iş ve görünüm `sf-sema`, kutu konumu `sf-gpos` (`A/demir:5|s:...`, detayda `#d`). Madenci Mk'sı Tier hesabına girmez.
+- Detaylı görünüm: bant sayısı/Mk, ayırıcı zinciri (3 çıkış), gidiş kutuları, manifold ayırıcı/birleştirici adedi (hesap). Hız ve Somersloop kutunun içindedir; eski ⚙ açılırı, okların `.ed` sınıfıyla çakışıp soluyordu.
 - `placement.js`: 9 ağırlık durumunda çözülür, en kötü durumda en az kaybettiren yerleşim seçilir (`worst`); `quick: true` yalnız temel durum. `recalc()` santral sayısını son yerleşimin gücüne göre en çok 4 turda yakınsatır.
 - `infra.js`: duvar/pencere ve kablo (kayıt oranı), köprü ayağı (`bridge`, en çok %15 eğim varsayımı), kule/direk hattı, su pompası eklendi. Platform yalnız yükleme/boşaltmada 50 MW, boşta 0,1 MW; istasyon hep 50 MW (kaynak wiki.gg, oyunda ölçülmedi).
 - `world.minable`: kuyu merkezi ve elle toplanan yatak hiçbir motorda madenci düğümü değil.

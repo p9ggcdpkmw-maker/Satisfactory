@@ -15,14 +15,16 @@
   };
   const OF = {}; Object.entries(LIST).forEach(([l, s]) => s.split(' ').forEach(i => { OF['Desc_' + i + '_C'] = l; }));
   // f: chain.build().factories[i] -> [{ id, title, steps, miners: [madenci sırası], ins: [{ item, name, rate, from, letter, src }], outs: [{ item, name, rate, to }], machines, powerMW }]
-  function split(f) {
+  // tierOf(adım) verilirse hatlar Tier'a göre de bölünür (id 'celik:5'): her parça tek seferde kurulan iştir.
+  function split(f, tierOf) {
     const needs = s => [...s.in, ...(s.water > EPS ? [{ item: WATER, name: 'Su', rate: s.water }] : [])], single = f.steps.length <= SMALL, of = {};
     const makers = (it, self) => f.steps.filter(s => s !== self && s.out.some(o => o.item === it));
     f.steps.forEach(s => { of['s' + s.n] = single ? 'tek' : OF[(s.out[0] || {}).item]; });
     f.steps.forEach(s => { if (of['s' + s.n]) return; const big = s.in.slice().sort((a, b) => b.rate - a.rate).map(x => OF[x.item] || (makers(x.item, s).map(p => of['s' + p.n]).find(Boolean))).find(Boolean); of['s' + s.n] = big || 'diger'; });
-    // Madenci, ham maddesini en çok kullanan hatta durur; öbür hatlar oradan alır.
-    f.miners.forEach((m, k) => { const u = {}; f.steps.forEach(s => needs(s).forEach(x => { if (x.item === m.item) u[of['s' + s.n]] = (u[of['s' + s.n]] || 0) + x.rate; })); of['m' + k] = (Object.entries(u).sort((a, b) => b[1] - a[1])[0] || [single ? 'tek' : OF[m.item] || 'diger'])[0]; });
-    const L = {}, line = id => L[id] || (L[id] = { id, title: id === 'tek' ? null : TITLES[id], steps: [], miners: [], ins: [], outs: [], machines: 0, powerMW: 0 });
+    if (tierOf) f.steps.forEach(s => { of['s' + s.n] += ':' + tierOf(s); }); const tOf = id => +(id.split(':')[1] || 0);
+    // Madenci, ham maddesini en çok kullanan hatta durur (Tier'lı bölmede önce en erken Tier); öbür hatlar oradan alır.
+    f.miners.forEach((m, k) => { const u = {}; f.steps.forEach(s => needs(s).forEach(x => { if (x.item === m.item) u[of['s' + s.n]] = (u[of['s' + s.n]] || 0) + x.rate; })); of['m' + k] = (Object.entries(u).sort((a, b) => tOf(a[0]) - tOf(b[0]) || b[1] - a[1])[0] || [single ? 'tek' : OF[m.item] || 'diger'])[0]; });
+    const L = {}, line = id => L[id] || (L[id] = { id, title: TITLES[id.split(':')[0]] || null, steps: [], miners: [], ins: [], outs: [], machines: 0, powerMW: 0 });
     f.miners.forEach((m, k) => { const l = line(of['m' + k]); l.miners.push(k); l.machines += m.count; l.powerMW += m.powerMW || 0; });
     f.steps.forEach(s => { const l = line(of['s' + s.n]); l.steps.push(s); l.machines += s.count; l.powerMW += s.powerMW; });
     const put = (a, key, o) => { const e = a.find(x => x.key === key); if (e) e.rate += o.rate; else a.push(Object.assign({ key }, o)); };
@@ -30,11 +32,21 @@
     f.steps.forEach(s => { const me = of['s' + s.n]; needs(s).forEach(x => {
       const src = [...f.miners.map((m, k) => m.item === x.item && { nid: 'm' + k, tag: 'M' + (k + 1), rate: m.rate }), ...makers(x.item, s).map(p => ({ nid: 's' + p.n, tag: '#' + p.n, rate: p.out.find(o => o.item === x.item).rate })), ...f.ins.filter(i => i.item === x.item).map(i => ({ letter: i.letter, rate: i.rate }))].filter(Boolean), tot = src.reduce((a, b) => a + b.rate, 0); if (!(tot > EPS)) return;
       src.forEach(p => { const from = p.nid ? of[p.nid] : null, rate = x.rate * p.rate / tot; if (from === me) return;
-        put(L[me].ins, x.item + '|' + (from || 'Fab ' + p.letter), { item: x.item, name: x.name, rate, from, letter: p.letter || null }); const e = L[me].ins.find(q => q.key === x.item + '|' + (from || 'Fab ' + p.letter)); if (p.tag) (e.src = e.src || new Set()).add(p.tag); (e.users = e.users || new Set()).add('s' + s.n);
+        put(L[me].ins, x.item + '|' + (from || 'Fab ' + p.letter), { item: x.item, name: x.name, rate, from, letter: p.letter || null }); const e = L[me].ins.find(q => q.key === x.item + '|' + (from || 'Fab ' + p.letter)); if (p.tag) (e.src = e.src || new Set()).add(p.tag); (e.users = e.users || new Set()).add('s' + s.n); (e.fullBy = e.fullBy || {})[p.tag || 'F'] = p.rate;
         if (from) put(L[from].outs, x.item + '|' + me, { item: x.item, name: x.name, rate, to: me }); }); }); });
-    return Object.keys(TITLES).concat('tek').map(k => L[k]).filter(Boolean).map(l => (l.ins.forEach(i => { i.src = [...(i.src || [])]; i.users = [...i.users]; }), l));
+    const ord = Object.keys(TITLES), rank = id => ord.indexOf(id.split(':')[0]); return Object.values(L).sort((a, b) => tOf(a.id) - tOf(b.id) || rank(a.id) - rank(b.id)).map(l => (l.ins.forEach(i => { i.src = [...(i.src || [])]; i.users = [...i.users]; i.full = Object.values(i.fullBy).reduce((a, b) => a + b, 0); delete i.fullBy; }), l));
   }
-  const api = { split, TITLES, OF };
+  // Kurulum sırası: bir adım, kendi tarifi + makinesi açılmadan VE girdileri üretilebilir olmadan kurulamaz (birden çok üretici varsa en erken olanı sayılır).
+  // Dönen: tier['A5'] = Fab A #5'in en erken Tier'ı; byFac.A = Tier'lı split() parçaları sırayla. Aynı Tier'da, girdisi o Tier'daki başka hattan gelen hat sonra. Madenci Mk'sı sayılmaz (Mk.1 ile başlanabilir).
+  function stages(facs) {
+    const G = g.SFCore && g.SFCore.guide || require('./guide.js'), all = facs.flatMap(f => f.steps.map(s => ({ k: f.letter + s.n, s }))), by = {}, tier = {};
+    all.forEach(x => { x.s.out.forEach(o => (by[o.item] = by[o.item] || []).push(x.k)); tier[x.k] = Math.max(G.unlockOf(G.bRec(x.s.machineId)).tier || 0, (x.s.alt ? G.altTier(x.s.id).buildTier : G.unlockOf(x.s.id).tier) || 0); });
+    for (let ch = true; ch;) { ch = false; all.forEach(x => { const t = Math.max(tier[x.k], ...x.s.in.map(i => by[i.item] ? Math.min(...by[i.item].map(k => tier[k])) : 0)); if (t > tier[x.k]) { tier[x.k] = t; ch = true; } }); }
+    const byFac = {}; facs.forEach(f => { const left = split(f, s => tier[f.letter + s.n]).map(l => Object.assign(l, { tier: +(l.id.split(':')[1] || 0), title: l.title || f.name })), out = byFac[f.letter] = [];
+      while (left.length) { const t = left[0].tier, n = left.map(x => x.tier > t ? Infinity : x.ins.filter(i => left.some(y => y.id === i.from && y.tier === t)).length); out.push(left.splice(n.indexOf(Math.min(...n)), 1)[0]); } });
+    return { tier, byFac };
+  }
+  const api = { split, stages, TITLES, OF };
   g.SFCore = g.SFCore || {}; g.SFCore.lines = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
