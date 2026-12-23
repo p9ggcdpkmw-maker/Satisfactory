@@ -148,7 +148,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#tabs button');
   for (const t of ['ana', 'harita', 'akis', 'yerlesim', 'ansiklopedi', 'alt', 'harddrive', 'kayit', 'kaynak']) { await go(t); ok((await pg.locator('#view').innerText()).length > 30, 'plansız sekme ' + t); }
   await go('kayit'); ok(await pg.locator('#saveDrop').isVisible(), 'kayıt: save kutusu görünür');
-  await go('harita'); await pg.locator('g[data-c]').first().dispatchEvent('click'); await pg.check('[data-got]');
+  await go('harita'); if (await pg.locator('.mapside').isVisible()) await pg.click('[data-ov=R]'); await pg.locator('g[data-c]').first().dispatchEvent('click'); ok(await pg.locator('.mapside [data-got]').isVisible(), 'harita: işarete tıklayınca bilgi paneli açılır'); await pg.check('[data-got]');
   ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı sayacı 1 artar');
   await pg.reload(); await pg.waitForSelector('#tabs button'); await go('harita'); ok((await pg.locator('#view').innerText()).match(/\(1\/\d+\)/) !== null, 'harita: toplandı kalıcı');
   // Uzay Asansörü kalan fazlar + tam sayı yerleşim + Depot modu

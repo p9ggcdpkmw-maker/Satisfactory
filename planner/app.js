@@ -753,6 +753,8 @@
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = Math.min(MAPS, Math.max(MAPS / 16, Math.max(x1 - x0, y1 - y0) * 1.3 + 20));
     mapView = { w, h: w, x: Math.min(MAPS - w, Math.max(0, (x0 + x1) / 2 - w / 2)), y: Math.min(MAPS - w, Math.max(0, (y0 + y1) / 2 - w / 2)) }; view();
   }
+  // Bilgi kartı sağ panelin sonunda: panel kapalıysa aç, karta kaydır
+  function showInfo() { ovR = true; view(); const a = document.querySelector('.mapside'); if (a) a.scrollTop = a.scrollHeight; }
   function nodeInfo() {
     const cc = W.collectibles[selColl];
     if (cc) { const ct = COLLS.find(x => x[0] === cc.type), bi = W.biomesOf(cc.cell.gx, cc.cell.gy); return `<div class="card"><h3>${esc(ct ? ct[1] : cc.type)}</h3><div>Hücre <b>${esc(cc.cell.label)}</b> (${esc(bi.join(', ') || 'biyom adayı yok')}) · koordinat (m): x ${f1(cc.x / 100)}, y ${f1(cc.y / 100)}, yükseklik ${f1(cc.z / 100)} <span class="tag est">${esc(SFCollect.meta.status)}</span></div><label><input type="checkbox" data-got="${selColl}" ${state.collected[collKey(cc)] ? 'checked' : ''}> Toplandı</label></div>`; }
@@ -1137,8 +1139,8 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
     if (e.target.closest('[data-region]')) { picking = !picking; if (picking) { measuring = false; mpts = []; } view(); return; }
     if (e.target.closest('[data-region-clear]')) { state.region = null; recalc(); return; }
     const msvg = e.target.closest('svg.map'); if (measuring && msvg && !moveMod) { if (mpts.length >= 2) mpts = []; mpts.push(pickPoint(msvg, e)); view(); return; }
-    const nd = e.target.closest('[data-n]'); if (nd) { selNode = +nd.dataset.n; selColl = -1; view(); return; }
-    const cd = e.target.closest('[data-c]'); if (cd) { selColl = +cd.dataset.c; selNode = -1; view(); return; }
+    const nd = e.target.closest('[data-n]'); if (nd) { selNode = +nd.dataset.n; selColl = -1; showInfo(); return; }
+    const cd = e.target.closest('[data-c]'); if (cd) { selColl = +cd.dataset.c; selNode = -1; showInfo(); return; }
     if (flowMoved) { flowMoved = false; return; }
     const fnode = e.target.closest('g[data-fn]'); if (fnode || e.target.closest('svg[aria-label="Üretim akış şeması"]')) { flowSel = fnode && fnode.dataset.fn !== flowSel ? fnode.dataset.fn : null; const gg = $('fg'); if (gg) { gg.classList.toggle('hasSel', !!flowSel); gg.querySelectorAll('.fe').forEach(x => x.classList.toggle('hl', !!flowSel && (x.dataset.from === flowSel || x.dataset.to === flowSel))); gg.querySelectorAll('.fn').forEach(x => x.classList.toggle('sel', x.dataset.fn === flowSel)); } return; }
     if (e.target.closest('[data-flowundo]')) { if (flowHist.length) { flowFut.push(JSON.stringify(flowPos)); flowPos = JSON.parse(flowHist.pop()); localStorage.setItem('sf-flowpos', JSON.stringify(flowPos)); view(); } return; }
