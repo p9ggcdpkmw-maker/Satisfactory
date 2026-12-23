@@ -29,12 +29,12 @@
   function readForm() {
     state.objective = $('oObj').value; state.standardOnly = $('oStd').checked; if (!state.unlockedSchematics) state.unlockedAlt = $('oAlt').value === 'none' ? [] : null;
     state.node = { purity: $('oPur').value, clock: Math.min(2.5, Math.max(0.01, (+$('oClk').value || 100) / 100)) };
-    state.powerMult = Math.min(5, Math.max(0.25, +$('oPow').value || 1)); state.clock = Math.min(2.5, Math.max(0.01, (+$('oMClk').value || 100) / 100)); state.evenClock = $('oEven').checked; state.lastOver = $('oLast').checked; state.combined = $('oComb').checked;
+    state.powerMult = Math.min(5, Math.max(0.25, +$('oPow').value || 1)); state.clock = Math.min(2.5, Math.max(0.01, (+$('oMClk').value || 100) / 100)); state.evenClock = $('oEven').checked; state.lastOver = $('oLast').checked; state.hub = $('oHub').checked; state.combined = $('oComb').checked;
   }
   function writeForm() {
     $('unlockInfo').textContent = state.unlockedSchematics ? `${state.unlockedSchematics.length} açık şematik, ${state.unlockedAlt ? state.unlockedAlt.length : 0} açık alternatif tarif yüklendi.` : 'Save okunmadı: açık/kapalı durumu bilinmiyor.';
     $('oObj').value = state.objective; $('oStd').checked = state.standardOnly; $('oAlt').value = state.unlockedAlt && state.unlockedAlt.length === 0 ? 'none' : 'all'; $('oAlt').disabled = !!(state.unlockedSchematics);
-    $('oEven').checked = !!state.evenClock; $('oLast').checked = !!state.lastOver; $('oPur').value = state.node.purity; $('oClk').value = Math.round(state.node.clock * 100); $('oPow').value = state.powerMult; $('oMClk').value = Math.round(state.clock * 100); $('oComb').checked = state.combined;
+    $('oEven').checked = !!state.evenClock; $('oLast').checked = !!state.lastOver; $('oHub').checked = state.hub !== false; $('oPur').value = state.node.purity; $('oClk').value = Math.round(state.node.clock * 100); $('oPow').value = state.powerMult; $('oMClk').value = Math.round(state.clock * 100); $('oComb').checked = state.combined;
   }
   function persist() { try { F.save(state, localStorage); } catch (e) { /* özel mod */ } }
 
@@ -435,7 +435,7 @@
   }
   const mimg = id => (id ? `<img src="../assets/ikon/makine/${esc(id)}.png" alt="" width="24" height="24" style="vertical-align:middle" onerror="this.remove()"> ` : ''); // wiki.gg, CC BY-SA; yoksa gizlenir
   const VN = { bant: 'bant', boru: 'boru', truck: 'kamyon', train: 'tren', drone: 'drone' };
-  const buildChain = noSloopMW => C.chain.build(cur.plan, { nm, noSloopMW, maxFactories: state.maxFactories, waterMaxKm: state.waterMaxKm, packClock: state.packClock, depotRates: state.depotRates, depotItems: (state.targets || []).map(t => t.item).concat(Object.keys(state.depotExtra || {})), fuel: cur.fuel, fuels: cur.fuels, nodes: Object.fromEntries(((cur.modules && cur.modules.modules) || []).flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])) });
+  const buildChain = noSloopMW => C.chain.build(cur.plan, { nm, noSloopMW, maxFactories: state.maxFactories, hub: state.hub !== false, waterMaxKm: state.waterMaxKm, packClock: state.packClock, depotRates: state.depotRates, depotItems: (state.targets || []).map(t => t.item).concat(Object.keys(state.depotExtra || {})), fuel: cur.fuel, fuels: cur.fuels, nodes: Object.fromEntries(((cur.modules && cur.modules.modules) || []).flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])) });
   // Plan sekmesi: oyun sonu planı, fabrika başına makine kartları (görsel, adet, çalışma %, Somersloop seçimi). Eski ayrıntılı Fabrika Zinciri görünümü vChain kodda duruyor.
   function planCtx() {
     const hasSl = Object.keys(state.sloops || {}).length || Object.keys(state.sloopUser || {}).some(k => state.sloopUser[k] > 0);
@@ -1044,7 +1044,7 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
   document.addEventListener('mousemove', e => { const sv = e.target.closest && e.target.closest('svg.map'), o = $('mapXY'); if (!sv || !o) return; const r = sv.getBoundingClientRect(), vb = sv.viewBox.baseVal, B = W.bounds, f = (e.clientX - r.left) / r.width, h = (e.clientY - r.top) / r.height; const x = B.xMin + (vb.x + f * vb.width) / MAPS * (B.xMax - B.xMin), y = B.yMin + (vb.y + h * vb.height) / MAPS * (B.yMax - B.yMin); o.textContent = `x ${Math.round(x / 100)} m, y ${Math.round(y / 100)} m`; });
   $('qItem').onkeydown = e => { if (e.key === 'Enter') addTarget(); };
   $('qPick').onchange = () => { $('qItem').value = ''; };
-  ['oObj', 'oStd', 'oAlt', 'oPur', 'oClk', 'oMClk', 'oPow', 'oEven', 'oLast', 'oComb'].forEach(id => $(id).addEventListener('change', () => recalc()));
+  ['oObj', 'oStd', 'oAlt', 'oPur', 'oClk', 'oMClk', 'oPow', 'oEven', 'oLast', 'oHub', 'oComb'].forEach(id => $(id).addEventListener('change', () => recalc()));
   $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; view(); } };
   $('targets').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { state.targets.splice(+b.dataset.rm, 1); recalc(); } };
   $('view').addEventListener('change', e => {

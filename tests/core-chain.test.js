@@ -127,3 +127,11 @@ test('santral hızı: %200 santral sayısını azaltır', () => {
   const F = require('../shared/core/freedom.js'), cnt = g => { const st = F.blank(); st.targets = [{ item: 'Desc_ComputerSuper_C', rate: 40 }]; st.genClock = g; return F.compute(st).fuels.reduce((a, x) => a + x.count, 0); };
   assert.ok(cnt(2) < cnt(1), cnt(1) + ' -> ' + cnt(2));
 });
+test('merkez + uydu: akışkan hammaddeden türeyen tarifler kaynağında, geri kalan tek merkezde', () => {
+  const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Plastic_C', rate: 60 }, { item: 'Desc_ModularFrame_C', rate: 5 }]; st.maxFactories = 0;
+  const c = F.compute(st), ch = require('../shared/core/chain.js').build(c.plan, { hub: true }), off = require('../shared/core/chain.js').build(c.plan, { hub: false });
+  assert.ok(c.ok); const hub = ch.factories[0]; assert.ok(hub.hub && /Merkez/.test(hub.name));
+  const sat = ch.factories.slice(1); assert.ok(sat.length >= 1 && sat.every(f => f.miners.every(m => ['Liquid', 'Gas'].includes(require('../shared/data/gamedata.js').items[m.item].f) || m.item === 'Desc_Water_C')), 'uydular yalnız akışkan hammadde');
+  const count = x => x.factories.reduce((a, f) => a + f.steps.length, 0); assert.equal(count(ch), count(off)); // hiçbir tarif kaybolmaz ya da çoğalmaz
+  assert.ok(ch.factories.length <= 3);
+});
