@@ -117,8 +117,8 @@
     // çıkarıcılar: ham madde kendi noktasına; su en çok su kullanan modüle
     const waterUse = {}; X.rows.forEach(r => r.inputs.forEach(i => { if (i.item === 'Desc_Water_C') waterUse[rowMod[r.id]] = (waterUse[rowMod[r.id]] || 0) + i.rate; }));
     plan.raw.forEach(e => {
-      if (e.item !== 'Desc_Water_C') {
-        const m = mods[homeOf[e.item]] || mods.hub, c = S.sup[e.item], info = c && W.sites(e.item).find(x => x.label === c.label), a = nodeAlloc(e, info, (opts.minerClocks && opts.minerClocks[e.item]) || opts.minerClock || 1); // minerClocks: eşya başına madenci hızı (kart kutusu), yoksa genel
+      if (e.item !== 'Desc_Water_C') { // seçilen hücrede bu madenden düğüm yoksa en yakın düğümlü bölge kullanılır
+        const m = mods[homeOf[e.item]] || mods.hub, c = S.sup[e.item], ws = c ? W.sites(e.item) : [], info = ws.find(x => x.label === c.label) || ws.slice().sort((p, q) => Math.hypot(p.x - c.x, p.y - c.y) - Math.hypot(q.x - c.x, q.y - c.y))[0], a = nodeAlloc(e, info, (opts.minerClocks && opts.minerClocks[e.item]) || opts.minerClock || 1); // minerClocks: eşya başına madenci hızı (kart kutusu), yoksa genel
         let x = e;
         if (a) { const sc = Math.ceil(a.short / (e.perExtractor || 1) - 1e-9); x = { ...e, stack: { ...e.stack, machines: a.count + sc }, powerMW: a.power + (e.rate ? e.powerMW * a.short / e.rate : 0), shards: a.shards, nodeClock: a.clock, nodes: a.nodes, nodeList: a.list, short: a.short, lateCap: a.lateCap }; }
         (m.extractors = m.extractors || []).push(x); m.machines += x.stack.machines; m.powerMW += x.powerMW; return;

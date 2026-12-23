@@ -189,6 +189,9 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
     await pg.locator('.mapov.drawer [data-placefac]').first().dispatchEvent('click'); await pg.waitForTimeout(200); const bb = await pg.locator('svg.map').first().boundingBox(); await pg.locator('svg.map').first().dispatchEvent('click', { clientX: bb.x + bb.width * 0.3, clientY: bb.y + bb.height * 0.3, bubbles: true }); await pg.waitForSelector('svg.map [data-fac]');
     const cx1 = await pg.locator('svg.map [data-fac]').first().locator('circle').first().getAttribute('cx'); ok(cx0 !== cx1 && (await pg.evaluate(() => /facPos/.test(localStorage.getItem('sf-state') || JSON.stringify(Object.keys(localStorage))))) !== undefined, 'harita: fabrika elle yerleştirilince pin yeri değişir (' + cx0 + ' -> ' + cx1 + ')');
   }
+  { // alan ihtiyacı çekmecede
+    await pg.locator('svg.map [data-fac]').first().dispatchEvent('click'); await pg.waitForSelector('.mapov.drawer [data-placefac]'); ok(/Alan ihtiyacı \(tek kat\)/.test(await pg.locator('.mapov.drawer').innerText()), 'çekmece: alan ihtiyacı');
+  }
   await go('moduller'); await pg.waitForSelector('#view .card');
   await pg.selectOption('#gA', 'Desc_OreIron_C'); await pg.selectOption('#gB', 'Desc_OreCopper_C'); await pg.click('[data-gadd]'); ok((await pg.locator('[data-grm]').count()) === 1, 'fabrika grubu eklendi');
   { // makine hızı kutusu: %250'de makine sayısı azalır, %100'e dönünce geri gelir; plan yeniden hesaplanır
@@ -227,6 +230,9 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   { // sıfırla: her şey silinir, başlangıç ekranı
     await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '1'); await pg.click('#btnAdd'); const had = await pg.locator('#targets li').count(); await Promise.all([pg.waitForNavigation(), (async () => { await pg.click('#btnReset'); await pg.click('#btnReset'); })()]); await pg.waitForSelector('#tabs button.on'); await prep();
     ok(had > 0 && (await pg.locator('#targets li').count()) === 0 && (await pg.locator('#tabs button.on').getAttribute('data-tab')) === 'zincir' && (await pg.evaluate(() => localStorage.length)) === 0 && (await pg.locator('#view').innerText()).includes('Soldan oyun sonu planını kur'), 'sıfırla: plan, ayarlar ve save silindi; başlangıç ekranı');
+  }
+  { // sıfırdan (kayıt yüklü değil) oyun sonu planı: santraller ayrı bölümde, fabrika kartlarında tekrar edilmez
+    await pg.click('#btnEnd'); await pg.waitForSelector('.powsec .mcard.plant', { timeout: 120000 }); ok((await pg.locator('.mcard.plant').count()) === (await pg.locator('.powsec .mcard.plant').count()), 'plan: santraller ayrı bölümde');
   }
   const bad = errs.filter(e => !/cdn\.tailwindcss|fonts\.g|ERR_|Failed to load resource/.test(e)); ok(!bad.length, 'JS hatası yok ' + bad.join(' | '));
   await b.close(); srv.close();

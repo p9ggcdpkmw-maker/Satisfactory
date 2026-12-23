@@ -3,10 +3,14 @@
 // Merkez yok: her fabrika ürününü Depot'a yükler ya da sonraki fabrikaya yollar.
 // shortcut: aile sırası ham maddenin ilk kullanıldığı standart tarifin Tier'ından (oyunda doğrulanmadı); konum/mesafe hesaba katılmaz.
 (function (g) {
-  const C = g.SFCore || {}, D = g.SFData || require('../data/gamedata.js'), G = C.guide || require('./guide.js'), LG = C.logistics || require('./logistics.js'), W = C.world || require('./world.js');
+  const C = g.SFCore || {}, D = g.SFData || require('../data/gamedata.js'), G = C.guide || require('./guide.js'), LG = C.logistics || require('./logistics.js'), W = C.world || require('./world.js'), FP = (g.SFFootprint || require('../data/footprint.js')).size;
   const SINK = { mw: 30, itemsPerMin: 1200 }; // AWESOME Sink (manual; overflow.js ile aynı)
   const WATER = 'Desc_Water_C', EPS = 1e-6, sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
   const MINERS = ['Build_MinerMk1_C', 'Build_MinerMk2_C', 'Build_MinerMk3_C'];
+
+  // Tek kat alan: makine tabanı + boyuna AISLE_M koridor. shortcut: koridor 16 m (2 temel: bant, ayırıcı, yürüme) varsayım; gerçek yerleşim çizilmez.
+  const AISLE_M = 16;
+  function areaOf(list) { let net = 0, gross = 0; const missing = []; list.forEach(([id, n]) => { const d = FP[id]; if (!d) { if (n > 0) missing.push(id); return; } net += n * d[0] * d[1]; gross += n * d[0] * (d[1] + AISLE_M); }); return { netM2: net, grossM2: gross, sideM: Math.sqrt(gross), aisleM: AISLE_M, missing }; }
 
   function build(plan, o) {
     o = o || {}; const nm = o.nm || (i => (D.items[i] ? D.items[i].n : i)), depotSet = new Set(o.depotItems || ((plan.opts && plan.opts.targets) || []).map(t => t.item));
@@ -24,10 +28,15 @@
       if (vol(r)) { const cs = r.outputs.flatMap(x => usedBy[x.item] || []).filter(c => c !== r && !seen.has(c.id)); if (cs.length) L = Math.max(L, Math.min(...cs.map(c => lvl(c, seen)))); } seen.delete(r.id); return (memo[r.id] = L); };
     let facs = order.map((item, i) => ({ lv: [i], raws: [item], rows: rows.filter(r => lvl(r) === i) }));
     if (!facs.length) facs = [{ lv: [0], raws: [], rows: rows.slice() }]; else facs[0].rows.push(...rows.filter(r => !order.length));
-    // Merkez + uydu (o.hub): sıvı/gaz hammaddeden (ham petrol, azot) türeyen ve başka girdi gerektirmeyen tarifler o hammaddenin YANINDA işlenir (akışkan taşımak zor); geri kalan her şey tek merkez fabrikada toplanır. Merkezin yeri = merkezin düğümlerinin ağırlık merkezi. shortcut: arazi/düzlük yok, konum düğüm ortalaması; gerekirse haritada elle düzeltilir.
+    // Merkez + uydu (o.hub): sıvı/gaz hammaddeden (ham petrol, azot) türeyen ve başka girdi gerektirmeyen tarifler o hammaddenin YANINDA işlenir (akışkan taşımak zor); geri kalan her şey tek merkez fabrikada toplanır. Yer = düğümlerin ağırlık merkezi çevresindeki en düz alan (aşağıda, world.flatSpot); haritada elle düzeltilebilir.
     const fluidRaw = r => D.items[r] && (D.items[r].f === 'Liquid' || D.items[r].f === 'Gas');
     if (o.hub && order.some(r => !fluidRaw(r)) && order.some(fluidRaw)) {
       const sat = {}; rows.forEach(r => { const a = [...anc[r.id]].map(i => order[i]); if (a.length && a.every(fluidRaw)) { const h = a.reduce((m, x) => idx[x] > idx[m] ? x : m); (sat[h] = sat[h] || []).push(r); } });
+      // Kendi uydusu olmayan akışkan hammadde (azot): onu doğrudan tüketen tarifler kuyunun yanına gider; katı girdiler oraya taşınır, gaz taşınmaz. Başka akışkan da gerektiren tarif (su hariç) merkezde kalır.
+      const fluid = i => i !== WATER && fluidRaw(i), taken = new Set(Object.values(sat).flat());
+      order.filter(r => fluidRaw(r) && !sat[r]).forEach(h => { const l = rows.filter(r => !taken.has(r) && r.inputs.some(i => i.item === h) && !r.inputs.some(i => i.item !== h && fluid(i.item)) && !r.outputs.some(x => fluid(x.item))); if (l.length) { sat[h] = l; l.forEach(r => taken.add(r)); } });
+      // En fazla fabrika (merkez hariç): sınırı aşan en küçük uydular merkeze katılır.
+      const satW = r => sum(sat[r], x => x.stack.machines), cap = o.maxFactories > 0 ? o.maxFactories : 8; Object.keys(sat).sort((a, b) => satW(b) - satW(a)).slice(cap).forEach(r => { delete sat[r]; });
       const sats = order.filter(r => fluidRaw(r) && sat[r]), satSet = new Set(sats), satRows = new Set(sats.flatMap(r => sat[r]));
       facs = [{ lv: order.filter(r => !satSet.has(r)).map(r => idx[r]), raws: order.filter(r => !satSet.has(r)), rows: rows.filter(r => !satRows.has(r)), title: 'Merkez fabrikası' }, ...sats.map(r => ({ lv: [idx[r]], raws: [r], rows: sat[r] }))];
     }
@@ -85,16 +94,27 @@
     // Tek ortak şebeke: her fabrika kendi enerjisini yapmaz. Santraller yakıtın bulunduğu fabrikaya konur (ham madde ya da üreten satırın fabrikası), güç hattı oradan "Gelen"e gider.
     // o.fuel = freedom.compute().fuel; o.noSloopMW = Somersloop'suz toplam MW (verilirse artış ayrı satır).
     const fu = o.fuel, fi = fu ? (facOfRaw[fu.fuel] != null ? facOfRaw[fu.fuel] : (prodOf[fu.fuel] || []).length ? facOfRow[prodOf[fu.fuel][0][0].id] : facs.length - 1) : null;
-    const grid = { consumptionMW: plan.totals.powerMW, plants: fu ? (o.fuels && o.fuels.length ? o.fuels : [fu]).map(x => ({ factory: letter(fi), gen: x.gen, count: x.count, fuel: x.fuel, rate: x.rate, water: x.water })) : [], sloopExtraMW: o.noSloopMW != null ? plan.totals.powerMW - o.noSloopMW : 0 };
+    // Her santral kendi yakıtının çıktığı fabrikada (akaryakıt santrali petrol uydusunda, kömür santrali kömürün fabrikasında).
+    const facOfFuel = f => facOfRaw[f] != null ? facOfRaw[f] : (prodOf[f] || []).length ? facOfRow[prodOf[f][0][0].id] : fi;
+    const grid = { consumptionMW: plan.totals.powerMW, plants: fu ? (o.fuels && o.fuels.length ? o.fuels : [fu]).map(x => ({ factory: letter(facOfFuel(x.fuel)), gen: x.gen, count: x.count, fuel: x.fuel, rate: x.rate, water: x.water })) : [], sloopExtraMW: o.noSloopMW != null ? plan.totals.powerMW - o.noSloopMW : 0 };
     // Santral yapım maliyeti santralin fabrikasının malzemesine eklenir (direk/boru/su çıkarıcı hâlâ dahil değil).
-    if (fu) (o.fuels && o.fuels.length ? o.fuels : [fu]).forEach(x => ((D.machines[x.gen] || {}).cost || []).forEach(([it, q]) => { out[fi].materials[it] = (out[fi].materials[it] || 0) + q * x.count; }));
+    if (fu) (o.fuels && o.fuels.length ? o.fuels : [fu]).forEach(x => ((D.machines[x.gen] || {}).cost || []).forEach(([it, q]) => { const m = out[facOfFuel(x.fuel)].materials; m[it] = (m[it] || 0) + q * x.count; }));
     // Taşıma: fabrika konumu = madenci düğümlerinin ortalaması (where, cm). Konumsuz fabrika (montaj) için bağlı fabrikaların ortalaması. Konum yoksa transport null.
     const wn = n => ((W.MULT || {})[n.purity] || 1) * (n.clock || 1), cen = out.map(f => { const w = f.miners.flatMap(m => m.where || []); return w.length ? { x: sum(w, n => n.x * wn(n)) / sum(w, wn), y: sum(w, n => n.y * wn(n)) / sum(w, wn) } : null; }); // düğümün çıkışıyla ağırlıklı merkez
     const pos = cen.map((c, i) => (o.posOverride && o.posOverride[letter(i)]) || c || (() => { const nb = fl.filter(x => (x.f === i || x.t === i) && x.f !== x.t).map(x => cen[x.f === i ? x.t : x.f]).filter(Boolean); return nb.length ? { x: sum(nb, n => n.x) / nb.length, y: sum(nb, n => n.y) / nb.length } : null; })());
+    // Paketleme gereği (aşağıda makineye çevrilir): alan hesabı da kullandığı için ayrı fonksiyon.
+    const packOf = w => w && (w.verdict === 'yuksek' || (w.distM || 0) / 1000 > 2 * (o.waterMaxKm || 2)) ? { packagers: Math.ceil(w.perMin / (60 * (o.packClock || 1)) - 1e-9), unpackagers: Math.ceil(w.perMin / (120 * (o.packClock || 1)) - 1e-9), perMin: w.perMin, why: w.verdict === 'yuksek' ? 'yükseklik farkı >55 m' : 'su çok uzak (> 2 x ' + (o.waterMaxKm || 2) + ' km)', status: 'estimated' } : null;
+    const liftOf = (f, p) => { const use = sum(f.steps, s => s.water || 0); return use > 0 && p ? Object.assign({ perMin: use }, W.waterLift(p.x, p.y, { perMin: use })) : null; };
+    const areaAt = (f, p) => { const wp = packOf(liftOf(f, p)); return areaOf([...f.steps.map(s => [s.machineId, s.count]), ...grid.plants.filter(x => x.factory === f.letter).map(x => [x.gen, x.count]), ...(wp ? [['Build_Packager_C', wp.packagers + wp.unpackagers]] : [])]); };
+    // Merkez/uydu yeri: düğüm merkezi çevresinde (merkez 3 km, uydu 1,5 km) fabrikanın kendi alanı kadar kare için en uygun yer. Taşıma ve su kararından ÖNCE seçilir; elle verilen yer değişmez. Yer değişince paketleme (ve alan) değişebildiği için iki tur.
+    out.forEach((f, i) => { if (!o.hub || !pos[i]) return; const manual = o.posOverride && o.posOverride[letter(i)], p0 = pos[i];
+      if (!manual && !o.noTerrain) for (let n = 0, size = 0; n < 2; n++) { const need = Math.max(254, Math.ceil(areaAt(f, pos[i]).sideM)); if (need <= size) break; size = need; const sp = W.flatSpot(p0.x, p0.y, { radiusM: f.hub ? 3000 : 1500, sizeM: size }); if (!sp) break; pos[i] = { x: sp.x, y: sp.y }; f.site = { fromCentroidM: sp.moveM, auto: true }; }
+      const size = Math.max(254, Math.ceil(areaAt(f, pos[i]).sideM)), q = W.roughness(pos[i].x, pos[i].y, size); f.site = q ? Object.assign({ auto: false }, f.site, { roughM: q.roughM, spreadM: q.spreadM, sizeM: size, nodesIn: W.nodesIn(pos[i].x, pos[i].y, size), water: W.waterShare(pos[i].x, pos[i].y, size) }) : null; });
+    out.forEach((f, i) => { f.area = areaAt(f, pos[i]); });
     // Su: fabrikada su kullanan adım varsa konumundan en yakın suya yükseklik farkı (zemin - su) ve boru/pompa kararı (world.waterLift, estimated).
-    out.forEach((f, i) => { const use = sum(f.steps, s => s.water || 0); f.waterLift = use > 0 && pos[i] ? Object.assign({ perMin: use }, W.waterLift(pos[i].x, pos[i].y, { perMin: use })) : null; });
+    out.forEach((f, i) => { f.waterLift = liftOf(f, pos[i]); });
     // Paketleme: su çok yüksekte (>55 m) ya da en yakın su, eşik (varsayım: 2 x waterMaxKm) kadar uzaksa Packager/Unpackager + taşıma. Hızlar Recipe_PackagedWater (2 su/2 sn = 60/dk) ve UnpackageWater (2 su/1 sn = 120/dk). Boş şişe dönüşü ve taşıma ayrı hesaplanmaz.
-    out.forEach(f => { const w = f.waterLift; f.waterPack = w && (w.verdict === 'yuksek' || (w.distM || 0) / 1000 > 2 * (o.waterMaxKm || 2)) ? { packagers: Math.ceil(w.perMin / (60 * (o.packClock || 1)) - 1e-9), unpackagers: Math.ceil(w.perMin / (120 * (o.packClock || 1)) - 1e-9), perMin: w.perMin, why: w.verdict === 'yuksek' ? 'yükseklik farkı >55 m' : 'su çok uzak (> 2 x ' + (o.waterMaxKm || 2) + ' km)', status: 'estimated' } : null; });
+    out.forEach(f => { f.waterPack = packOf(f.waterLift); });
     // Paketleme makineleri fabrikanın makine/güç/malzemesine girer (Packager hem paketler hem açar; Build_Packager_C). Santral boyutu buna göre YENİDEN hesaplanmaz (küçük pay).
     out.forEach(f => { const wp = f.waterPack; if (!wp) return; const pk = D.machines.Build_Packager_C, mk = (n, recipe, rate) => ({ machineId: 'Build_Packager_C', machine: pk.n, recipe, count: n, rate, powerMW: n * pk.mw });
       f.packSteps = [mk(wp.packagers, 'Package Water (kaynakta)', wp.perMin), mk(wp.unpackagers, 'Unpackage Water (fabrikada)', wp.perMin)].filter(x => x.count > 0); f.packSteps.forEach(x => { x.powerMW *= Math.pow(o.packClock || 1, pk.exp || 1.3219); x.clock = o.packClock || 1; });
@@ -112,9 +132,6 @@
     // İki ayrı stok: Depot'tan banda/makineye çekilemez; sends[].depot oyuncu stoğu (ayrı üretim kapasitesi), sends[].to[] fabrikaya giden akış. Her to[] aracı ve alıcı fabrikanın tampon sandığını (48 slot x stack, estimated) taşır.
     const ST = g.SFStacks || require('../data/stacks.js'), SLOTS = 48;
     out.forEach(f => f.sends.forEach(s => s.to.forEach(t => { const l = links.find(x => x.from === f.letter && x.to === t.letter && x.item === s.item), cap = SLOTS * ((ST.stacks || {})[s.item] || 100); t.transport = l ? l.transport : null; t.buffer = { items: cap, minutes: cap / t.rate }; })));
-    // Merkez yeri: düğüm merkezinin çevresinde (3 km) en az pürüzlü 800 m kare (arazi karoları; yalnız elle yer verilmediyse). Karo verisi yoksa düğüm merkezi kalır.
-    out.forEach((f, i) => { if (!f.hub || !pos[i]) return; const manual = o.posOverride && o.posOverride[letter(i)]; if (!manual && !o.noTerrain) { const sp = W.flatSpot(pos[i].x, pos[i].y, { radiusM: 3000, sizeM: 800 }); if (sp) { f.site = { fromCentroidM: sp.moveM, roughM: sp.roughM, spreadM: sp.spreadM, sizeM: sp.sizeM, auto: true }; pos[i] = { x: sp.x, y: sp.y }; } }
-      if (!f.site) { const q = W.roughness(pos[i].x, pos[i].y, 800); f.site = q ? { roughM: q.roughM, spreadM: q.spreadM, sizeM: 800, auto: false } : null; } });
     // Madenden fabrikaya: her ham madde için düğümlerin fabrika konumuna uzaklığı ve önerilen taşıma (en uzak düğüme göre). shortcut: düğüm başına ayrı hat; ortak hat/rota yok. Durum: calculated.
     out.forEach((f, i) => { f.rawIn = pos[i] ? f.miners.filter(m => m.item !== WATER && m.where && m.where.length).map(m => { const ds = m.where.map(n => Math.hypot(n.x - pos[i].x, n.y - pos[i].y) / 100), max = Math.max(...ds), rec = LG.recommend({ item: m.item, rate: m.rate, distanceM: max }), op = (rec.options || []).find(x => x.mode === rec.pick);
       return { item: m.item, name: m.name, rate: m.rate, nodes: ds.length, avgM: sum(ds, d => d) / ds.length, maxM: max, pick: rec.pick, count: op && op.count || null, why: rec.why }; }) : []; });
@@ -123,7 +140,7 @@
     const parts = {}; links.forEach(l => { const t = l.transport, op = t && (t.options || []).find(x => x.mode === t.pick); if (op && op.cost) { const e = parts[op.cost.tier] || (parts[op.cost.tier] = { n: 0, pieces: 0 }); e.n++; e.pieces += op.cost.pieces; } });
     return { warnings, grid, factories: out, links, parts, order: out.map(f => f.letter + ' ' + f.name) };
   }
-  const api = { build };
+  const api = { build, areaOf };
   g.SFCore = g.SFCore || {}; g.SFCore.chain = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

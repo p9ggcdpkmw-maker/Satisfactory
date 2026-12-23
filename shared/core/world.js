@@ -48,11 +48,18 @@
     for (let gx = g0; gx <= g1; gx++) for (let gy = r0; gy <= r1; gy++) { tot++; const t = LS.tiles[gx + ',' + gy]; if (!t) continue; known++; lo = Math.min(lo, t[0]); hi = Math.max(hi, t[0]); inT += t[1] - t[2]; }
     if (!tot || known / tot < 0.8) return null; return { roughM: (hi - lo) + inT / known, spreadM: hi - lo, known, total: tot };
   }
-  // Düz yer arama: merkez çevresinde (radiusM) sizeM kareyi en az pürüzlü yapan nokta; ölçüt = pürüz + 3 m/km x uzaklık. Karo verisi yoksa null.
+  // Su maskesi bloklarının dünya konumu (cm) ve (x,y) merkezli karedeki su oranı (0..1).
+  const WPT = WSET.map(p => [p[0] * 5000 / WT.imgPx * CM_PX + IMG_X0_CM, p[1] * 5000 / WT.imgPx * CM_PX + IMG_Y0_CM]), WBLK = WT.block * 5000 / WT.imgPx * CM_PX;
+  const inSq = (px, py, x, y, h) => Math.abs(px - x) <= h && Math.abs(py - y) <= h;
+  const waterShare = (x, y, sizeM) => { const h = sizeM * 50; let n = 0; WPT.forEach(p => { if (inSq(p[0], p[1], x, y, h)) n++; }); return Math.min(1, n * WBLK * WBLK / (4 * h * h)); };
+  const nodesIn = (x, y, sizeM) => nodes.filter(n => inSq(n.x, n.y, x, y, sizeM * 50)).length;
+  // Düz yer arama: merkez çevresinde (radiusM) sizeM kare için en düşük puanlı nokta. Puan (m) = pürüz + 3 x km uzaklık + 2 x alandaki düğüm + 100 x su oranı. Karo verisi yoksa null.
+  // shortcut: ağırlıklar (3, 2, 100) varsayım, oyunda ayarlanmadı; gerçek yükseklik haritası gelirse eğimle değiştir.
+  const FCACHE = {};
   function flatSpot(cx, cy, o) {
-    o = o || {}; const R = (o.radiusM || 3000) * 100, step = (o.stepM || 254) * 100, size = o.sizeM || 800; let best = null;
-    for (let dx = -R; dx <= R; dx += step) for (let dy = -R; dy <= R; dy += step) { const d = Math.hypot(dx, dy); if (d > R) continue; const q = roughness(cx + dx, cy + dy, size); if (!q) continue; const sc = q.roughM + 3 * d / 100000; if (!best || sc < best.score) best = { x: cx + dx, y: cy + dy, score: sc, roughM: q.roughM, spreadM: q.spreadM, moveM: d / 100, sizeM: size, source: 'estimated' }; }
-    return best;
+    o = o || {}; const R = (o.radiusM || 3000) * 100, step = (o.stepM || 254) * 100, size = o.sizeM || 800, key = [cx, cy, R, step, size].map(Math.round).join(); if (key in FCACHE) return FCACHE[key]; let best = null;
+    for (let dx = -R; dx <= R; dx += step) for (let dy = -R; dy <= R; dy += step) { const d = Math.hypot(dx, dy); if (d > R) continue; const x = cx + dx, y = cy + dy, q = roughness(x, y, size); if (!q) continue; let sc = q.roughM + 3 * d / 100000; if (best && sc >= best.score) continue; const nIn = nodesIn(x, y, size), w = waterShare(x, y, size); sc += 2 * nIn + 100 * w; if (!best || sc < best.score) best = { x, y, score: sc, roughM: q.roughM, spreadM: q.spreadM, moveM: d / 100, sizeM: size, nodesIn: nIn, water: w, source: 'estimated' }; }
+    return (FCACHE[key] = best);
   }
   // Su hattı sırtı: (x,y)'den en yakın suya düz çizgide ~50 m adımla karo en yüksek z'sinin tepesi (m); karo olmayan adım atlanır. Boru bu tepeyi aşmak zorunda.
   function ridgeZ(x, y, nx, ny) { const d = Math.hypot(nx - x, ny - y), n = Math.max(1, Math.ceil(d / 5000)); let m = -Infinity, known = 0; for (let i = 0; i <= n; i++) { const t = tileAt(x + (nx - x) * i / n, y + (ny - y) * i / n); if (t) { known++; if (t[1] > m) m = t[1]; } } return { maxZM: known ? m : null, known, steps: n + 1 }; }
@@ -110,7 +117,7 @@
       return Object.assign(o, { missing: miss && !!region, weight: r === 'Desc_Water_C' ? WATER_W : mw, mapWeight: mw }); }).sort((a, b) => b.cap - a.cap);
   }
   const resourceWeights = region => Object.fromEntries(scarcity(region).map(o => [o.res, o.weight]));
-  const api = { roughness, flatSpot, setBlocked, setClaimed, isBlocked, waterNear, waterLevel, groundZ, waterLift, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  const api = { roughness, flatSpot, waterShare, nodesIn, setBlocked, setClaimed, isBlocked, waterNear, waterLevel, groundZ, waterLift, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
