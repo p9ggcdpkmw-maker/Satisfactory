@@ -514,3 +514,6 @@ Akışların fabrikalar arası elle bölünmesi YAPILMADI: merkez+uydu düzenind
 - Su: boru miktarı = çıkarıcıların verdiği. Yan ürün su kendi fabrikasında düşülür; eskiden boru hesabına bir daha giriyordu.
 - Haritada toplanabilirlerden yalnız Somersloop açık gelir; şemada hız yazıları kutunun üstüne gelince çıkar.
 - Kullanıcı önceliği: PC tam ekran; telefon ikinci planda. Sayfa ekran enini tam kullanır, şemada "↔ Sığdır", harita çekmecesinde kurulum listesine kısayol var.
+- Maden durakları: 500 m içindeki düğümler bir durakta (varsayım, `chain.js` `cluster`); taşıma durak başına seçilir, düğüm-durak hattı `chain.feed` ile inşaat malzemesine girer. Tren süresine %25 pay (`state.railMargin`, `#qRailPay`, varsayım). Ray parçası başına kot farkı, en dik 500 m ve tren aralığı gösterilir.
+- İnşaat malzemesinde santral ve hat maliyeti artık ekrandaki plandan (`buildChain`), eski modül düzeninden değil. Ray, istasyon, tren, direk, asansör ve destek maliyeti dahil değil (veride yok).
+- Kullanıcıdan beklenen: oyun içi ölçüm, ham `LandscapeHeightmap`, eski motorları silme kararı.

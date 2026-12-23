@@ -139,18 +139,26 @@
     // İki ayrı stok: Depot'tan banda/makineye çekilemez; sends[].depot oyuncu stoğu (ayrı üretim kapasitesi), sends[].to[] fabrikaya giden akış. Her to[] aracı ve alıcı fabrikanın tampon sandığını (48 slot x stack, estimated) taşır.
     const ST = g.SFStacks || require('../data/stacks.js'), SLOTS = 48;
     out.forEach(f => f.sends.forEach(s => s.to.forEach(t => { const l = links.find(x => x.from === f.letter && x.to === t.letter && x.item === s.item), cap = SLOTS * ((ST.stacks || {})[s.item] || 100); t.transport = l ? l.transport : null; t.buffer = { items: cap, minutes: cap / t.rate }; })));
-    // Madenden fabrikaya: her ham madde için düğümlerin fabrika konumuna uzaklığı ve önerilen taşıma (en uzak düğüme göre). shortcut: düğüm başına ayrı hat; ortak hat/rota yok. Durum: calculated.
-    out.forEach((f, i) => { f.rawIn = pos[i] ? f.miners.filter(m => m.item !== WATER && m.where && m.where.length).map(m => { const ds = m.where.map(n => Math.hypot(n.x - pos[i].x, n.y - pos[i].y) / 100), max = Math.max(...ds), rec = LG.recommend({ item: m.item, rate: m.rate, distanceM: max }), op = (rec.options || []).find(x => x.mode === rec.pick);
-      return { item: m.item, name: m.name, rate: m.rate, nodes: ds.length, avgM: sum(ds, d => d) / ds.length, maxM: max, pick: rec.pick, count: op && op.count || null, why: rec.why }; }) : []; });
+    // Madenden fabrikaya: 500 m içindeki düğümler bir maden durağında toplanır (VARSAYIM yarıçap; tek durak düğüm başına km'lerce bant isterdi), taşıma durak başına seçilir.
+    // Düğüm -> durak (ya da bant/boru seçildiyse düğüm -> fabrika) hattı `feed`te sayılır: düğüm başına ayrı hat, kuş uçuşu. Durum: calculated.
+    const feed = { m: 0, items: {} }, dM = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) / 100, mid = a => ({ x: sum(a, n => n.x) / a.length, y: sum(a, n => n.y) / a.length });
+    const cluster = ns => { const C = ns.map(n => [n]); for (;;) { let b = null; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const d = dM(mid(C[i]), mid(C[j])); if (d <= 500 && (!b || d < b.d)) b = { i, j, d }; } if (!b) return C; C[b.i] = C[b.i].concat(C.splice(b.j, 1)[0]); } };
+    out.forEach((f, i) => { f.rawIn = pos[i] ? f.miners.filter(m => m.item !== WATER && m.where && m.where.length).map(m => { const w = n => W.MULT[n.purity] * (n.clock || 1), wT = sum(m.where, w), ds = m.where.map(n => dM(n, pos[i]));
+      const stations = cluster(m.where).map(ns => { const c = mid(ns), rate = m.rate * sum(ns, w) / wT, distM = dM(c, pos[i]), rec = LG.recommend({ item: m.item, rate, distanceM: distM }), op = (rec.options || []).find(x => x.mode === rec.pick); return { x: c.x, y: c.y, ns, nodes: ns.length, rate, distM, pick: rec.pick, count: op && op.count || null, why: rec.why }; });
+      if (stations.some(s => s.pick === 'train')) stations.forEach(s => { if (s.pick === 'truck' || s.pick === 'drone') { s.pick = 'train'; s.count = null; } }); // zaten tren varsa küçük durak da trene bağlanır
+      stations.forEach(s => { const direct = s.pick === 'bant' || s.pick === 'boru', to = direct ? pos[i] : s; s.feedM = sum(s.ns, n => dM(n, to)); s.ns.forEach(n => { const pc = LG.pathCost(m.item, m.rate * w(n) / wT, dM(n, to)); if (pc && pc.pieces) Object.entries(pc.items).forEach(([k, q]) => { feed.items[k] = (feed.items[k] || 0) + q; }); }); feed.m += s.feedM; delete s.ns; });
+      const big = stations.slice().sort((a, b) => b.rate - a.rate)[0]; return { item: m.item, name: m.name, rate: m.rate, nodes: ds.length, avgM: sum(ds, d => d) / ds.length, maxM: Math.max(...ds), pick: big.pick, count: big.count, why: big.why, stations }; }) : []; });
     // Ortak tren ağı: treni seçilen fabrika bağlantıları + madenden gelen ham maddeler; zaten tren geçen iki fabrika arasındaki küçük akışlar (drone/kamyon) aynı trene biner.
     const pts = {}, rf = [], key = l => [l.from, l.to].sort().join('|'), onRail = new Set(links.filter(l => l.transport && l.transport.pick === 'train').map(key));
     out.forEach((f, i) => { if (pos[i]) pts[f.letter] = pos[i]; }); links.forEach(l => { if (onRail.has(key(l))) rf.push({ from: l.from, to: l.to, item: l.item, rate: l.rate }); });
-    out.forEach((f, i) => f.rawIn.filter(x => x.pick === 'train').forEach(x => { const m = f.miners.find(y => y.item === x.item), k = 'maden:' + x.item; pts[k] = { x: sum(m.where, n => n.x) / m.where.length, y: sum(m.where, n => n.y) / m.where.length }; rf.push({ from: k, to: f.letter, item: x.item, rate: x.rate }); }));
-    const rail = Object.assign(LG.railNet(pts, rf), { points: pts });
+    out.forEach(f => f.rawIn.forEach(x => { const tr = x.stations.filter(s => s.pick === 'train'); tr.forEach((s, k) => { const id = 'maden:' + x.item + (tr.length > 1 ? ':' + (k + 1) : ''); s.id = id; pts[id] = { x: s.x, y: s.y }; rf.push({ from: id, to: f.letter, item: x.item, rate: s.rate }); }); }));
+    const rail = Object.assign(LG.railNet(pts, rf, { margin: o.railMargin }), { points: pts });
+    // Parça boyunca zemin (127 m karo ortalaması): en alçak-en yüksek farkı ve ~500 m'lik en dik aralık. Köprü/tünel yüksekliği değil. Durum: estimated.
+    rail.edges.forEach(e => { const a = pts[e.a], b = pts[e.b], n = Math.max(1, Math.ceil(dM(a, b) / 500)), z = Array.from({ length: n + 1 }, (_, i) => W.groundZ(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)), ok = z.filter(v => v != null); e.riseM = ok.length ? Math.max(...ok) - Math.min(...ok) : null; e.grade = Math.max(0, ...z.slice(1).map((v, i) => v == null || z[i] == null ? 0 : Math.abs(v - z[i]) / Math.max(1, dM(a, b) / n))); });
     out.forEach((f, i) => { f.pos = pos[i] || null; }); // dünya konumu (cm), haritada fabrika pini ve bağlantı çizgisi için
     // Bant/boru parça adedi: yalnız taşıması bant/boru seçilen bağlantılar (2 m parça); direk, destek, yükseltici, araç yolu dahil değil. Durum: calculated.
     const parts = {}; links.forEach(l => { const t = l.transport, op = t && (t.options || []).find(x => x.mode === t.pick); if (op && op.cost) { const e = parts[op.cost.tier] || (parts[op.cost.tier] = { n: 0, pieces: 0 }); e.n++; e.pieces += op.cost.pieces; } });
-    return { warnings, grid, rail, factories: out, links, parts, order: out.map(f => f.letter + ' ' + f.name) };
+    return { warnings, grid, rail, feed, factories: out, links, parts, order: out.map(f => f.letter + ' ' + f.name) };
   }
   const api = { build, areaOf };
   g.SFCore = g.SFCore || {}; g.SFCore.chain = api;

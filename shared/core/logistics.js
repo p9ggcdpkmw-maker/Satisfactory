@@ -70,20 +70,25 @@
   }
   // Ortak tren ağı. points: {id: {x,y}} (cm), flows: [{from,to,item,rate}] (/dk). Raylar = kullanılan noktaları birleştiren en kısa ağaç (MST); tren bu ağaç üzerinden gider.
   // Aynı iki durak arasındaki eşyalar aynı 4 vagonlu treni paylaşır, dönüş yönü aynı vagonları kullanır. Vagon = tur başına yük, peronun iki bant (sıvıda iki boru) girişi de alt sınır.
-  // shortcut: kuş uçuşu x RAIL_K, 120 km/h sabit hız, sinyal/bekleme/eğim yok; gerçek ray çizilince süreler uzar. Durum: estimated.
+  // shortcut: kuş uçuşu x RAIL_K, 120 km/h, sinyal/eğim için yalnız sabit pay (RAIL_PAY); tek tek sinyal simüle edilmez. Durum: estimated.
   const RAIL_K = 1.25;
-  function railNet(points, flows) {
+  // VARSAYIM: seyir süresine eklenen eğim, sinyal ve kalkış/duruş payı. Oyunda ölçülmedi; `margin` ile değişir. Durum: estimated.
+  const RAIL_PAY = 0.25;
+  function railNet(points, flows, o) {
+    const pay = 1 + Math.max(0, o && o.margin != null ? o.margin : RAIL_PAY);
     const fl = flows.filter(f => points[f.from] && points[f.to] && f.from !== f.to && f.rate > 0), ids = [...new Set(fl.flatMap(f => [f.from, f.to]))], dist = (a, b) => Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y) / 100 * RAIL_K;
     if (!ids.length) return { edges: [], lines: [], railM: 0, separateM: 0, trains: 0, status: 'estimated' };
     const inT = new Set([ids[0]]), edges = [], adj = Object.fromEntries(ids.map(i => [i, []]));
     while (inT.size < ids.length) { let b = null; inT.forEach(a => ids.forEach(c => { if (inT.has(c)) return; const m = dist(a, c); if (!b || m < b.m) b = { a, b: c, m }; })); inT.add(b.b); edges.push(b); adj[b.a].push([b.b, b.m]); adj[b.b].push([b.a, b.m]); }
-    const pathM = (a, z) => { const go = (n, prev, m) => { if (n === z) return m; for (const [k, w] of adj[n]) if (k !== prev) { const r = go(k, n, m + w); if (r != null) return r; } return null; }; return go(a, null, 0); };
+    const path = (a, z) => { const go = (n, prev, l) => { if (n === z) return l; for (const [k, w] of adj[n]) if (k !== prev) { const r = go(k, n, l.concat([[n, k, w]])); if (r) return r; } return null; }; return go(a, null, []); }, pathM = (a, z) => path(a, z).reduce((x, p) => x + p[2], 0);
     const by = {}; fl.forEach(f => { const k = [f.from, f.to].sort().join('|'); (by[k] = by[k] || []).push(f); });
-    const beltMax = belts().slice(-1)[0].perMin, pipeMax = pipes().slice(-1)[0].perMin, lines = Object.values(by).map(l => { const a = l[0].from, b = l[0].to, m = pathM(a, b), rt = 2 * m / 1000 / VEH.train.kmh * 3600 + 2 * VEH.train.loadSec;
+    const beltMax = belts().slice(-1)[0].perMin, pipeMax = pipes().slice(-1)[0].perMin, lines = Object.values(by).map(l => { const a = l[0].from, b = l[0].to, m = pathM(a, b), rt = 2 * m / 1000 / VEH.train.kmh * 3600 * pay + 2 * VEH.train.loadSec;
       const items = l.map(f => { const it = D.items[f.item], fluid = it && it.f !== 'Solid', car = fluid ? 2400 : 32 * stackOf(f.item); return { item: f.item, from: f.from, to: f.to, rate: f.rate, cars: Math.max(1, Math.ceil(f.rate * rt / 60 / car - 1e-9), Math.ceil(f.rate / (2 * (fluid ? pipeMax : beltMax)) - 1e-9)) }; });
       const side = x => items.filter(i => i.from === x).reduce((s, i) => s + i.cars, 0), cars = Math.max(side(a), side(b)), trains = Math.ceil(cars / VEH.train.cars);
       return { a, b, distanceM: m, roundTripSec: rt, items, cars, trains, everySec: rt / trains }; }).sort((p, q) => q.trains - p.trains || q.cars - p.cars);
-    return { edges, lines, railM: edges.reduce((s, e) => s + e.m, 0), separateM: Object.values(by).reduce((s, l) => s + dist(l[0].from, l[0].to), 0), trains: lines.reduce((s, l) => s + l.trains, 0), status: 'estimated' };
+    // Ray parçası trafiği: o parçadan bir yönde geçen tren aralığı (sn); sinyal bloğu bundan kısa sürede boşalmalı.
+    edges.forEach(e => { const n = lines.filter(l => path(l.a, l.b).some(p => (p[0] === e.a && p[1] === e.b) || (p[0] === e.b && p[1] === e.a))).reduce((s, l) => s + l.trains / l.roundTripSec, 0); e.everySec = n ? 1 / n : null; });
+    return { edges, lines, margin: pay - 1, railM: edges.reduce((s, e) => s + e.m, 0), separateM: Object.values(by).reduce((s, l) => s + dist(l[0].from, l[0].to), 0), trains: lines.reduce((s, l) => s + l.trains, 0), status: 'estimated' };
   }
   const api = { railNet, split, setCap: c => { cap = c && c.beltPerMin > 0 && c.pipePerMin > 0 ? c : null; }, setDerate: f => { derate = f > 0 && f <= 1 ? f : 1; }, VEH, options, recommend, stackOf, belts, pipes, pathCost };
   g.SFCore = g.SFCore || {}; g.SFCore.logistics = api;

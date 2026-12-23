@@ -204,3 +204,11 @@ test('su: boru hattı miktarı = çıkarıcıların verdiği; yan ürün su iki 
   ch.factories.forEach(f => { const m = f.miners.find(x => x.item === W); if (!m) return assert.equal(f.waterLift, null); tot += m.rate; if (f.waterLift) assert.ok(Math.abs(f.waterLift.perMin - m.rate) < 1e-6, f.letter); });
   assert.ok(Math.abs(tot - c.plan.raw.find(r => r.item === W).rate) < 1e-3);
 });
+test('maden durakları: düğüm payları toplamı korunur, düğüm-durak hattı malzemeye girer, tren payı süreyi uzatır', () => {
+  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), LG = require('../shared/core/logistics.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 60 }, { item: 'Desc_Plastic_C', rate: 200 }]; st.maxFactories = 3;
+  const c = F.compute(st), nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])), ch = CH.build(c.plan, { hub: true, nodes }), raw = ch.factories.flatMap(f => f.rawIn);
+  assert.ok(raw.length >= 3); raw.forEach(x => { assert.ok(Math.abs(x.stations.reduce((a, s) => a + s.rate, 0) - x.rate) < 1e-6, x.item); assert.equal(x.stations.reduce((a, s) => a + s.nodes, 0), x.nodes); });
+  assert.ok(Math.abs(ch.feed.m - raw.flatMap(x => x.stations).reduce((a, s) => a + s.feedM, 0)) < 1e-6); assert.ok(ch.feed.m > 0 && Object.values(ch.feed.items).every(n => n > 0));
+  const P = { A: { x: 0, y: 0 }, B: { x: 300000, y: 0 } }, fl = [{ from: 'A', to: 'B', item: 'Desc_IronPlate_C', rate: 900 }], a = LG.railNet(P, fl, { margin: 0 }), b = LG.railNet(P, fl); assert.ok(b.lines[0].roundTripSec > a.lines[0].roundTripSec);
+  assert.ok(Math.abs(b.edges[0].everySec - b.lines[0].roundTripSec / b.lines[0].trains) < 1e-9);
+});
