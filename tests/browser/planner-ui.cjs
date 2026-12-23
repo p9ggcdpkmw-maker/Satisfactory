@@ -205,6 +205,12 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
       await pg.locator('[data-greset]').click(); await pg.waitForSelector('svg.gedges .ed', { state: 'attached' }); ok((await pg.evaluate(() => localStorage.getItem('sf-gpos'))) === null, 'yapım şeması: düzen sıfırlanır'); }
     await pg.locator('.cn .ed summary').first().evaluate(e => e.click()); ok(await pg.locator('.cn .edp input, .cn .edp select').first().isVisible(), 'yapım şeması: ⚙ ayar kutusu açılır');
   }
+  { // çıkış eşyaları tablosu + doğrulama özeti; her kartta "neden bu sayı" satırı; kart sürükle-bırak sırası kalıcı
+    await go('zincir'); await pg.waitForSelector('.outtab tbody tr'); const sm = await pg.locator('details.why summary', { hasText: 'Çıkış eşyaları' }).innerText(); ok((await pg.locator('.outtab tbody tr').count()) > 5 && /hedef karşılanıyor/.test(sm) && (await pg.locator('.outtab .err').count()) === 0, 'çıkış eşyaları: tablo ve doğrulama özeti (' + sm.replace(/\s+/g, ' ').slice(0, 70) + ')');
+    ok(/Gerek: .* makine .* yapı/.test(await pg.locator('.why2').first().innerText()), 'kart: neden bu sayı satırı');
+    const cards = pg.locator('.facsec').first().locator('.mcard'), k0 = await cards.evaluateAll(c => c.slice(0, 3).map(x => x.dataset.ck)); await cards.nth(0).evaluate(e => { e.draggable = true; }); await cards.nth(0).dragTo(cards.nth(2), { targetPosition: { x: 200, y: 30 } });
+    ok((await pg.locator('.facsec').first().locator('.mcard').evaluateAll(c => c[0].dataset.ck)) !== k0[0] && (await pg.evaluate(() => !!localStorage.getItem('sf-corder'))), 'kart sırası sürüklenerek değişti ve kaydedildi'); await pg.locator('[data-creset]').click(); ok((await pg.evaluate(() => localStorage.getItem('sf-corder'))) === null, 'kart düzeni sıfırlanır');
+  }
   { // sıfırla: her şey silinir, başlangıç ekranı
     await pg.selectOption('#qPick', 'Desc_ComputerSuper_C'); await pg.fill('#qRate', '1'); await pg.click('#btnAdd'); const had = await pg.locator('#targets li').count(); await Promise.all([pg.waitForNavigation(), (async () => { await pg.click('#btnReset'); await pg.click('#btnReset'); })()]); await pg.waitForSelector('#tabs button.on'); await prep();
     ok(had > 0 && (await pg.locator('#targets li').count()) === 0 && (await pg.locator('#tabs button.on').getAttribute('data-tab')) === 'zincir' && (await pg.evaluate(() => localStorage.length)) === 0 && (await pg.locator('#view').innerText()).includes('Soldan oyun sonu planını kur'), 'sıfırla: plan, ayarlar ve save silindi; başlangıç ekranı');

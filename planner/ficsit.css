@@ -160,3 +160,6 @@ body[data-tab="sema"] .layout{max-width:none}
 .gin .gedges{position:absolute;left:0;top:0;pointer-events:none;z-index:0}.gin .gn{z-index:1}
 .gin .ed{opacity:.9}.gin.f .ed:not(.on){opacity:.08}.gin.f .ed.on path{stroke-width:3.5}.gin.f .gn:not(.rel):not(:hover){opacity:.35}
 #view:fullscreen:has(.semawrap){overflow:auto;padding:8px;background:#0a0f15}#view:fullscreen .semawrap .graph{max-height:none;height:calc(100vh - 70px)}
+.mcard{position:relative}.mcard .grip{position:absolute;right:8px;top:6px;cursor:grab;color:#6f8196;font-size:16px;line-height:1;user-select:none}.mcard.dragging{opacity:.4}
+.mcard .why2{margin-top:4px;color:#8fa3b8;font-size:11px}
+.outtab{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px}.outtab table{width:100%;border-collapse:collapse;font-size:12px}.outtab th,.outtab td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left}.outtab .n{text-align:right}.outtab thead th{position:sticky;top:0;background:#17202c}
