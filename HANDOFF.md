@@ -545,3 +545,10 @@ Akışların fabrikalar arası elle bölünmesi YAPILMADI: merkez+uydu düzenind
 - Sol panel: üstte 4 soru, altında ince ayar grupları. Kutu kimlikleri (`qAllOpen`, `qAnchor`, ...) değişmedi. O an etkisi olmayan ayar soluk görünür (`panelState`, `.na`); düğmeyle uygulanan ayar değişince `#staleNote` çıkar.
 - `recalc()` güç turu: her düzeltmeye %3 pay eklenir, kayıtlı planın açılışı 21 sn'den 12 sn'ye indi (test tarayıcısında ölçüldü).
 - Arayüz testi 122. satırdan sonra 390 px genişlikte çalışıyordu; şema bölümü artık 1920x1080'de sınanır, sonra 390 px'e döner.
+
+## 23 Aralık 2026: oyundaki üst sınırlar ve sadeleştirme
+
+- `C.shards.CAP` (`shared/core/shards.js`): 104 Somersloop (haritada 106, zorunlu MAM araştırması 2) ve 2.650 Power Shard (Somersloop'lu Constructor ile 5.300; wiki ile aynı). Sayılar `collectibles.js` ve şematik maliyetlerinden hesaplanır. İsteğe bağlı MAM araştırmaları, Lizard Doggo ve Resource Well baskılayıcısı sayılmaz.
+- `#qSloop` 104'te durur; karttaki seçim (`sloopFit`) sınırı aşıyorsa kapalıdır. Plan sonradan aşarsa kırmızı uyarı çıkar; otomatik seçim geri alınır. Bir tarifin yalnız bazı makinelerine Somersloop takmak desteklenmez.
+- `C.shards.total`: makine + madenci/su + santral + paketleyici shard toplamı. 5.300 aşılırsa uyarıdaki düğme `Desc_CrystalShard_C` hedefini 5/dk ekler (Synthetic Power Shard).
+- Plan kartında hesap ve bağlantı satırları kapalı (`data-cdet`, hepsi için `data-cmore`, `sf-cmore`); uyarılar üst çubuktaki `.wpop` düğmesinde; haritada planın düğümleri `data-use` halkalı, ötekiler soluk.

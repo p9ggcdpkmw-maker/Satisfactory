@@ -161,7 +161,7 @@
     const raw = S.rawIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + j] })).filter(o => o.rate > EPS).map(o => {
       const mck = opts.minerClocks && opts.minerClocks[o.item], e = extractorFor(o.item, mck ? Object.assign({}, opts.node, { clock: mck }) : opts.node), per = e.rate100 * e.clock, ev = opts.evenClock ? MC.stackEven(o.rate / e.rate100, e.clock, e.mw, e.exp) : null, st = ev ? ev.stack : MC.stack(o.rate / per);
       if (ev) st.exact = o.rate / per;
-      return Object.assign(o, { extractor: e.id, extractorName: e.name, perExtractor: per, stack: st, powerMW: (ev ? ev.powerMW : MC.stackPowerClock(o.rate / e.rate100, e.clock, e.mw, e.exp)) * opts.powerMult, basis: e.basis || '', note: e.note || '' });
+      return Object.assign(o, { extractor: e.id, extractorName: e.name, perExtractor: per, clock: e.clock || 1, stack: st, powerMW: (ev ? ev.powerMW : MC.stackPowerClock(o.rate / e.rate100, e.clock, e.mw, e.exp)) * opts.powerMult, basis: e.basis || '', note: e.note || '' });
     });
     const fromStock = S.haveIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + S.rawIds.length + j] })).filter(o => o.rate > EPS);
     // yan ürün fazlası
