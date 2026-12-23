@@ -195,5 +195,5 @@ button.on{background:#a85c12}
 .layout{padding:8px}.sumstrip{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sumstrip .sc{min-width:0;padding:8px 10px}.sumstrip .sc b{font-size:18px}
 .facsec{scroll-margin-top:8px}.outtab table{min-width:640px}
 .mapwrap{display:flex;flex-direction:column}.mapwrap .mapbar{position:static;max-width:none;width:auto;margin:0;border-radius:10px 10px 0 0}.mapwrap svg.map{height:60vh}
-.mapov.left,.mapov.right,.mapov.drawer,.mapwrap .mapside{left:8px;right:8px;width:auto;box-sizing:border-box;top:8px;max-height:calc(100% - 16px)}
+.mapov.left,.mapov.right,.mapov.drawer,.mapwrap .mapside{left:8px;right:8px;width:auto;box-sizing:border-box;top:auto;bottom:8px;max-height:min(52vh,calc(100% - 180px))}/* alttan açılır: araç çubuğu hep basılabilir */
 }
