@@ -135,3 +135,10 @@ test('merkez + uydu: akışkan hammaddeden türeyen tarifler kaynağında, geri 
   const count = x => x.factories.reduce((a, f) => a + f.steps.length, 0); assert.equal(count(ch), count(off)); // hiçbir tarif kaybolmaz ya da çoğalmaz
   assert.ok(ch.factories.length <= 3);
 });
+test('madenden fabrikaya taşıma: düğüm mesafesi ve konum geçersiz kılma (posOverride)', () => {
+  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; st.maxFactories = 3;
+  const c = F.compute(st), nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList]));
+  const a = CH.build(c.plan, { hub: true, nodes }), f = a.factories[0]; assert.ok(f.rawIn.length && f.rawIn.every(x => x.nodes >= 1 && x.maxM >= x.avgM && x.pick));
+  const b = CH.build(c.plan, { hub: true, nodes, posOverride: { A: { x: f.pos.x + 500000, y: f.pos.y } } }); // 5 km doğuya
+  assert.equal(b.factories[0].pos.x, f.pos.x + 500000); assert.ok(b.factories[0].rawIn[0].maxM > f.rawIn[0].maxM || b.factories[0].rawIn[0].avgM !== f.rawIn[0].avgM);
+});

@@ -16,7 +16,7 @@
   let flowLabels = true, flowHist = [], flowFut = [], flowPos = (() => { try { return JSON.parse(localStorage.getItem('sf-flowpos')) || {}; } catch (e) { return {}; } })(), nodeDrag = null, flowMoved = false, flowSel = null, flowT = { x: 0, y: 0, k: 1, auto: true }, recOpen = {}, recCache = {}, mapQ = '', encQ = '', lastAnalysis = null, saveInfo = null, measuring = false, mpts = [], picking = false;
   let facOpen = false, ovL = true, ovR = false, altFromSave = null, mapPure = false, mapUnused = false, mapBld = true, mapChain = true, mapWater = false, mapPlants = false, mapImg = true, mapKind = 'oyun', mapView = { x: 0, y: 0, w: MAPS, h: MAPS }, selNode = -1, dragged = false;
   let placePick = [], simple = localStorage.getItem('sf-simple') !== '0';
-  let state = F.blank(), cur = null, tab = 'zincir', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
+  let placing = '', state = F.blank(), cur = null, tab = 'zincir', moveMod = '', mapRes = new Set(Object.keys(RES_COLOR).filter(k => k !== 'Desc_Water_C' && k !== 'Desc_GeothermalEnergy_C')), explainTimer = null, explaining = 0;
 
   // ---- veri/biçim ----
   const producible = [...new Set(D.recipes.filter(r => !r.o.some(([i]) => D.items[i].fic) && D.machines[r.m].kind === 'production').map(r => r.o[0][0]))].sort((a, b) => nm(a).localeCompare(nm(b)));
@@ -435,7 +435,7 @@
   }
   const mimg = id => (id ? `<img src="../assets/ikon/makine/${esc(id)}.png" alt="" width="24" height="24" style="vertical-align:middle" onerror="this.remove()"> ` : ''); // wiki.gg, CC BY-SA; yoksa gizlenir
   const VN = { bant: 'bant', boru: 'boru', truck: 'kamyon', train: 'tren', drone: 'drone' };
-  const buildChain = noSloopMW => C.chain.build(cur.plan, { nm, noSloopMW, maxFactories: state.maxFactories, hub: state.hub !== false, waterMaxKm: state.waterMaxKm, packClock: state.packClock, depotRates: state.depotRates, depotItems: (state.targets || []).map(t => t.item).concat(Object.keys(state.depotExtra || {})), fuel: cur.fuel, fuels: cur.fuels, nodes: Object.fromEntries(((cur.modules && cur.modules.modules) || []).flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])) });
+  const buildChain = noSloopMW => C.chain.build(cur.plan, { nm, noSloopMW, maxFactories: state.maxFactories, hub: state.hub !== false, posOverride: state.facPos, waterMaxKm: state.waterMaxKm, packClock: state.packClock, depotRates: state.depotRates, depotItems: (state.targets || []).map(t => t.item).concat(Object.keys(state.depotExtra || {})), fuel: cur.fuel, fuels: cur.fuels, nodes: Object.fromEntries(((cur.modules && cur.modules.modules) || []).flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])) });
   // Plan sekmesi: oyun sonu planı, fabrika başına makine kartları (görsel, adet, çalışma %, Somersloop seçimi). Eski ayrıntılı Fabrika Zinciri görünümü vChain kodda duruyor.
   function planCtx() {
     const hasSl = Object.keys(state.sloops || {}).length || Object.keys(state.sloopUser || {}).some(k => state.sloopUser[k] > 0);
@@ -799,6 +799,8 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
     const ins = f.ins.map(x => `${nm(x.item)} ${r1(x.rate)}/dk ← Fabrika ${x.letter}`), outs = f.sends.flatMap(x => [...x.to.map(t => `${nm(x.item)} ${r1(t.rate)}/dk → Fabrika ${t.letter}`), ...(x.depot > 0 ? [`${nm(x.item)} ${r1(x.depot)}/dk → Depot`] : []), ...(x.overToSink > 0 ? [`${nm(x.item)} ${r1(x.overToSink)}/dk → Sink`] : [])]);
     return `<div class="card"><h3>Kurulum listesi</h3><p>Yer: ${f.pos ? `<b>x ${m1(f.pos.x)} m, y ${m1(f.pos.y)} m</b>` : 'konum yok'} <span class="tag est">estimated</span> <span class="muted">(harita ölçümü; oyundaki koordinatla birebir doğrulanmadı)</span></p>
       ${miners.length ? `<h4>Madenciler</h4><ol>${li(miners)}</ol>` : ''}${water.length ? `<h4>Su</h4><ul>${li(water)}</ul>` : ''}<h4>Makineler</h4><ol>${li(mach)}</ol>${pk.length ? `<h4>Paketleme</h4><ul>${li(pk)}</ul>` : ''}
+      ${f.rawIn && f.rawIn.length ? `<h4>Madenden fabrikaya taşıma</h4><ul>${f.rawIn.map(x => `<li>${esc(nm(x.item))} ${r1(x.rate)}/dk: ${x.nodes} düğüm, ort. ${f1(x.avgM / 1000)} km, en uzak ${f1(x.maxM / 1000)} km, önerilen: ${esc(VN[x.pick] || x.pick)}${x.count ? ' ×' + x.count : ''}</li>`).join('')}</ul><p class="muted">Düğüm başına ayrı hat varsayımı, hesaplandı (calculated).</p>` : ''}
+      <p><button type="button" data-placefac="${esc(f.letter)}">${placing === f.letter ? 'Haritada tıkla…' : '📍 Haritada yerini seç'}</button>${state.facPos && state.facPos[f.letter] ? ' <button type="button" data-unplacefac="' + esc(f.letter) + '">Otomatik yere dön</button>' : ''}</p>
       ${ins.length ? `<h4>Gelen</h4><ul>${li(ins)}</ul>` : ''}${outs.length ? `<h4>Giden</h4><ul>${li(outs)}</ul>` : ''}</div>`;
   }
   function facDrawer() {
@@ -1097,6 +1099,9 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
   });
   $('view').addEventListener('click', e => {
     if (dragged) { dragged = false; return; }
+    if (placing) { const ps = e.target.closest('svg.map'); if (ps) { const q = pickPoint(ps, e); state.facPos = Object.assign({}, state.facPos, { [placing]: { x: q.x, y: q.y } }); placing = ''; recalc(); return; } }
+    const pf = e.target.closest('[data-placefac]'); if (pf) { placing = pf.dataset.placefac; facOpen = false; tab = 'harita'; view(); return; }
+    const uf = e.target.closest('[data-unplacefac]'); if (uf) { const o = Object.assign({}, state.facPos); delete o[uf.dataset.unplacefac]; state.facPos = o; recalc(); return; }
     const rsvg = e.target.closest('svg.map'); if (picking && rsvg && !moveMod) { const q = pickPoint(rsvg, e); state.region = { x: q.x, y: q.y, km: state.region ? state.region.km : 2 }; picking = false; recalc(); return; }
     if (e.target.closest('[data-region]')) { picking = !picking; if (picking) { measuring = false; mpts = []; } view(); return; }
     if (e.target.closest('[data-region-clear]')) { state.region = null; recalc(); return; }
@@ -1107,7 +1112,7 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
     const fnode = e.target.closest('g[data-fn]'); if (fnode || e.target.closest('svg[aria-label="Üretim akış şeması"]')) { flowSel = fnode && fnode.dataset.fn !== flowSel ? fnode.dataset.fn : null; const gg = $('fg'); if (gg) { gg.classList.toggle('hasSel', !!flowSel); gg.querySelectorAll('.fe').forEach(x => x.classList.toggle('hl', !!flowSel && (x.dataset.from === flowSel || x.dataset.to === flowSel))); gg.querySelectorAll('.fn').forEach(x => x.classList.toggle('sel', x.dataset.fn === flowSel)); } return; }
     if (e.target.closest('[data-flowundo]')) { if (flowHist.length) { flowFut.push(JSON.stringify(flowPos)); flowPos = JSON.parse(flowHist.pop()); localStorage.setItem('sf-flowpos', JSON.stringify(flowPos)); view(); } return; }
     if (e.target.closest('[data-flowredo]')) { if (flowFut.length) { flowHist.push(JSON.stringify(flowPos)); flowPos = JSON.parse(flowFut.pop()); localStorage.setItem('sf-flowpos', JSON.stringify(flowPos)); view(); } return; }
-    const fc = e.target.closest('[data-fac]'); if (fc && !picking && !measuring && !moveMod) { facSel = fc.dataset.fac; facOpen = true; tab = 'harita'; view(); return; }
+    const fc = e.target.closest('[data-fac]'); if (fc && !picking && !measuring && !moveMod && !placing) { facSel = fc.dataset.fac; facOpen = true; tab = 'harita'; view(); return; }
     const gg0 = e.target.closest('[data-gotoguide]'); if (gg0) { guideSel = gg0.dataset.guide; tab = 'rehber'; flowT.auto = true; view(); return; }
     const gu = e.target.closest('[data-guide]'); if (gu) { guideSel = gu.dataset.guide; flowT.auto = true; view(); return; }
     const fo = e.target.closest('[data-focus]'); if (fo) { flowOnly = fo.dataset.focus; flowT.auto = true; view(); return; }
