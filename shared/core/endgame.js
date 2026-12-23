@@ -32,7 +32,7 @@
   // Süre (stageMin, varsayılan 120 dk) kullanıcı tercihi; ideal değer oyuncudan oyuncuya değişir. Dönüş: targets, depotExtra, rows (kırılım).
   function sizing(opts) {
     const D = g.SFData || require('../data/gamedata.js'), ST = g.SFStacks || require('../data/stacks.js');
-    const o = Object.assign({ fromPhase: 1, mult: 1, delivered: {}, stageMin: 120, unlocked: null, playerTier: 0, milestones: true, build: {}, depotStacks: 5, depotStock: {}, exclude: [], buildMin: 600, totalMode: false, overrides: {} }, opts), skip = new Set(o.exclude || []);
+    const o = Object.assign({ fromPhase: 1, mult: 1, delivered: {}, stageMin: 120, unlocked: null, playerTier: 0, milestones: true, build: {}, depotStacks: 5, depotStock: {}, exclude: [], buildMin: 600, totalMode: false, overrides: {}, anchor: null }, opts), skip = new Set(o.exclude || []);
     if (!(o.stageMin > 0)) throw new Error('süre > 0 olmalı');
     const stages = [], from = Math.max(1, Math.min(o.fromPhase, 5));
     for (let p = from; p <= 5; p++) { const c = Object.assign({}, SE.cost(p, o.mult)); if (p === from) for (const [i, have] of Object.entries(o.delivered || {})) if (c[i] != null) c[i] = Math.max(0, c[i] - have); stages.push({ id: 'Faz ' + p, kind: 'asansör', items: c }); }
@@ -47,6 +47,9 @@
     // Toplam ihtiyaç modu: hat bir kez kurulur ve oyun sonuna dek çalışır; hız = tüm aşamaların toplamı ÷ toplam süre (aşamalar ardışık, pencereler toplanır).
     if (o.totalMode) { const sum = {}, dur = stages.reduce((a, s) => a + win(s.kind), 0); stages.forEach(s => Object.entries(s.items).forEach(([i, n]) => { if (n > EPS) sum[i] = (sum[i] || 0) + n; }));
       Object.keys(sum).forEach(i => { peak[i] = { stage: 'toplam', kind: 'toplam', q: sum[i], rate: sum[i] / dur }; }); }
+    // Çapa: tek eşyanın hızı (örn. Ballistic Warp Drive 1/dk) verilir, diğer eşyaların hızı oyunun istediği TOPLAM adet oranında kendiliğinden çıkar (hepsi aynı anda biter).
+    if (o.anchor && o.anchor.rate > 0) { const sum = {}; stages.forEach(s => Object.entries(s.items).forEach(([i, n]) => { if (n > EPS) sum[i] = (sum[i] || 0) + n; })); const qa = sum[o.anchor.item];
+      if (qa > EPS) Object.keys(sum).forEach(i => { peak[i] = { stage: 'çapa', kind: 'çapa', q: sum[i], rate: sum[i] * o.anchor.rate / qa }; }); }
     // Kullanıcı ayarı: eşya başına toplam adet + süre (dk); hız = adet/süre. Ayar yoksa aşama hesabı.
     Object.entries(o.overrides || {}).forEach(([i, v]) => { if (v && v.qty > 0 && v.min > 0) peak[i] = { stage: 'kullanıcı', kind: 'kullanıcı', q: v.qty, rate: v.qty / v.min }; });
     const rows = Object.entries(peak).filter(([i]) => !skip.has(i)).map(([item, pk]) => {

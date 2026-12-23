@@ -30,3 +30,10 @@ test('kullanıcı adet+süre ayarı: hız = adet/süre, süre kısalınca hız a
   const f = (min) => E.sizing({ playerTier: -1, stageMin: 340, totalMode: true, overrides: { Desc_IronPlate_C: { qty: 600, min } } }).rows.find(x => x.item === 'Desc_IronPlate_C');
   assert.equal(f(60).rate, 10); assert.equal(f(30).rate, 20); assert.equal(f(60).stage, 'kullanıcı'); assert.equal(f(60).needsStorage, 600 > f(60).depotCap);
 });
+test('çapa: Ballistic hızı verilir, diğer eşyalar toplam adet oranında hızlanır (hepsi aynı anda biter)', () => {
+  const BW = 'Desc_SpaceElevatorPart_11_C', r = E.sizing({ playerTier: -1, stageMin: 340, anchor: { item: BW, rate: 1 } }), t = E.sizing({ playerTier: -1, stageMin: 340, totalMode: true }), bw = r.rows.find(x => x.item === BW);
+  assert.equal(bw.rate, 1); assert.equal(bw.stage, 'çapa');
+  r.rows.forEach(x => assert.ok(Math.abs(x.rate / x.q - 1 / 200) < 1e-9)); // süre = 200 dk, hepsi için aynı
+  assert.equal(r.rows.length, t.rows.length);
+  assert.equal(E.sizing({ playerTier: -1, stageMin: 340, anchor: { item: BW, rate: 0 } }).rows.find(x => x.item === BW).stage !== 'çapa', true); // 0 = çapa yok
+});
