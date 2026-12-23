@@ -206,6 +206,11 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
       await pg.locator('[data-greset]').click(); await pg.waitForSelector('svg.gedges .ed', { state: 'attached' }); ok((await pg.evaluate(() => localStorage.getItem('sf-gpos'))) === null, 'yapım şeması: düzen sıfırlanır'); }
     await pg.locator('.cn .ed summary').first().evaluate(e => e.click()); ok(await pg.locator('.cn .edp input, .cn .edp select').first().isVisible(), 'yapım şeması: ⚙ ayar kutusu açılır');
   }
+  { // eşya akışı tablosu: üretim = zincire + Depot'a, inşaat sütunu, "oyunda baktım" işareti kalıcı
+    await go('zincir'); const fd = pg.locator('details.why', { hasText: 'Eşya akışı' }); await fd.locator('summary').click(); const fr = await fd.locator('tbody tr').evaluateAll(a => a.map(r => [...r.children].slice(0, 5).map(c => c.textContent.trim()))), num = s => parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0;
+    ok(fr.length > 20 && fr.every(r => r[3] === '-' || Math.abs(num(r[2]) + num(r[3]) - num(r[1])) < 0.2) && fr.some(r => r[4] !== '-'), 'eşya akışı: üretim = zincire + Depot, inşaat sütunu (' + fr.length + ' eşya)');
+    await fd.locator('input[data-chk]').first().check(); ok(!!(await pg.evaluate(() => localStorage.getItem('sf-chk'))), 'eşya akışı: oyunda baktım işareti kaydedilir'); await fd.locator('input[data-chk]').first().uncheck();
+  }
   { // çıkış eşyaları tablosu + doğrulama özeti; her kartta "neden bu sayı" satırı; kart sürükle-bırak sırası kalıcı
     await go('zincir'); await pg.waitForSelector('.outtab tbody tr'); const sm = await pg.locator('details.why summary', { hasText: 'Çıkış eşyaları' }).innerText(); ok((await pg.locator('.outtab tbody tr').count()) > 5 && /hedef karşılanıyor/.test(sm) && (await pg.locator('.outtab .err').count()) === 0, 'çıkış eşyaları: tablo ve doğrulama özeti (' + sm.replace(/\s+/g, ' ').slice(0, 70) + ')');
     ok(/Gerek: .* makine .* yapı/.test(await pg.locator('.why2').first().innerText()), 'kart: neden bu sayı satırı');

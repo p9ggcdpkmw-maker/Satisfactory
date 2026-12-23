@@ -493,6 +493,18 @@
       <p class="muted">Hedef hız = her aşamanın (Asansör fazı, Milestone) ihtiyacı ÷ aşama süresi; fabrika en büyük aşamaya göre kurulur. "Planın ürettiği" = tüm makinelerin çıktısı − diğer makinelerin tüketimi + ham madde. Bu, planın kendi içinde tutarlılık kontrolüdür (calculated), oyunda ölçülmedi. Fazlası Depot'a gider.</p>
       <div class="outtab"><table><thead><tr><th>Eşya</th><th class="n">Hedef /dk</th><th>Hedef nereden</th><th class="n">Planın ürettiği /dk</th><th>Nerede üretiliyor</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
   }
+  // Eşya akışı: her eşya için toplam üretim = zincire (başka makinelere) + Depot'a net; inşaat malzemesi toplamı ayrı sütun. "Oyunda kontrol ettim" işareti tarayıcıda kalır (sf-chk).
+  function planFlow(c) {
+    const P = cur.plan, prod = {}, use = {}, bt = state.buildTotals || {}, chk = lsGet('sf-chk', {});
+    P.rows.forEach(r => { r.outputs.forEach(o => { prod[o.item] = (prod[o.item] || 0) + o.rate; }); r.inputs.forEach(o => { use[o.item] = (use[o.item] || 0) + o.rate; }); }); P.raw.forEach(r => { prod[r.item] = (prod[r.item] || 0) + r.rate; });
+    const where = it => { const w = c.FS.flatMap(f => [...f.miners.filter(m => m.item === it).map((m, k) => `Fab ${f.letter} M${f.miners.indexOf(m) + 1}`), ...f.steps.filter(s => s.out.some(o => o.item === it)).map(s => `Fab ${f.letter} #${s.n}`)]); return w.slice(0, 3).join(', ') || '-'; };
+    const items = [...new Set([...Object.keys(prod), ...Object.keys(bt)])].filter(i => (prod[i] || 0) > 1e-6 || bt[i]).sort((a, b) => ((prod[b] || 0) - (use[b] || 0)) - ((prod[a] || 0) - (use[a] || 0)));
+    const rows = items.map(i => { const pr = prod[i] || 0, us = Math.min(use[i] || 0, pr), dp = Math.max(0, pr - (use[i] || 0)), on = !!chk[i];
+      return `<tr class="${on ? 'chkd' : ''}"><td>${esc(nm(i))}</td><td class="n">${f1(pr)}</td><td class="n">${f1(us)}</td><td class="n">${dp > 1e-6 ? '<b>' + f1(dp) + '</b>' : '-'}</td><td class="n">${bt[i] ? Math.round(bt[i]).toLocaleString('tr-TR') : '-'}</td><td>${esc(where(i))}</td><td><label class="chkl"><input type="checkbox" data-chk="${esc(i)}" ${on ? 'checked' : ''}> oyunda baktım</label></td></tr>`; }).join('');
+    return `<details class="why"><summary><b>Eşya akışı: üretim = zincire + Depot'a</b> <span class="muted">(${items.length} eşya, inşaat malzemeleri dahil)</span></summary>
+      <p class="muted">Üretim/dk = bu eşyanın tüm makinelerdeki toplam çıktısı. Zincire = başka makinelerin girdisi. Depot'a = artan, kurulum bitmeden Depot'a gidip sonra Sink'e verebileceğin miktar. İnşaat adet = oyun boyunca makineleri kurmak için gereken toplam adet. Uyarı: enerji santrallerinin yakıt, kömür ve su tüketimi bu tabloda YOK; bu üç eşyada Depot'a görünen miktarın bir kısmı santrale gidiyor olabilir. Tüm sayılar hesaplandı (calculated), oyunda ölçülmedi: "oyunda baktım" kutusunu bir sayıyı oyunla karşılaştırınca işaretle.</p>
+      <div class="outtab"><table><thead><tr><th>Eşya</th><th class="n">Üretim /dk</th><th class="n">Zincire /dk</th><th class="n">Depot'a /dk</th><th class="n">İnşaat adet</th><th>Nerede üretiliyor</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+  }
   function planWhy(c) {
     const tg = state.targets || [], fr = +$('qElevFrom').value || 1, t = cur.plan.totals, af = state.autoFac;
     const list = tg.slice().sort((a, b) => b.rate - a.rate).map(x => `<li>${esc(nm(x.item))}: ${f1(x.rate)}/dk</li>`).join('');
@@ -504,7 +516,7 @@
   }
   function vSema() { const c = planCtx(); return `<div class="semawrap"><div class="gtool"><button type="button" data-gz="-" title="Uzaklaştır">−</button><span>%${Math.round(gZoom * 100)}</span><button type="button" data-gz="+" title="Yakınlaştır (Ctrl+tekerlek)">+</button><button type="button" data-greset>⟲ Düzeni sıfırla</button><button type="button" data-gfull>⛶ Tam ekran</button><span class="muted">Kutuyu sürükle · üstüne gelince bağlantıları öne çıkar · ☐ kuruldu işareti · ⚙ hız/Somersloop</span></div>${c.FS.map(f => c.secOf(f, true)).join('') || '<p class="muted">Fabrika yok.</p>'}</div>`; }
   $('view').addEventListener('click', e => { const z = e.target.closest('[data-gz]'); if (z) { setZoom(gZoom + (z.dataset.gz === '+' ? 0.1 : -0.1)); return; } if (e.target.closest('[data-creset]')) { try { localStorage.removeItem('sf-corder'); } catch (x) { /* özel mod */ } view(); return; } if (e.target.closest('[data-greset]')) { try { localStorage.removeItem('sf-gpos'); } catch (x) { /* özel mod */ } view(); return; } if (e.target.closest('[data-gfull]')) { if (document.fullscreenElement) document.exitFullscreen(); else $('view').requestFullscreen().catch(() => {}); } });
-  function vPlanCards() { const c = planCtx(); return `${planWhy(c)}${planOut(c)}<div class="gtool"><button type="button" data-creset>⟲ Kart düzenini sıfırla</button><span class="muted">Kartları ⠿ tutamacından sürükleyip istediğin sıraya koyabilirsin.</span></div><div class="sumstrip">${c.sum}</div>${c.FS.map(f => c.secOf(f)).join('') || '<p class="muted">Fabrika yok.</p>'}`; }
+  function vPlanCards() { const c = planCtx(); return `${planWhy(c)}${planOut(c)}${planFlow(c)}<div class="gtool"><button type="button" data-creset>⟲ Kart düzenini sıfırla</button><span class="muted">Kartları ⠿ tutamacından sürükleyip istediğin sıraya koyabilirsin.</span></div><div class="sumstrip">${c.sum}</div>${c.FS.map(f => c.secOf(f)).join('') || '<p class="muted">Fabrika yok.</p>'}`; }
   function vChain() {
     const hasSl = Object.keys(state.sloops || {}).length || Object.keys(state.sloopUser || {}).some(k => state.sloopUser[k] > 0);
     if (hasSl && cur.noSloop === undefined) { const c0 = C.freedom.compute(Object.assign({}, state, { sloops: {}, sloopUser: {} })); cur.noSloop = c0.ok ? { mw: c0.plan.totals.powerMW, fuel: c0.fuel } : null; } // Somersloop'suz karşılaştırma (calculated), plan başına bir kez
@@ -1056,6 +1068,7 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
     else if (t.dataset.facdone !== undefined) { state.facDone = Object.assign({}, state.facDone); if (t.checked) state.facDone[t.dataset.facdone] = true; else delete state.facDone[t.dataset.facdone]; persist(); view(); }
     else if (t.dataset.mapplants !== undefined) { mapPlants = t.checked; view(); }
     else if (t.dataset.mapchain !== undefined) { mapChain = t.checked; view(); }
+    else if (t.dataset.chk !== undefined) { const o = lsGet('sf-chk', {}); if (t.checked) o[t.dataset.chk] = 1; else delete o[t.dataset.chk]; lsSet('sf-chk', o); t.closest('tr').classList.toggle('chkd', t.checked); }
     else if (t.dataset.mapwater !== undefined) { mapWater = t.checked; view(); }
     else if (t.dataset.mapflt) { if (t.dataset.mapflt === 'pure') mapPure = t.checked; else if (t.dataset.mapflt === 'bld') mapBld = t.checked; else mapUnused = t.checked; view(); }
     else if (t.dataset.res) { t.checked ? mapRes.add(t.dataset.res) : mapRes.delete(t.dataset.res); view(); }
