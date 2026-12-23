@@ -41,7 +41,7 @@ test('kıtlık tablosu: demir 1, su 0,05; petrol ve uranyum demirden nadir; ağ�
   assert.equal(t.Desc_OreIron_C.weight, 1); assert.equal(t.Desc_Water_C.weight, 0.05);
   assert.ok(t.Desc_LiquidOil_C.weight > 3 && t.Desc_OreUranium_C.weight > t.Desc_LiquidOil_C.weight);
   for (const o of Object.values(t)) assert.ok(Math.abs(o.mapWeight - t.Desc_OreIron_C.cap / o.cap) < 1e-9);
-  assert.equal(Object.values(t).reduce((s, o) => s + o.count, 0), W.nodes.filter(n => n.type !== 'geyser').length);
+  assert.equal(Object.values(t).reduce((s, o) => s + o.count, 0), W.nodes.filter(n => ['node', 'frackingSatellite'].includes(n.type)).length);
 });
 
 test('bölge kıtlığı: yalnız daire içindeki düğümler sayılır; bölgede olmayan kaynak missing ve çok ağır; bölge büyüdükçe düğümler artar', () => {

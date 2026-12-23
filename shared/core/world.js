@@ -23,6 +23,7 @@
   const nodes = N.nodes.map(([res, purity, type, x, y, z], i) => ({ i, res, purity, type, x, y, z, cell: cellOf(x, y) }));
   // Save'deki "düğüm saflığı" oyun ayarı: hepsi saf/normal/bozuk ise düğümler buna göre sayılır. Başka ayar (artır/azalt/rastgele) düğüm bazında bilinmediğinden uygulanmaz.
   const P0 = nodes.map(n => n.purity), FORCE = { NPS_AllPure: 'pure', NPS_AllNormal: 'normal', NPS_AllImpure: 'impure' };
+  const minable = n => n.type === 'node' || n.type === 'frackingSatellite'; // kuyu merkezine (frackingCore) ve elle toplanan yatağa çıkarıcı kurulmaz
   let forced = null; const setPurity = s => { forced = FORCE[s] || null; nodes.forEach((n, i) => { n.purity = n.type === 'geyser' ? P0[i] : forced || P0[i]; }); return forced; };
   let blocked = new Set(); // kurulu çıkarıcıların düğümleri (save): plan başka düğüm önerir; nodes dizisi indeksi
   let claimed = new Set(); // ortak düğüm havuzu: üst öncelikli hesabın (güç/inşaat/ana hedef) aldığı düğümler; yalnız alt öncelikli (nükleer) hesap sırasında kurulur
@@ -78,7 +79,7 @@
     opts = opts || {};
     const rate = res === 'Desc_Water_C' ? 120 : (D.machines.Build_MinerMk3_C.ex.perMin);
     const by = {};
-    nodes.filter(n => !blocked.has(n.i) && n.res === res && (opts.types ? opts.types.includes(n.type) : n.type !== 'geyser')).forEach(n => {
+    nodes.filter(n => !blocked.has(n.i) && n.res === res && (opts.types ? opts.types.includes(n.type) : minable(n))).forEach(n => {
       const k = n.cell.label; const s = by[k] || (by[k] = { cell: n.cell, label: k, count: 0, purity: { impure: 0, normal: 0, pure: 0 }, mult: 0, x: 0, y: 0 });
       s.count++; s.purity[n.purity]++; s.mult += MULT[n.purity]; s.x += n.x; s.y += n.y;
     });
@@ -111,7 +112,7 @@
   const MISSING_W = 1000;
   function scarcity(region) {
     const mk = res => ({ res, count: 0, pure: 0, normal: 0, impure: 0, cap: 0 }), all = {}, t = {};
-    nodes.forEach(n => { if (n.type === 'geyser') return; all[n.res] || (all[n.res] = mk(n.res));
+    nodes.forEach(n => { if (!minable(n)) return; all[n.res] || (all[n.res] = mk(n.res));
       if (region && dist(n, region) > region.km * 1000) return;
       const o = t[n.res] || (t[n.res] = mk(n.res)); o.count++; o[n.purity]++; o.cap += MULT[n.purity] * (BASE_RATE[n.res] || 240) * 2.5; });
     const gIron = Object.values(nodes.filter(n => n.res === 'Desc_OreIron_C' && n.type !== 'geyser')).reduce((s, n) => s + MULT[n.purity] * 240 * 2.5, 0);
@@ -121,7 +122,7 @@
   }
   const resourceWeights = region => Object.fromEntries(scarcity(region).map(o => [o.res, o.weight]));
   const blockKey = () => [forced, blocked.size, claimed.size, [...blocked].reduce((a, i) => (a * 31 + i) % 1e9, 7), [...claimed].reduce((a, i) => (a * 31 + i) % 1e9, 7)].join();
-  const api = { setPurity, blockKey, roughness, flatSpot, waterShare, nodesIn, setBlocked, setClaimed, isBlocked, waterNear, waterLevel, groundZ, waterLift, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  const api = { minable, setPurity, blockKey, roughness, flatSpot, waterShare, nodesIn, setBlocked, setClaimed, isBlocked, waterNear, waterLevel, groundZ, waterLift, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -219,7 +219,7 @@ test('altyapı: ray, durak ve tren adedi ağdan türer, malzeme birim maliyet x 
   assert.equal(one.n('rail'), 2 * Math.ceil(one.rail.railM / 12)); assert.equal(one.n('loco'), one.rail.trains); assert.equal(one.n('platformFluid'), 0);
   assert.ok(both.n('station') > one.n('station') && both.n('platformFluid') > 0, 'dönüş akışı ayrı durak ister');
   const steel = both.x.rows.reduce((s, r) => s + (I.parts[r.id].cost.find(c => c[0] === 'Desc_SteelPipe_C') || [0, 0])[1] * r.count, 0); assert.equal(both.x.items.Desc_SteelPipe_C, steel);
-  assert.equal(one.x.mw, 50 * (one.n('station') + one.n('platform')) + one.n('loco') * 67.5); assert.ok(one.x.peakMW > one.x.mw);
+  { const l = one.rail.lines[0], fix = 50 * one.n('station') + one.n('loco') * 67.5, plat = one.x.mw - fix; assert.ok(plat > 0 && plat < 50 * one.n('platform'), 'platform yalnız yüklerken 50 MW'); assert.ok(Math.abs(plat - one.n('platform') * (0.1 + 49.9 * 27.08 * 2 / (l.everySec * one.n('station')))) < 1e-6); } assert.ok(one.x.peakMW > one.x.mw);
   const none = IN.build({ rail: LG.railNet({}, []), links: [], factories: [] }); assert.equal(none.rows.length, 0); assert.equal(none.mw, 0);
 });
 test('tüm haritada yer seçimi: kurulu düğüm ve bina atlanır, elle yer korunur, seçilen yer daha düşük cezalı, fabrikalar çakışmaz', () => {
@@ -234,4 +234,21 @@ test('tüm haritada yer seçimi: kurulu düğüm ve bina atlanır, elle yer koru
 });
 test('save düğüm saflığı ayarı: hepsi saf ise bütün düğümler saf sayılır, geri alınınca eski hali döner', () => {
   const W = require('../shared/core/world.js'), was = W.nodes.map(n => n.purity); assert.equal(W.setPurity('NPS_AllPure'), 'pure'); assert.ok(W.nodes.filter(n => n.type === 'node').every(n => n.purity === 'pure')); W.setPurity(null); assert.deepEqual(W.nodes.map(n => n.purity), was);
+});
+test('köprü: düz zeminde ayak yok, çukurda boşluk kadar; eğim sınırı aşılmaz', () => {
+  const { bridge } = require('../shared/core/infra.js'); assert.ok(bridge([5, 5, 5, 5], 100).every(g => g === 0)); assert.deepEqual(bridge([100, 0, 100], 100), [0, 85, 0]);
+  const z = [0, 60, 10, 0, 90], g = bridge(z, 100), h = z.map((v, i) => v + g[i]); h.slice(1).forEach((v, i) => assert.ok(Math.abs(v - h[i]) <= 15 + 1e-9)); assert.ok(g.every(x => x >= 0));
+});
+test('yer seçimi ağırlıklara dayanıklı: 9 durumda en kötü kayıp hızlı seçimden fazla değil; kuyu merkezi hiçbir motorda düğüm değil', () => {
+  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), W = require('../shared/core/world.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 60 }, { item: 'Desc_Plastic_C', rate: 200 }]; st.maxFactories = 3;
+  const c = F.compute(st), q = CH.build(c.plan, { hub: true, place: true, quick: true }).placement, p = CH.build(c.plan, { hub: true, place: true }).placement; assert.equal(p.scenarios, 9); assert.ok(p.worst >= 0 && p.cost >= q.cost - 1e-9);
+  const idx = c.modules.modules.flatMap(m => m.extractors || []).flatMap(e => (e.nodeList || []).map(n => n.i)); assert.ok(idx.length && idx.every(i => W.minable(W.nodes[i])));
+});
+test('üretim hatları: her adım ve madenci tek hatta, hattın dışından gelen girdi tam, küçük fabrika bölünmez', () => {
+  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), LN = require('../shared/core/lines.js'), D = require('../shared/data/gamedata.js'), st = F.blank(); st.allOpen = true; st.targets = [{ item: 'Desc_SpaceElevatorPart_9_C', rate: 1 }, { item: 'Desc_ComputerSuper_C', rate: 2 }, { item: 'Desc_ModularFrameHeavy_C', rate: 5 }];
+  Object.keys(LN.OF).forEach(i => assert.ok(D.items[i], 'bilinmeyen eşya ' + i));
+  const fs = CH.build(F.compute(st).plan, { hub: true }).factories, hub = fs.find(f => f.steps.length > 10), ls = LN.split(hub); assert.ok(ls.length > 3 && ls.every(l => l.title && l.steps.length < hub.steps.length));
+  fs.forEach(f => { const L = LN.split(f); if (f.steps.length <= 10) assert.equal(L.length, 1); assert.deepEqual(L.flatMap(l => l.steps.map(x => x.n)).sort((a, b) => a - b), f.steps.map(x => x.n)); assert.deepEqual(L.flatMap(l => l.miners).sort((a, b) => a - b), f.miners.map((_, k) => k));
+    const sum = (k, fab) => L.flatMap(l => l[k]).filter(x => k === 'outs' || !!x.letter === fab).reduce((a, x) => a + x.rate, 0); assert.ok(Math.abs(sum('ins', false) - sum('outs')) < 1e-6 * (1 + sum('outs')), 'hatlar arası gelen = giden'); });
+  const iron = ls.find(l => l.id === 'demir'); assert.ok(iron.steps.every(x => /^Desc_Iron|^Desc_ModularFrame_C/.test(x.out[0].item)));
 });

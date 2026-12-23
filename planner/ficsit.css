@@ -203,3 +203,8 @@ button.on{background:#a85c12}
 
 /* Altyapı tabloları geniş ekranda yan yana */
 .infg{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:0 16px;align-items:start}
+
+/* Üretim hatları: merkez şeması demir, çelik, bakır... diye ayrı kutularda; boyu içeriği kadar, sayfa kayar */
+.hat{margin:0 0 22px;scroll-margin-top:84px}.hat h4{margin:0 0 6px;font-size:16px;color:var(--fic,#F28C28)}.hat .graph,#view:fullscreen .semawrap .hat .graph{max-height:none;height:auto}
+.pin{background:#0f1a26;border:1px dashed #5b7690;border-radius:8px;padding:5px 8px;font-size:12px;line-height:1.35}.pin a,.lk.ext a{color:#8ec5ff}
+.mgrid .lnh{grid-column:1/-1;margin:10px 0 0;font-size:15px;color:var(--fic,#F28C28);border-bottom:1px solid var(--line);padding-bottom:4px}li.lnh{list-style:none;margin-top:8px;color:var(--fic,#F28C28)}

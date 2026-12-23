@@ -70,7 +70,7 @@
     let PL = null; if (o.place && o.hub) {
       const pf = facs.map((f, i) => ({ letter: letter(i), raws: f.raws.map(item => plan.raw.find(e => e.item === item)), water: wRaw && wTot > 0 ? wRaw.rate * wUse[i] / wTot : 0, fixed: (o.posOverride && o.posOverride[letter(i)]) || null,
         sizeM: Math.max(254, Math.ceil(areaOf([...f.rows.map(r => [r.machine, r.stack.machines]), ...gens.filter(x => facOfFuel(x.fuel) === i).map(x => [x.gen, x.count])]).sideM)) }));
-      const key = JSON.stringify([pf.map(f => [f.raws.map(e => [e.item, e.extractor, Math.round(e.rate)]), Math.round(f.water), f.fixed, f.sizeM]), fl.map(x => [x.f, x.t, x.item, Math.round(x.rate)]), o.minerClock, o.minerClocks, W.blockKey(), (o.occupied || []).length, LG.belts().length, LG.pipes().length]);
+      const key = JSON.stringify([pf.map(f => [f.raws.map(e => [e.item, e.extractor, Math.round(e.rate)]), Math.round(f.water), f.fixed, f.sizeM]), fl.map(x => [x.f, x.t, x.item, Math.round(x.rate)]), o.minerClock, o.minerClocks, W.blockKey(), !!o.quick, (o.occupied || []).length, LG.belts().length, LG.pipes().length]);
       if (key !== plKey) { plVal = (C.placement || require('./placement.js')).place(pf, fl, o); plKey = key; } PL = plVal; }
     const nodesFor = PL ? PL.nodes : o.nodes || {};
     const out = facs.map((f, i) => {
@@ -166,7 +166,7 @@
     out.forEach((f, i) => { f.pos = pos[i] || null; }); // dünya konumu (cm), haritada fabrika pini ve bağlantı çizgisi için
     // Bant/boru parça adedi: yalnız taşıması bant/boru seçilen bağlantılar (2 m parça); direk, destek, yükseltici, araç yolu dahil değil. Durum: calculated.
     const parts = {}; links.forEach(l => { const t = l.transport, op = t && (t.options || []).find(x => x.mode === t.pick); if (op && op.cost) { const e = parts[op.cost.tier] || (parts[op.cost.tier] = { n: 0, pieces: 0 }); e.n++; e.pieces += op.cost.pieces; } });
-    const infra = (C.infra || require('./infra.js')).build({ rail, links, factories: out }); // ray, durak, tren, direk, temel... adet ve malzemesi + tren elektriği (tahmin)
+    const infra = (C.infra || require('./infra.js')).build({ rail, links, feed, factories: out }); // ray, durak, tren, direk, temel... adet ve malzemesi + tren elektriği (tahmin)
     return { warnings, grid, rail, feed, infra, placement: PL, factories: out, links, parts, order: out.map(f => f.letter + ' ' + f.name) };
   }
   const api = { build, areaOf };

@@ -21,11 +21,17 @@
     "powerWall":{"n":"Wall Outlet Mk.1","tr":"Duvar Prizi V.1","cost":[["Desc_Wire_C",4],["Desc_IronRod_C",1]]},
     "pipeSupport":{"n":"Pipeline Support","tr":"Boru Hattı Desteği","cost":[["Desc_IronPlate_C",2],["Desc_Cement_C",2]]},
     "foundation":{"n":"Foundation (1 m)","tr":"Temel (1 m)","cost":[["Desc_Cement_C",5]]},
+    "wall":{"n":"Basic Wall (4 m)","tr":"Basit Duvar (4 m)","cost":[["Desc_Cement_C",2]]},
+    "window":{"n":"Single Window","tr":"Tekli Pencere","cost":[["Desc_Silica_C",2]]},
+    "pillar":{"n":"Big Concrete Pillar","tr":"Büyük Beton Sütun","cost":[["Desc_Cement_C",5]]},
+    "cable":{"n":"Power Line","tr":"Güç Hattı","cost":[["Desc_Cable_C",1]],"perM":25,"poleM":100,"towerM":300},
+    "powerTower":{"n":"Power Tower","tr":"Enerji Kulesi","cost":[["Desc_Cement_C",10],["Desc_Wire_C",20],["Desc_SteelPlate_C",20]]},
+    "pump":{"n":"Pipeline Pump Mk.2","tr":"Boru Hattı Pompası V.2","cost":[["Desc_ModularFrameHeavy_C",1],["Desc_Motor_C",2],["Desc_Plastic_C",10]],"mw":8,"headM":50},
     "lift1":{"n":"Conveyor Lift Mk.1","tr":"Taşıma Asansörü V.1","cost":[["Desc_IronPlate_C",2]]},
     "lift2":{"n":"Conveyor Lift Mk.2","tr":"Taşıma Asansörü V.2","cost":[["Desc_IronPlateReinforced_C",2]]},
     "lift3":{"n":"Conveyor Lift Mk.3","tr":"Taşıma Asansörü V.3","cost":[["Desc_SteelPlate_C",2]]},
     "lift4":{"n":"Conveyor Lift Mk.4","tr":"Taşıma Asansörü V.4","cost":[["Desc_SteelPlateReinforced_C",2]]},
     "lift5":{"n":"Conveyor Lift Mk.5","tr":"Taşıma Asansörü V.5","cost":[["Desc_AluminumPlate_C",2]]}},
-  "ratio":{"beltM1":15.457,"beltM2":2.019,"beltM3":7.5,"beltM4":6.193,"beltM5":20.765,"beltPole":0.66,"beltPoleStack":0.425,"lift1":4.421,"lift2":0.313,"lift3":0.69,"lift4":0.701,"lift5":1.957,"merger":0.841,"pipeM1":2.929,"pipeM2":7.58,"pipeSupport":0.071,"powerPole":0.194,"powerWall":0.364,"splitter":1.177},"sampleMachines":736};
+  "ratio":{"beltM1":15.457,"beltM2":2.019,"beltM3":7.5,"beltM4":6.193,"beltM5":20.765,"beltPole":0.66,"beltPoleStack":0.425,"cable":2.45,"lift1":4.421,"lift2":0.313,"lift3":0.69,"lift4":0.701,"lift5":1.957,"merger":0.841,"pipeM1":2.929,"pipeM2":7.58,"pipeSupport":0.071,"powerPole":0.194,"powerWall":0.364,"splitter":1.177,"wall":8.524,"window":3.72},"sampleMachines":736};
   g.SFInfra = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
