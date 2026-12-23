@@ -34,12 +34,20 @@
     if (!(c >= 0.01 && c <= 2.5)) throw new Error('saat hızı 0,01..2,5');
     return { outMult: out, powerMult: Math.pow(out, m.sexp), shards: Math.max(0, Math.ceil(c * 2 - 2 - 1e-9)) };
   }
-  // Dengeli dağılım: ceil(exact/clock) makinenin hepsi aynı hızda (exact/n). Güç ∝ saat^üs dışbükey olduğundan "tam + 1 kısmi" dağılımdan az güç harcar.
-  function stackEven(exact, clock, p100, exp) {
-    const ck = clock || 1, e = exp == null ? EXP_PROD : exp, n = Math.max(1, Math.ceil(exact / ck - 1e-9)), each = exact / n;
-    return { stack: { exact, full: n, frac: 0, machines: n, clockLast: 1 }, each, powerMW: n * p100 * Math.pow(each, e) };
+  // Tek giriş ya da çıkıştan geçebilen en çok akış: Mk.6 bant (eşya/dk), Mk.2 boru (m³/dk). maxClock: bunu ve top'u (Power Shard sınırı) aşmayan en yüksek hız.
+  const port = i => ((D.items[i] || {}).f === 'Solid' ? 1200 : 600);
+  const maxClock = (r, k, top) => { const u = 60 / r.t, f = boost(r.m, k).outMult; return Math.min(top, ...r.i.map(([i, a]) => port(i) / (a * u)), ...r.o.map(([i, a]) => port(i) / (a * u * f))); };
+  // Yapım malzemesi pahalı makinelerin bina karşılığı (malzemenin üretim yükünden hesaplandı; ötekiler 1).
+  const WEIGHT = { Build_QuantumEncoder_C: 1.3, Build_HadronCollider_C: 1.23, Build_Converter_C: 1.18 };
+  // Bina ve gücün toplamını en aza indiren hız: weight/c + perMW x güç x c^(üs-1). perMW: 1 MW'ın santral ve yakıt olarak bina karşılığı. Çoğu makinede sınırdaki hız, çok güç çeken üç makinede daha düşüğü çıkar.
+  const bestClock = (r, k, top, perMW) => { const e = D.machines[r.m].exp || EXP_PROD; return Math.min(maxClock(r, k, top), Math.pow((WEIGHT[r.m] || 1) / ((e - 1) * perMW * recipePower(r).max * boost(r.m, k).powerMult), 1 / e)); };
+  // Dengeli dağılım: ceil(exact/clock) makinenin hepsi aynı hızda (exact/n, oyunda en az %1). Güç ∝ saat^üs dışbükey olduğundan "tam + 1 kısmi" dağılımdan az güç harcar.
+  // less: {top, cost(n)} verilirse bir makine eksiği de denenir (top'u aşmıyor ve daha ucuzsa).
+  function stackEven(exact, clock, p100, exp, less) {
+    const ck = clock || 1, e = exp == null ? EXP_PROD : exp; let n = Math.max(1, Math.ceil(exact / ck - 1e-9)); if (less && n > 1 && exact / (n - 1) <= less.top + 1e-9 && less.cost(n - 1) < less.cost(n)) n--;
+    const avg = exact / n, each = Math.min(less ? less.top : ck, Math.max(0.01, avg)); return { stack: { exact, full: n, frac: 0, machines: n, clockLast: 1 }, each, powerMW: n * p100 * Math.pow(Math.min(each, avg), e) }; // %1'in altında iş: makine %1'de kalır, güç yapılan işe göre
   }
-  const api = { stackEven, boost, EXP_PROD, recipePower, stackPower, stackPowerClock, stack };
+  const api = { stackEven, maxClock, bestClock, WEIGHT, boost, EXP_PROD, recipePower, stackPower, stackPowerClock, stack };
   g.SFCore = g.SFCore || {}; g.SFCore.machine = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

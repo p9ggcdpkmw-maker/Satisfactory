@@ -193,6 +193,7 @@
  "Resource Well Extractor": "Kaynak Kuyusu Çıkarıcısı",
  "Geothermal Generator": "Jeotermal Jeneratör",
  "Resource Well Pressurizer": "Kaynak Kuyusu Basınçlandırıcısı",
+ "Alien Power Augmenter": "Uzaylı Güç Arttırıcı",
  "Quantum Encoder": "Kuantum Kodlayıcı",
  "Converter": "Dönüştürücü",
  "Particle Accelerator": "Parçacık Hızlandırıcı",

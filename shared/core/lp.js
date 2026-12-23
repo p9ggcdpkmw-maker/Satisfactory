@@ -2,7 +2,17 @@
 //   minimize c·x   kısıt: A x >= b,  x >= 0
 // Döner: {status:'optimal'|'infeasible'|'unbounded', x, obj}
 (function (g) {
+  // Katsayılar 0,1 ile 10.000 arasında dağılınca yuvarlama hatası büyüyor: çözülebilir model "olursuz" görünebiliyor ya da dönen x bir kısıtı bozabiliyor.
+  // Çözüm çıkmazsa ya da kısıtı bozuyorsa model ölçeklenip (her satır ve sütunun geometrik ortası ~1) bir kez daha denenir; gerçekten olursuz model ikinci denemede de olursuzdur.
+  const holds = (A, b, x) => A.every((row, i) => { let v = 0, big = Math.abs(b[i]); for (let j = 0; j < row.length; j++) if (row[j]) { const t = row[j] * x[j]; v += t; big = Math.max(big, Math.abs(t)); } return v >= b[i] - 1e-6 * Math.max(1, big); });
   function solve(c, A, b, opts) {
+    const r0 = simplex(c, A, b, opts); if (!A.length || (r0.status === 'optimal' && holds(A, b, r0.x))) return r0;
+    const m = A.length, n = c.length, R = new Array(m).fill(1), K = new Array(n).fill(1), mid = v => { let lo = Infinity, hi = 0; v.forEach(x => { if (x) { lo = Math.min(lo, x); hi = Math.max(hi, x); } }); return hi ? 1 / Math.sqrt(lo * hi) : 1; };
+    for (let k = 0; k < 4; k++) { for (let i = 0; i < m; i++) R[i] = mid(A[i].map((a, j) => Math.abs(a) * K[j])); for (let j = 0; j < n; j++) K[j] = mid(A.map((row, i) => Math.abs(row[j]) * R[i])); }
+    const s = simplex(c.map((v, j) => v * K[j]), A.map((row, i) => row.map((a, j) => a * R[i] * K[j])), b.map((v, i) => v * R[i]), opts); if (s.status !== 'optimal') return r0;
+    s.x = s.x.map((v, j) => v * K[j]); return s;
+  }
+  function simplex(c, A, b, opts) {
     const n = c.length, m = A.length, EPS = 1e-9;
     // Satır başına: b>0 ise  A x - z + art = b (artificial taban); b<=0 ise  -A x + z = -b (z taban, rhs>=0)
     const ncol = n + m + m; // x | z (surplus/slack) | art
@@ -50,7 +60,7 @@
             if (r < ratio - 1e-12 || (Math.abs(r - ratio) <= 1e-12 && basis[i] < basis[l])) { ratio = r; l = i; }
           }
         }
-        if (l < 0) return 'unbounded';
+        if (l < 0) { if (allowed === ncol || best > -1e-7) { T[o + e] = 0; continue; } return 'unbounded'; } // 1. aşama sınırsız olamaz: çok küçük eksi maliyet yuvarlama gürültüsüdür, sütun atlanır
         degen = ratio < EPS ? degen + 1 : 0;
         const ol = l * W, piv = T[ol + e];
         const nz = []; // pivot satırının sıfır olmayan kolonları: tablo seyrek, yalnızca bunlar güncellenir

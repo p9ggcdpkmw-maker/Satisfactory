@@ -4,18 +4,20 @@
   const C = g.SFCore || {};
   const P = C.planner || require('./planner.js'), WD = C.world || require('./world.js'), M = C.modules || require('./modules.js'), SI = C.sites || require('./sites.js'), LG = C.logistics || require('./logistics.js'), TR = C.tier || require('./tier.js'), OV = C.overflow || require('./overflow.js'), R = C.roadmap || require('./roadmap.js');
   const D = g.SFData || require('../data/gamedata.js'), SCHEMA = 1, KEY = 'sf_planner_state_v1'; // eski uygulamaların anahtarlarından ayrı
+  const AUG = 'Build_AlienPowerBuilding_C', BOOST = D.machines[AUG].boost; // Alien Power Augmenter: şebeke toplamı = (santraller + 500·n) · (1 + 0,1·n), yakıtsız (Docs + wiki)
   const blank = () => ({ schemaVersion: SCHEMA, targets: [], objective: 'scarce', weights: {}, region: null, collected: {}, standardOnly: false, locks: {}, forbid: [], have: {}, unlockedAlt: null,
-    unlockedSchematics: null, node: { purity: 'pure', clock: 1 }, clock: 1, clocks: {}, powerMult: 1, generators: {}, reserve: 0.2, facNames: {}, powerBasis: 'peak', saveMode: null, saveInfo: null, keepLocks: true, supplyCap: null, genClock: 1, coalMax: 32, fuelInPlan: true, fuelGen: 'auto', budget: { mode: 'proportional', order: [] }, scenarios: {}, sloops: {}, sloopUser: {}, built: {}, facDone: {}, depot: {}, elevator: { phases: [], delivered: {} }, combined: false, groups: [], maxFactories: 0, siteCap: 1.5, minerClock: 1, playerTier: 0, tierProfile: null, nuclear: { mode: 'off', plants: 1 }, beltPct: 100, depotExtra: {}, depotWhere: 'hub', placement: {}, rejected: [], done: [], notes: '' });
+    unlockedSchematics: null, node: { purity: 'pure', clock: 1 }, clock: 1, clocks: {}, powerMult: 1, generators: {}, reserve: 0.2, facNames: {}, powerBasis: 'peak', saveMode: null, saveInfo: null, keepLocks: true, supplyCap: null, genClock: 1, coalMax: 32, aug: 0, fuelInPlan: true, fuelGen: 'auto', budget: { mode: 'proportional', order: [] }, scenarios: {}, sloops: {}, sloopUser: {}, built: {}, facDone: {}, depot: {}, elevator: { phases: [], delivered: {} }, combined: false, groups: [], maxFactories: 0, siteCap: 1.5, minerClock: 1, playerTier: 0, tierProfile: null, nuclear: { mode: 'off', plants: 1 }, beltPct: 100, depotExtra: {}, depotWhere: 'hub', placement: {}, rejected: [], done: [], notes: '' });
   const migrate = s => { // n -> n+1 saf fonksiyonlar; bilinmeyen/yeni sürüm reddedilir, veri değişmez
     if (!s || typeof s !== 'object') throw new Error('geçersiz plan dosyası');
     if (s.schemaVersion > SCHEMA) throw new Error('bu plan daha yeni bir sürümden (' + s.schemaVersion + ')');
     return Object.assign(blank(), JSON.parse(JSON.stringify(s)), { schemaVersion: SCHEMA });
   };
 
-  let slKey = '', slVal = null; // son yerleşim önbelleği (plan değişmedikçe yeniden hesaplanmaz)
-  function siteLayout(plan, st) {
-    const key = JSON.stringify([st.groups, st.maxFactories, st.siteCap, st.waterMaxKm, st.minerClock, st.minerClocks, st.beltPct, st.tierProfile, st.region, WD.blockKey(), plan.raw.map(r => [r.item, Math.round(r.rate)]), plan.rows.map(r => [r.id, Math.round(r.exact * 100)]), st.depotWhere === 'factory']);
-    if (key !== slKey) { slVal = SI.layout(plan, { groups: st.groups, maxFactories: st.maxFactories, capFactor: st.siteCap, waterMaxKm: st.waterMaxKm, minerClock: st.minerClock, minerClocks: st.minerClocks, region: st.region, noHub: st.depotWhere === 'factory' }); slKey = key; }
+  let slKey = '', slVal = null, slSite = null; // son yerleşim önbelleği (plan değişmedikçe yeniden hesaplanmaz)
+  let site = null; // son yerleşimin yerleri; compute(state, { site }) ile geri verilirse aynı tariflerde yeniden aranmaz
+  function siteLayout(plan, st, keep) {
+    const key = JSON.stringify([st.groups, st.maxFactories, st.siteCap, st.waterMaxKm, st.minerClock, st.minerClocks, st.beltPct, st.tierProfile, st.region, WD.blockKey(), plan.raw.map(r => [r.item, Math.round(r.rate)]), plan.rows.map(r => [r.id, Math.round(r.exact * 100)]), st.depotWhere === 'factory', keep ? keep.sig : '']);
+    if (key !== slKey) { slVal = SI.layout(plan, { groups: st.groups, maxFactories: st.maxFactories, capFactor: st.siteCap, waterMaxKm: st.waterMaxKm, minerClock: st.minerClock, minerClocks: st.minerClocks, region: st.region, noHub: st.depotWhere === 'factory', site: keep }); site = slVal.site; delete slVal.site; slKey = key; slSite = site; } site = slSite;
     return JSON.parse(JSON.stringify(slVal)); // relocate sonucu değiştirir; önbellek bozulmasın
   }
   // "Tier'ımı önemse" (allOpen === false) ve save yokken: yalnız oyuncunun Tier'ında kurulabilen alternatifler (girdileri ve makinesi açık; türetilmiş, oyunda doğrulanmadı).
@@ -24,19 +26,26 @@
   const peakMW = plan => plan.totals.powerMW + plan.rows.reduce((s, r) => { if (!r.powerVariable) return s; const lo = r.powerRange[0], hi = r.powerRange[1], avg = (lo + hi) / 2; return s + (avg > 0 ? r.powerMW * (hi / avg - 1) : 0); }, 0);
   const GEN_ORDER = ['Build_GeneratorCoal_C', 'Build_GeneratorFuel_C', 'Build_GeneratorNuclear_C']; // otomatik sıra: Kömür (yalnız Tier 1-2 makinelerin payı) -> Petrolden Yakıt -> Uranyum (son çare; atık planın dışında, uyarı çıkar)
   const oilPerFuel = (() => { const r = D.recipes.find(x => !x.alt && x.o.some(([i]) => i === 'Desc_LiquidFuel_C') && x.i.some(([i]) => i === 'Desc_LiquidOil_C')); return r ? r.i.find(([i]) => i === 'Desc_LiquidOil_C')[1] / r.o.find(([i]) => i === 'Desc_LiquidFuel_C')[1] : 1.5; })(); // standart Fuel tarifi (60 petrol -> 40 yakıt)
-  function compute(state) {
+  function compute(state, opt) {
+    const keep = opt && opt.site || null; site = null;
     const st = migrate(state); LG.setDerate((st.beltPct || 100) / 100); const tl = st.tierProfile != null ? TR.limits(st.tierProfile) : null; LG.setCap(tl); // Tier profili: bant/boru/madenci sınırı (null = sınırsız)
     if (!st.targets.length) return { ok: false, error: 'hedef yok' };
-    const scarce = st.objective === 'scarce';
-    const base = () => ({ targets: st.targets, objective: scarce ? 'raw' : st.objective, weights: scarce ? Object.assign(WD.resourceWeights(st.region), st.weights) : st.weights, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node: tl ? Object.assign({}, st.node, { mk: tl.minerMk }) : st.node, powerMult: st.powerMult, clock: st.clock, clocks: st.clocks, minerClocks: st.minerClocks, evenClock: st.evenClock, lastOver: st.lastOver, sloops: st.sloops, altMinGain: st.altMinGain, burdenW: st.burdenW,
+    const scarce = st.objective === 'scarce', bal = st.objective === 'best';
+    // 'best' (varsayılan): bina sayısı en az. Gücün payı, onu karşılayan santralin ve yakıt hattının binası (hazır planda yakıt hattı santral sayısının ~%14'ü); hammadde yalnız eşitlik bozar.
+    // Tarifler hazır plandan seçilir (prefer); hazır planda olmayan tarif ancak iki kat ucuzsa ya da başka yol yoksa girer: ayar değişince plan baştan kurulmaz. Az kazandıran alternatif burada elenmez.
+    const augN = st.aug > 0 && st.fuelInPlan && (st.tierProfile == null || st.tierProfile >= (C.guide || require('./guide.js')).buildTier(AUG)) ? Math.floor(st.aug) : 0, augK = 1 + BOOST.pct * augN;
+    const RP = g.SFReady !== undefined ? g.SFReady : require('../data/hazir-plan.js'), mix = bal ? { m: 1, p: 1.14 * (1 + st.reserve) / augK / (250 * (st.genClock || 1)), q: 1e-3 } : undefined, prefer = bal && RP && RP.recipes ? new Set(RP.recipes) : null;
+    const node = Object.assign({}, st.node, tl ? { mk: tl.minerMk } : null, bal && st.minerClock ? { clock: st.minerClock } : null);
+    const base = () => ({ targets: st.targets, objective: scarce ? 'raw' : st.objective, mix, prefer, weights: scarce || bal ? Object.assign(WD.resourceWeights(st.region), st.weights) : st.weights, standardOnly: st.standardOnly, locks: st.locks, forbid: st.forbid, node, powerMult: st.powerMult, clock: st.clock, clocks: prefer && RP.clocks ? Object.assign({}, RP.clocks, st.clocks) : st.clocks, minerClocks: st.minerClocks, evenClock: st.evenClock, lastOver: st.lastOver, sloops: st.sloops, altMinGain: st.altMinGain, burdenW: st.burdenW,
       unlockedAlt: Array.isArray(st.unlockedAlt) ? st.unlockedAlt : st.tierProfile != null ? altsByTier(st.tierProfile) : st.allOpen ? null : (st.allOpen === false && st.playerTier != null ? altsByTier(st.playerTier) : null), explain: false });
-    const solve = extra => {
+    const solve = (extra, planOnly) => { // planOnly: yerleşim aranmaz (santral yakıtı eklenince plan zaten değişecek)
       const tg = {}; st.targets.concat(extra).forEach(t => { tg[t.item] = (tg[t.item] || 0) + t.rate; });
       let have = Object.assign({}, st.have), plan, res;
       for (let pass = 0; pass < 3; pass++) {
         plan = P.plan(Object.assign(base(), { targets: Object.entries(tg).map(([item, rate]) => ({ item, rate })), have }));
         if (!plan.ok) return { plan };
-        res = st.maxFactories > 0 ? siteLayout(plan, st) : M.split(plan, { combined: st.combined, region: st.region, groups: st.groups });
+        if (planOnly && !st.rejected.length) return { plan, res: null, have };
+        res = st.maxFactories > 0 ? siteLayout(plan, st, keep) : M.split(plan, { combined: st.combined, region: st.region, groups: st.groups });
         const rej = res.modules.filter(m => st.rejected.includes(m.id));
         if (!rej.length) break;
         // reddedilen modül dışarıdan (zaten var) sağlanır: ihracatı "bende var" olur
@@ -47,7 +56,7 @@
       return { plan, res, have };
     };
     // Santral yakıtı: makine gücü -> santral adedi -> yakıt (+su) hedefi -> yeniden hesap; adet değişmeyene dek (en çok 5 tur).
-    let extra = [], out = solve(extra);
+    let extra = [], out = solve(extra, st.fuelInPlan);
     if (!out.plan.ok) return out.plan;
     let fuels = [], fuelGap = 0, needsSaveChoice = false, fuelNotes = [];
     const sv = st.saveInfo, askSave = !!(sv && sv.installedMW > 0 && st.saveMode == null), installed = sv && st.saveMode === 'keep' ? sv.installedMW : 0;
@@ -58,41 +67,43 @@
       // aşama: santral tipi + karşılayabileceği en çok MW (kaynak kapasitesi - ana planın kullandığı); manuel seçimde tek aşama, sınırsız
       const t12Share = (() => { const tot = out.plan.totals.powerMW || 1; return out.plan.rows.filter(r => { const t = G.unlockOf(G.bRec(r.machine || '')).tier; return t == null || t <= 2; }).reduce((a, r) => a + r.powerMW, 0) / tot; })();
       // Yakıtın petrol karşılığı planın kendi tariflerinden ölçülür (Diluted Fuel ile ~0,4; standart tarif 1,5): sabit 1,5 petrol dururken nükleere geçiriyordu.
-      const oilRate = () => { const p = P.plan(Object.assign(base(), { targets: st.targets.concat({ item: 'Desc_LiquidFuel_C', rate: 1000 }), have: Object.assign({}, st.have) })), d = p.ok ? (p.raw.filter(r => r.item === 'Desc_LiquidOil_C').reduce((a, r) => a + r.rate, 0) - rawUse('Desc_LiquidOil_C')) / 1000 : 0; return d > 0.01 ? d : oilPerFuel; };
+      const oilRate = it => { const p = P.plan(Object.assign(base(), { targets: st.targets.concat({ item: it, rate: 1000 }), have: Object.assign({}, st.have) })), d = p.ok ? (p.raw.filter(r => r.item === 'Desc_LiquidOil_C').reduce((a, r) => a + r.rate, 0) - rawUse('Desc_LiquidOil_C')) / 1000 : 0; return d > 0.01 ? d : it === 'Desc_LiquidFuel_C' ? oilPerFuel : 0; };
+      // Yakıt Santrali: 'best' amacında Rocket Fuel (üretilebildiği Tier'dan sonra), santral başına en az yakıt ve en az bina; yoksa düz Yakıt.
+      const fuelItem = bal && (st.tierProfile == null || st.tierProfile >= G.altTier('Recipe_RocketFuel_C').buildTier) ? 'Desc_RocketFuel_C' : 'Desc_LiquidFuel_C';
       const stages = (manual ? [st.fuelGen] : GEN_ORDER).map(gid => {
-        const gen = D.machines[gid], f = D.genFuel.find(x => x.gen === gid); if (!gen || !gen.gen || !f) return null;
+        const gen = D.machines[gid], coal = gid === 'Build_GeneratorCoal_C', f = D.genFuel.find(x => x.gen === gid && (gid !== 'Build_GeneratorFuel_C' || x.fuel === fuelItem)); if (!gen || !gen.gen || !f) return null;
         if (!manual && st.tierProfile != null) { const t = G.unlockOf(G.bRec(gid)).tier; if (t != null && t > st.tierProfile) { fuelNotes.push(`${gen.n} Tier ${t}'de açılır (profil Tier ${st.tierProfile}): atlandı.`); return null; } }
-        const raw = f.fuel === 'Desc_Coal_C' ? 'Desc_Coal_C' : f.fuel === 'Desc_LiquidFuel_C' ? 'Desc_LiquidOil_C' : null, per = raw === 'Desc_LiquidOil_C' ? f.perMin * oilRate() : f.perMin;
-        const rawCap = manual || !raw ? Infinity : Math.max(0, capOf(raw) - rawUse(raw)) / per * gen.gen.mw;
+        const raw = coal ? 'Desc_Coal_C' : gid === 'Build_GeneratorFuel_C' ? 'Desc_LiquidOil_C' : null, per = raw === 'Desc_LiquidOil_C' ? f.perMin * oilRate(f.fuel) : f.perMin;
+        const rawCap = manual || !raw || !per ? Infinity : Math.max(0, capOf(raw) - rawUse(raw)) / per * gen.gen.mw;
         // Kömür yalnız Tier 1-2 makinelerin güç payını besler (pay = o satırların MW'ı / toplam MW); sonrası Yakıt, o da yetmezse Uranyum
-        const coalShare = !manual && gid === 'Build_GeneratorCoal_C' ? t12Share : 1; return { gid, gen, f, rawCap, coalShare };
+        const coalShare = !manual && coal ? t12Share : 1; return { gid, gen, f, rawCap, coalShare, gc: bal && coal && !manual ? 1 : gc }; // kömür santralleri ilk Tier'larda kurulur, Power Shard istemez
       }).filter(Boolean);
       // Kömür santrali en çok coalMax adet (kullanıcı kararı: ilk etap için 32), kalan güç Yakıttan. Yakıt santrali henüz açık değilse sınır uygulanmaz, yoksa güç açıkta kalır.
-      const coalS = stages.find(x => x.gid === 'Build_GeneratorCoal_C'); if (coalS && !manual && st.coalMax != null && stages.some(x => x !== coalS)) coalS.rawCap = Math.min(coalS.rawCap, st.coalMax * coalS.gen.gen.mw * gc);
+      const coalS = stages.find(x => x.gid === 'Build_GeneratorCoal_C'); if (coalS && !manual && st.coalMax != null && stages.some(x => x !== coalS)) coalS.rawCap = Math.min(coalS.rawCap, st.coalMax * coalS.gen.gen.mw * coalS.gc);
       if (stages.length) {
-        const alloc = need => { let left = need; const r = []; for (const sg of stages) { if (left <= 1e-9) break; const mw = Math.min(left, sg.rawCap, need * sg.coalShare); if (mw > 1e-9) { r.push({ sg, n: Math.max(1, Math.ceil(mw / (sg.gen.gen.mw * gc) - 1e-9)), mw }); left -= mw; } } return { r, gap: Math.max(0, left) }; };
-        const ext = al => { const e = []; al.r.forEach(({ sg, n }) => { e.push({ item: sg.f.fuel, rate: n * sg.f.perMin * gc }); if (sg.f.water) e.push({ item: 'Desc_Water_C', rate: n * sg.f.water * gc }); }); return e; };
+        const alloc = need => { let left = need; const r = []; for (const sg of stages) { if (left <= 1e-9) break; const mw = Math.min(left, sg.rawCap, need * sg.coalShare); if (mw > 1e-9) { r.push({ sg, n: Math.max(1, Math.ceil(mw / (sg.gen.gen.mw * sg.gc) - 1e-9)), mw }); left -= mw; } } return { r, gap: Math.max(0, left) }; };
+        const ext = al => { const e = []; al.r.forEach(({ sg, n }) => { e.push({ item: sg.f.fuel, rate: n * sg.f.perMin * sg.gc }); if (sg.f.water) e.push({ item: 'Desc_Water_C', rate: n * sg.f.water * sg.gc }); }); return e; };
         const tgOf = e => { const tg = {}; st.targets.concat(e).forEach(t => { tg[t.item] = (tg[t.item] || 0) + t.rate; }); return Object.entries(tg).map(([item, rate]) => ({ item, rate })); };
         const needOf = pl => Math.max(0, ((st.powerBasis === 'avg' ? pl.totals.powerMW : peakMW(pl)) + (st.extraMW || 0)) * // extraMW: LP dışındaki tüketim (su paketleme makineleri)
-          (1 + st.reserve) - installed);
+          (1 + st.reserve) / augK - BOOST.mw * augN - installed);
         let key = '', pl = out.plan, al = alloc(needOf(pl)); // yineleme yalnız LP ile (yerleşim yok): hızlı
         for (let k = 0; k < 6; k++) {
           const k2 = al.r.map(x => x.sg.gid + x.n).join(','); if (k2 === key) break; key = k2; if (!al.r.length) break;
           const p2 = P.plan(Object.assign(base(), { targets: tgOf(ext(al)), have: Object.assign({}, st.have) })); if (!p2.ok) { al = { r: [], gap: 0 }; break; } pl = p2; al = alloc(needOf(pl));
         }
-        if (al.r.length) { const o2 = solve(ext(al)); if (o2.plan.ok) { out = o2; fuels = al.r.map(({ sg, n }) => ({ gen: sg.gid, count: n, fuel: sg.f.fuel, rate: n * sg.f.perMin * gc, water: sg.f.water ? n * sg.f.water * gc : 0 })); fuelGap = al.gap; } }
+        if (al.r.length) { const o2 = solve(ext(al)); if (o2.plan.ok) { out = o2; fuels = al.r.map(({ sg, n }) => ({ gen: sg.gid, count: n, fuel: sg.f.fuel, clock: sg.gc, rate: n * sg.f.perMin * sg.gc, water: sg.f.water ? n * sg.f.water * sg.gc : 0 })); fuelGap = al.gap; } }
         else fuelGap = 0;
         if (fuels.some(x => x.gen === 'Build_GeneratorNuclear_C') && !manual) fuelNotes.push('Kömür (Tier 1-2 payı) ve petrol yetmedi, kalan güç Uranyum santraliyle karşılandı. Atık bu planın dışında kalıyor: Nükleer Kompleks kartından Sink ya da Ficsonium modunu aç.');
       }
     }
-    const fuel = fuels[0] || null;
+    const fuel = fuels[0] || null; if (!out.res) out = solve(extra); // santral eklenmedi
     let { plan, res, have } = out;
     OV.depotWhere(plan, res, st.depotExtra, st.depotWhere);
     M.relocate(res, st.placement);
     const unlocked = st.unlockedSchematics ? new Set(st.unlockedSchematics) : null;
     const roadmap = R.build(plan, res, { unlocked });
     roadmap.steps.forEach(s => (s.done = st.done.includes(s.id)));
-    return { ok: true, state: st, plan, modules: res, roadmap, have, fuel, fuels, fuelGapMW: fuelGap, fuelNotes, needsSaveChoice, powerBasisMW: st.powerBasis === 'avg' ? plan.totals.powerMW : peakMW(plan) };
+    return { ok: true, state: st, plan, modules: res, roadmap, have, fuel, fuels, aug: needsSaveChoice ? 0 : augN, fuelGapMW: fuelGap, fuelNotes, needsSaveChoice, site, powerBasisMW: st.powerBasis === 'avg' ? plan.totals.powerMW : peakMW(plan) };
   }
   const summary = c => ({ powerMW: c.plan.totals.powerMW, machines: c.plan.totals.machines, raw: Object.fromEntries(c.plan.raw.map(r => [r.item, r.rate])), rows: Object.fromEntries(c.plan.rows.map(r => [r.id, r.exact])) });
   function diff(a, b) {

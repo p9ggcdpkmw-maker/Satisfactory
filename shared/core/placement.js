@@ -5,7 +5,7 @@
 //  - su: gereken boru adedi x km + pompa / çok yüksek ek cezası       - fabrikalar arası akış
 //  - arazi: pürüz, üstüne gelen düğüm, su yüzeyi                       - kayıttaki binaların ve öbür fabrikaların üstüne gelinmez
 // Ağırlıklar (K) varsayım olduğundan tek değere güvenilmez: ana dört ağırlık yarıya ve iki katına alınıp 9 durumda da çözülür, en kötü durumda en az kaybettiren yerleşim seçilir (o.quick: yalnız temel durum).
-// shortcut: ağırlıklar oyunda ölçülmedi; gerçek yükseklik haritası gelirse pürüz yerine eğim kullan.
+// shortcut: ağırlıklar oyunda ölçülmedi.
 (function (g) {
   const C = g.SFCore || {}, D = g.SFData || require('../data/gamedata.js'), W = C.world || require('./world.js'), L = C.logistics || require('./logistics.js'), SI = C.sites || require('./sites.js');
   const K = { roughM: 30, nodeKm: 0.1, seaKm: 5, pump: 0.5, high: 5, purityKm: 0.3, shard: 0.05, node: 0.05, build: 0.3, maxBuildings: 5 }; // roughM: bu kadar m yükseklik farkı = 1 km uzaklık; pump/high: boru başına km karşılığı; node: madenci başına; build: döşenecek her km hat

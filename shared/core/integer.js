@@ -13,10 +13,10 @@
     opts = opts || {};
     if (!plan || !plan.ok) return { ok: false, error: 'geçerli plan yok' };
     const popts = plan.opts || {}, pm = popts.powerMult || 1, warnings = [];
-    if ((popts.clock || 1) !== 1) warnings.push({ type: 'saat', text: 'Tam sayı yerleşim tüm makineleri %100 saat hızında kurar; planın saat hızı ayarı yok sayıldı.' });
+    if ((popts.clock || 1) !== 1 || plan.rows.some(r => r.clock > 1)) warnings.push({ type: 'saat', text: 'Tam sayı yerleşim tüm makineleri %100 saat hızında kurar; planın saat hızı ayarı yok sayıldı.' });
     const R = plan.rows.map(row => {
       const r = byId[row.id], k = 60 / r.t, am = MC.boost(r.m, row.sloops || 0);
-      return { row, r, n: Math.max(1, Math.ceil(row.exact / 1 - EPS)), in100: r.i.map(([i, a]) => [i, a * k]), out100: r.o.map(([i, a]) => [i, a * k]), boost: am.outMult, sn: row.sloops ? row.sloopN < row.stack.machines ? row.sloopN : Infinity : 0, p100: MC.recipePower(r).avg * pm, pb: am.powerMult };
+      return { row, r, n: Math.max(1, Math.ceil(row.exact / 1 - EPS)), in100: r.i.map(([i, a]) => [i, a * k]), out100: r.o.map(([i, a]) => [i, a * k]), boost: am.outMult, sn: row.sloops ? row.sloopN < row.stack.machines ? row.sloopN * (row.clock || 1) : Infinity : 0, p100: MC.recipePower(r).avg * pm, pb: am.powerMult };
     });
     // sn: Somersloop takılı makine sınırı; eq = çıktı, pq = güç cinsinden düz makine karşılığı
     const eq = x => x.n + Math.min(x.n, x.sn) * (x.boost - 1), pq = x => x.n + Math.min(x.n, x.sn) * (x.pb - 1);

@@ -118,3 +118,9 @@ test('sloopAuto: her sayıda değer sırasından kötü değil, sayı arttıkça
   const id = a.steps[0].id, cheap = base.rows.filter(r => r.machine === 'Build_ConstructorMk1_C').sort((x, y) => y.stack.machines - x.stack.machines)[0].id, u = O.sloopAuto(st, 10, { fixed: { [cheap]: { k: 1, n: 2 }, [id]: 0 } }).result.plan.rows;
   assert.equal(u.find(r => r.id === cheap).sloopN, 2); assert.equal(u.find(r => r.id === id).sloops, 0); assert.ok(u.reduce((q, r) => q + r.sloops * r.sloopN, 0) <= 10);
 });
+test('sloopAuto local: plan büyüyüp sınırı aşınca otomatik takılanlar sökülür, sayı olarak verilen başlangıç (bütün makineler) kabul edilir', () => {
+  const SH = require('../shared/core/shards.js'), st = Object.assign(F.blank(), { objective: 'best', clock: 2.5, evenClock: true, fuelInPlan: false, targets: [{ item: 'Desc_ComputerSuper_C', rate: 30 }] });
+  const all = {}; F.compute(st).plan.rows.forEach(r => { all[r.id] = 1; }); const D = require('../shared/data/gamedata.js'); Object.keys(all).forEach(i => { if (!D.machines[D.recipes.find(r => r.id === i).m].sloops) delete all[i]; });
+  const c = F.compute(Object.assign({}, st, { sloops: all })), used = SH.sloopsUsed(c.plan), bud = Math.floor(used / 2); assert.ok(used > 4);
+  const a = O.sloopAuto(st, bud, { plan: c.plan, local: true, seed: all }); assert.ok(a.ok && a.used <= bud && a.used > 0, `${used} -> ${a.used} / ${bud}`);
+});

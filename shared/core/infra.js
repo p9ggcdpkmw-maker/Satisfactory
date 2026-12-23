@@ -6,11 +6,11 @@
   const LG = () => (g.SFCore && g.SFCore.logistics) || require('./logistics.js');
   const beltOf = k => D.machines['Build_ConveyorBeltMk' + k + '_C'], pipeOf = k => D.machines[k === '2' ? 'Build_PipelineMK2_C' : 'Build_Pipeline_C'];
   const PIECE_M = 2; // bant/boru parça boyu, logistics.pathCost ile aynı
-  // Köprü: ray profili zemini takip eder ama MAX_GRADE'den dik olamaz; çukurda kalan zemin ile ray arası (m) ayakla doldurulur. Zemin 127 m karo ortalaması.
-  // shortcut: %15 eğim sınırı ve 32 m ayak aralığı varsayım; gerçek yükseklik haritası gelince profil ondan çıkarılmalı.
+  // Köprü: ray profili zemini takip eder ama MAX_GRADE'den dik olamaz; çukurda kalan zemin ile ray arası (m) ayakla doldurulur. Zemin, arazi ızgarasından ayak aralığı kadar adımla okunur.
+  // shortcut: %15 eğim sınırı ve 32 m ayak aralığı varsayım.
   const MAX_GRADE = 0.15, PILLAR_STEP = 32, PILLAR_M = 4;
   function bridge(z, stepM) { const h = z.slice(), up = MAX_GRADE * stepM; for (let i = 1; i < h.length; i++) h[i] = Math.max(h[i], h[i - 1] - up); for (let i = h.length - 2; i >= 0; i--) h[i] = Math.max(h[i], h[i + 1] - up); return h.map((v, i) => v - z[i]); }
-  function bridges(r) { let pillars = 0, m = 0; r.edges.forEach(e => { const a = r.points && r.points[e.a], b = r.points && r.points[e.b]; if (!a || !b) return; const d = Math.hypot(a.x - b.x, a.y - b.y) / 100, n = Math.max(1, Math.round(d / 127)), z = Array.from({ length: n + 1 }, (_, i) => W.groundZ(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)).filter(v => v != null);
+  function bridges(r) { let pillars = 0, m = 0; r.edges.forEach(e => { const a = r.points && r.points[e.a], b = r.points && r.points[e.b]; if (!a || !b) return; const d = Math.hypot(a.x - b.x, a.y - b.y) / 100, n = Math.max(1, Math.round(d / PILLAR_STEP)), z = Array.from({ length: n + 1 }, (_, i) => W.groundZ(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)).filter(v => v != null);
     if (z.length > 1) bridge(z, d / n).forEach(g => { if (g < PILLAR_M) return; const len = e.m / (n + 1); m += len; pillars += Math.ceil(len / PILLAR_STEP) * Math.ceil(g / PILLAR_M); }); }); return { pillars, m }; }
   // ch: chain.build çıktısının { rail, links, factories } alanları. Dönüş: { rows: [{id, name, tr, count, unit, group}], items, mw (ortalama), peakMW }.
   function build(ch) {

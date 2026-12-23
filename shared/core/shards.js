@@ -18,25 +18,29 @@
   }
   // Oyundaki üst sınır: haritadaki toplanabilir sayısı eksi zorunlu MAM araştırmaları. Somersloop: Somersloop Analysis + Production Amplifier birer adet ister.
   // Slug: üç slug araştırması birer slug (1+2+5 shard), Overclock Production 1 shard ister. shardsSloop: hepsi 1 Somersloop'lu Constructor'da çevrilirse (yuvadaki Somersloop sonra geri alınır).
-  // İsteğe bağlı araştırmalar (Ionized Fuel 100, Alien Power Matrix 100, Synthetic Power Shard 10 shard; Power Augmenter 1 Somersloop) ve yenilenebilir kaynaklar (Lizard Doggo, Synthetic Power Shard tarifi) sayılmaz.
-  const CAP = (() => { const n = CO.meta.count, cost = (sid, item) => ((D.schematics.find(s => s.id === sid) || { cost: [] }).cost.find(c => c[0] === item) || [0, 0])[1];
+  // İsteğe bağlı araştırmalar (Ionized Fuel 100, Alien Power Matrix 100, Synthetic Power Shard 10 shard) ve yenilenebilir kaynaklar (Lizard Doggo, Synthetic Power Shard tarifi) sayılmaz.
+  const cost = (sid, item) => ((D.schematics.find(s => s.id === sid) || { cost: [] }).cost.find(c => c[0] === item) || [0, 0])[1];
+  const CAP = (() => { const n = CO.meta.count;
     const sloops = n.sloop - cost('Research_Alien_Somersloop_C', 'Desc_WAT1_C') - cost('Research_Alien_ProductionBooster_C', 'Desc_WAT1_C');
     const R = { blue: 'Research_PowerSlugs_1_C', yellow: 'Research_PowerSlugs_4_C', purple: 'Research_PowerSlugs_5_C' }, sh = Object.entries(SLUG).reduce((a, [k, [id, m]]) => a + (n['slug_' + k] - cost(R[k], id)) * m, 0) - cost('Research_PowerSlugs_2_C', SHARD);
     return { sloopsMap: n.sloop, sloops, shards: sh, shardsSloop: sh * 2 }; })();
-  const sloopBudget = v => Math.min(CAP.sloops, Math.max(0, Math.floor(+v || 0)));
+  // Alien Power Augmenter: her biri 10 Somersloop, araştırması 1. augFit: v Somersloop'a sığan adet (en çok n). sloopBudget: makinelere kalan Somersloop.
+  const AUG = 'Build_AlienPowerBuilding_C', augEach = D.machines[AUG].cost.find(c => c[0] === 'Desc_WAT1_C')[1], augRes = cost('Research_Alien_PowerBooster_C', 'Desc_WAT1_C'), whole = v => Math.max(0, Math.floor(+v || 0));
+  const augSloops = n => (n > 0 ? n * augEach + augRes : 0), augFit = (n, v) => Math.min(whole(n), whole((Math.min(CAP.sloops, whole(v)) - augRes) / augEach));
+  const sloopBudget = (v, aug) => Math.max(0, Math.min(CAP.sloops, whole(v)) - augSloops(aug));
   const sloopsOf = r => (r.sloops || 0) * (r.sloopN != null ? r.sloopN : r.stack.machines), sloopsUsed = plan => plan.rows.reduce((a, r) => a + sloopsOf(r), 0); // sloopN: Somersloop takılı makine sayısı
   // Tarifin bütün makinelerine k'şer Somersloop takılırsa makine sayısı (çıktı arttığı için azalır)
   const sloopMach = (row, k) => { const slots = D.machines[row.machine].sloops, e = row.stack.exact * (row.outMult || 1 + (row.sloops || 0) / slots); return Math.ceil(e / (1 + k / slots) - 1e-6); };
   // m: hepsi için makine, need: hepsi için Somersloop, n: sınıra sığan makine. user: kullanıcının seçtiği tarifler; otomatik takılanlar yer açar, yalnız kullanıcı seçimleri düşülür.
-  function sloopFit(plan, row, k, user) {
+  function sloopFit(plan, row, k, user, aug) {
     const slots = (D.machines[row.machine] || {}).sloops || 0; if (!slots || !k) return { m: 0, need: 0, n: 0, ok: true };
-    const m = sloopMach(row, k), free = CAP.sloops - plan.rows.reduce((a, r) => a + (r.id !== row.id && (user || {})[r.id] ? sloopsOf(r) : 0), 0), n = Math.max(0, Math.min(m, Math.floor(free / k)));
+    const m = sloopMach(row, k), free = sloopBudget(CAP.sloops, aug) - plan.rows.reduce((a, r) => a + (r.id !== row.id && (user || {})[r.id] ? sloopsOf(r) : 0), 0), n = Math.max(0, Math.min(m, Math.floor(free / k)));
     return { m, need: m * k, n, ok: n > 0 };
   }
   // Planın tamamı: makineler + (yerleşimden) madenci ve su çıkarıcılar + santraller + paketleyiciler. Resource Well baskılayıcısı sayılmaz.
   function total(plan, ch, genClock) {
     const machines = plan.rows.reduce((s, r) => s + mach(r.stack, r.clock), 0), miners = ch.factories.reduce((a, f) => a + f.miners.reduce((b, m) => b + (m.shards || 0), 0), 0);
-    const plants = ch.grid.plants.reduce((a, p) => a + p.count, 0) * per(genClock || 1), pack = ch.factories.reduce((a, f) => a + (f.packSteps || []).reduce((b, x) => b + x.count * per(x.clock || 1), 0), 0);
+    const plants = ch.grid.plants.reduce((a, p) => a + p.count * per(p.clock || genClock || 1), 0), pack = ch.factories.reduce((a, f) => a + (f.packSteps || []).reduce((b, x) => b + x.count * per(x.clock || 1), 0), 0);
     return { machines, miners, plants, pack, total: machines + miners + plants + pack };
   }
   // items: {sınıf: adet} (envanter + Depot toplamı). Dönüş: eldeki shard, slug'lardan çıkacak shard (Constructor, sloopsuz ve sloop'lu).
@@ -44,7 +48,7 @@
     const slugShards = Object.values(SLUG).reduce((a, [id, k]) => a + ((s.slugs || {})[id] || 0) * k, 0);
     return { need: total, have: s.have || 0, slugShards, slugShardsSloop: slugShards * 2, ok: (s.have || 0) >= total, okSlugs: (s.have || 0) + slugShards >= total, okSloop: (s.have || 0) + slugShards * 2 >= total };
   }
-  const api = { SHARD, SLUG, CAP, per, mach, need, check, sloopBudget, sloopsOf, sloopsUsed, sloopMach, sloopFit, total };
+  const api = { SHARD, SLUG, CAP, AUG, augSloops, augFit, per, mach, need, check, sloopBudget, sloopsOf, sloopsUsed, sloopMach, sloopFit, total };
   g.SFCore = g.SFCore || {}; g.SFCore.shards = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

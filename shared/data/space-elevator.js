@@ -1,5 +1,5 @@
 // Space Elevator faz maliyetleri (x1 çarpan). Kaynak: Satisfactory wiki "Project Assembly phases" tablosu (kullanıcı ekran görüntüsü).
-// status: manual. Faz 4 oyun içi ekranla birebir uyuştu (kullanıcı, 1.2.5.3); faz 1-3 ve 5 oyunda doğrulanmadı.
+// status: manual. Faz 4 oyun içi ekranla birebir uyuştu (kullanıcı, 1.2.5.3); faz 5'in wiki değerini kullanıcı doğru kabul etti (24 Aralık 2026, oyun ekranıyla karşılaştırılmadı); faz 1-3 oyunda karşılaştırılmadı.
 // Maliyetler oyunun Docs.json / kayıt dosyasında YOK (GP_Project_Assembly_Phase_N oyun dosyasında).
 // Oyuncu ayarındaki "Space Elevator Deliverable Cost Multiplier" bu değerlerle çarpılır.
 (function (g) {

@@ -32,22 +32,26 @@
     // tier = Hard Drive taramasının görünme eşiği (girdilerin açılışı; wiki kuralıyla uyuşuyor), buildTier = makine de açık olunca gerçekten kurulabilir
     return (ALT[id] = { tier, mam, ok, buildTier: Math.max(tier, mr ? mr.tier : 0) });
   };
+  // Binanın kurulabildiği en erken Tier: yapım malzemelerinin standart tarifleri açık olmalı (MAM araştırması gereken bina için; türetilir, oyunda doğrulanmadı).
+  const buildTier = id => Math.max(0, ...D.machines[id].cost.map(([i]) => (stdRoute[i] || { tier: 0 }).tier));
   // Ham maddenin ilk kullanıldığı standart tarifin Tier'ı (fabrika sırası için)
   const rawTierMemo = {}, rawTier = item => { if (rawTierMemo[item] != null) return rawTierMemo[item]; let t = 99; D.recipes.forEach(r => { if (r.alt || !route[r.id] || !r.i.some(([i]) => i === item)) return; t = Math.min(t, route[r.id].tier); }); return (rawTierMemo[item] = t); };
   const nameOf = i => (D.items[i] ? D.items[i].n : i);
 
-  // Enerji takvimi: Tier Tier eklenen yük (kümülatif MW) ve o Tier'da açık santrallerden öneri. Öneri kuralı manual: 2500 MW üstü ve Nükleer açıksa nükleer, yoksa Fuel, yoksa Kömür, yoksa Biomass.
+  // Enerji takvimi: Tier Tier eklenen yük (kümülatif MW) ve o Tier'da açık santrallerden öneri: Fuel, yoksa Kömür (%100 hızda), yoksa Biomass; Nükleer yalnız plan nükleer yakıt üretiyorsa.
+  // Yakıt santrali, plan Rocket Fuel üretiyorsa ve o Tier'da üretilebiliyorsa onu yakar; öncesinde düz Yakıt.
   const GENS = ['Build_GeneratorBiomass_Automated_C', 'Build_GeneratorCoal_C', 'Build_GeneratorFuel_C', 'Build_GeneratorNuclear_C'];
   function powerTimeline(res, info, nm, reserve, gclk) {
     const k = 1 + (reserve || 0), gc = Math.min(2.5, Math.max(1, gclk || 1)), gsh = Math.ceil((gc - 1) / 0.5 - 1e-9); // santral hızı: Power Shard'lı jeneratör, güç ve yakıt hızla doğrusal
     const byTier = {}; res.modules.forEach(m => info[m.id].stages.forEach(st => { byTier[st.tier] = (byTier[st.tier] || 0) + (st.mw || 0); }));
     const fuelHome = {}; res.modules.forEach(m => (m.extractors || []).forEach(e => { fuelHome[e.item] = fuelHome[e.item] || m.id; }));
+    const makes = i => res.modules.some(m => (m.rows || []).some(r => r.outputs.some(o => o.item === i))), rocket = makes('Desc_RocketFuel_C') ? altTier('Recipe_RocketFuel_C').buildTier : Infinity, nuke = makes('Desc_NuclearFuelRod_C');
     let cum = 0; const rows = [];
     Object.keys(byTier).map(Number).sort((a, b) => a - b).forEach(tier => {
       cum += byTier[tier];
       const avail = GENS.filter(id => D.machines[id] && D.machines[id].gen && unlockOf(bRec(id)).tier != null && unlockOf(bRec(id)).tier <= tier);
-      const pick = cum * k > 2500 && avail.includes('Build_GeneratorNuclear_C') ? 'Build_GeneratorNuclear_C' : ['Build_GeneratorFuel_C', 'Build_GeneratorCoal_C', 'Build_GeneratorBiomass_Automated_C'].find(id => avail.includes(id));
-      const opt = id => { const m = D.machines[id], f = D.genFuel.find(x => x.gen === id), n = Math.ceil(cum * k / (m.gen.mw * gc) - 1e-9); return { id, name: m.n, count: n, mwEach: m.gen.mw * gc, clock: gc, shards: n * gsh, fuel: f ? nm(f.fuel) : '', fuelPerMin: f ? n * f.perMin * gc : 0, water: f && f.water ? n * f.water * gc : 0, home: f ? fuelHome[f.fuel] || null : null }; };
+      const pick = nuke && avail.includes('Build_GeneratorNuclear_C') ? 'Build_GeneratorNuclear_C' : ['Build_GeneratorFuel_C', 'Build_GeneratorCoal_C', 'Build_GeneratorBiomass_Automated_C'].find(id => avail.includes(id));
+      const opt = id => { const coal = id === 'Build_GeneratorCoal_C', c = coal ? 1 : gc, m = D.machines[id], f = D.genFuel.find(x => x.gen === id && (id !== 'Build_GeneratorFuel_C' || tier < rocket || x.fuel === 'Desc_RocketFuel_C')), n = Math.ceil(cum * k / (m.gen.mw * c) - 1e-9); return { id, name: m.n, count: n, mwEach: m.gen.mw * c, clock: c, shards: coal ? 0 : n * gsh, fuel: f ? nm(f.fuel) : '', fuelPerMin: f ? n * f.perMin * c : 0, water: f && f.water ? n * f.water * c : 0, home: f ? fuelHome[f.fuel] || null : null }; };
       rows.push({ tier, addMW: byTier[tier], cumMW: cum, needMW: cum * k, pick: pick ? opt(pick) : null, options: avail.map(opt) });
     });
     return rows;
@@ -111,17 +115,18 @@
   let NAMES = {}; const setNames = o => { NAMES = o || {}; };
   // Kurulum listesi (bir fabrika/maden noktası): yer (oyun dünyası, metre; hücre), madenciler (düğüm başına koordinat, Mk, saat), makineler (adet, saat %, Somersloop), bağlantılar.
   // Koordinatlar haritadan ölçülür (cm/100); oyunun kendi koordinat göstergesiyle birebir doğrulanmadı, "estimated".
-  const pct = x => Math.round(x * 100), mt = v => Math.round(v / 100);
+  const pct = x => String(Math.ceil(x * 1000 - 1e-6) / 10).replace('.', ','), mt = v => Math.round(v / 100); // hız binde bire yukarı yuvarlanır: girilen hız ihtiyacın altında kalmaz
+  // Oyunda girilecek makine hızı: n makine, full tanesi tam hızda (c), varsa sonuncusu last × c
+  const clockText = (n, full, last, c) => (n <= 1 ? `%${pct((full ? 1 : last) * c)}` : full >= n ? `%${pct(c)}` : `${full} × %${pct(c)}` + (last > 0.005 ? ` + 1 × %${pct(last * c)}` : ''));
   function installList(m, g, nm) {
     nm = nm || (x => x); const pl = m.placement, lines = [];
     (m.extractors || []).forEach(e => { if (e.item === 'Desc_Water_C') return; (e.nodeList || []).forEach(n => lines.push({ kind: 'madenci', text: `${e.extractorName} × 1 · ${nm(e.item)} · düğüm x ${mt(n.x)} m, y ${mt(n.y)} m, z ${mt(n.z)} m (${n.purity}) · saat %${pct(n.clock)}` })); if (!(e.nodeList || []).length) lines.push({ kind: 'madenci', text: `${e.extractorName} × ${e.stack ? e.stack.machines : '?'} · ${nm(e.item)} (düğüm konumu yok)` }); });
     m.rows.forEach(r => { const s = r.stack, c = r.clock || 1, sl = r.sloops ? ` · Somersloop ${r.sloops}/makine, ${r.sloopN} makinede (toplam ${r.sloops * r.sloopN})` : '';
-      const clk = s.machines <= 1 ? `%${pct((s.full ? 1 : s.clockLast) * c)}` : s.full >= s.machines ? `%${pct(c)}` : `${s.full} × %${pct(c)} + 1 × %${pct(s.clockLast * c)}`;
-      lines.push({ kind: 'makine', text: `${r.machineName} × ${s.machines} · ${r.name} · saat ${clk}${sl}${r.shards ? ` · Power Shard ${r.shards}/makine` : ''}` }); });
+      lines.push({ kind: 'makine', text: `${r.machineName} × ${s.machines} · ${r.name} · saat ${clockText(s.machines, s.full, s.clockLast, c)}${sl}${r.shards ? ` · Power Shard ${r.shards}/makine` : ''}` }); });
     const conn = (a, dirIn) => a.map(s => `${nm(s.item)} ${Math.round(s.rate * 10) / 10}/dk ${dirIn ? '← ' + s.fromLabel : '→ ' + s.toLabel}: ${s.mode}${s.km != null ? ', ' + s.km + ' km' : ''}`);
     return { pos: pl ? { x: mt(pl.x), y: mt(pl.y), cell: pl.cell } : null, lines, ins: conn(g.ins || [], true), outs: conn(g.outs || [], false) };
   }
-  const api = { setNames, installList, build, direction, unlockOf, bRec, altTier, rawTier };
+  const api = { setNames, clockText, installList, build, direction, unlockOf, bRec, altTier, buildTier, rawTier };
   g.SFCore = g.SFCore || {}; g.SFCore.guide = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -19,8 +19,11 @@
   // Somersloop: opts.sloops = {makineId: dolu yuva}. Çıktı ×outMult, güç ×powerMult; girdi aynı kalır.
   // Anahtar tarif id'si (tek tarife) ya da makine id'si (o makinedeki tüm tarifler) olabilir; tarif anahtarı önceliklidir.
   // Değer sayıysa bütün makinelere, {k: dolu yuva, n: makine} ise yalnız n makineye takılır.
-  const sloopOf = (opts, r) => { const s = opts.sloops || {}, v = s[r.id] != null ? s[r.id] : s[r.m] || 0; return typeof v === 'object' ? { k: v.n > 0 ? v.k : 0, n: v.n } : { k: v, n: Infinity }; };
-  const slotsOf = (opts, r) => sloopOf(opts, r).k, clockOf = (opts, r) => (opts.clocks && opts.clocks[r.id]) || opts.clock || 1;
+  const sloopOf = (opts, r) => { const s = opts.sloops || {}, v = s[r.id] != null ? s[r.id] : s[r.m] || 0; return typeof v === 'object' ? { k: v.n > 0 ? v.k : 0, n: v.n >= 1e6 ? Infinity : v.n } : { k: v, n: Infinity }; };
+  // Makine hızı: kullanıcının tarife verdiği (opts.clocks), 'best' amacında bina ve gücü en aza indiren (opts.clock en yüksek sınır), yoksa opts.clock. k: takılı Somersloop.
+  const clockAt = (opts, r, k) => (opts.clocks && opts.clocks[r.id]) || (opts.objective === 'best' ? MC.bestClock(r, k, opts.clock || 1, mixOf(opts).p) : opts.clock || 1);
+  const mixOf = opts => opts.mix || { m: 1, p: 0.0022, q: 1e-3 }; // 'best': bina, MW (santral ve yakıt binası) ve ağırlıklı hammaddenin bina cinsinden payı
+  const slotsOf = (opts, r) => sloopOf(opts, r).k, clockOf = (opts, r) => clockAt(opts, r, slotsOf(opts, r));
   const ampOf = (opts, r) => MC.boost(r.m, slotsOf(opts, r));
   const byId = {}; D.recipes.forEach(r => (byId[r.id] = r));
   const nameOf = id => (D.items[id] ? D.items[id].n : id);
@@ -61,10 +64,13 @@
     return { rec, items, idx };
   }
 
+  // 'best' amacında tarifin bir makine eşdeğerinin maliyeti (bina): makine payı + tepe gücün santral payı. boosted: Somersloop'lu grup. Hazır planda olmayan tarif (opts.prefer) iki kat sayılır: değişiklik, planı baştan kurmaz.
+  function bestCost(opts, r, k, boosted) { const x = mixOf(opts), c = clockAt(opts, r, k), e = D.machines[r.m].exp || MC.EXP_PROD; return (x.m * (MC.WEIGHT[r.m] || 1) / c + x.p * MC.recipePower(r).max * (opts.powerMult || 1) * (boosted ? MC.boost(r.m, k).powerMult : 1) * Math.pow(c, e - 1)) * (opts.prefer && !opts.prefer.has(r.id) ? 2 : 1); }
   function costVectors(opts, model) {
     const obj = opts.objective || 'raw', w = Object.assign({}, WEIGHTS, opts.weights || {});
-    const node = opts.node || { purity: 'pure', clock: 1 };
+    const node = opts.node || { purity: 'pure', clock: 1 }, mix = mixOf(opts);
     const cRec = model.rec.map(r => {
+      if (obj === 'best') return bestCost(opts, r, slotsOf(opts, r), true);
       const p = MC.recipePower(r).avg * (opts.powerMult || 1) * ampOf(opts, r).powerMult;
       if (obj === 'power') return p;
       if (obj === 'machines') return 1;
@@ -75,7 +81,8 @@
       const e = extractorFor(i, node);
       if (obj === 'power') return e.mw / (e.rate100 * (node.clock || 1)) + 1e-6;
       if (obj === 'machines') return 1 / (e.rate100 * (node.clock || 1)) + 1e-6;
-      return (w[i] != null ? w[i] : 1);
+      const q = w[i] != null ? w[i] : 1; if (obj === 'best') return mix.q * q + (mix.m + mix.p * e.mw) / (e.rate100 * (node.clock || 1));
+      return q;
     });
     return { cRec, rawIds, cRaw };
   }
@@ -99,7 +106,7 @@
     // eldeki stok: bedava ama üst sınırlı kaynak (-s >= -have)
     haveIds.forEach((i, j) => { const col = nR + rawIds.length + j; A[model.idx[i]][col] += 1; A[m + j][col] = -1; b[m + j] = -have[i]; });
     part.forEach(({ r, j, s }, q) => { const k = 60 / r.t; r.i.forEach(([i, a]) => (A[model.idx[i]][p0 + q] -= a * k)); r.o.forEach(([i, a]) => (A[model.idx[i]][p0 + q] += a * k)); A[m0 + q][j] = -1; b[m0 + q] = -s.n * clockOf(opts, r); });
-    const r = LP.solve(cRec.concat(cRaw, haveIds.map(() => 0), part.map(({ r, j }) => (opts.objective === 'power' ? cRec[j] / ampOf(opts, r).powerMult : cRec[j]))), A, b), plain = {};
+    const r = LP.solve(cRec.concat(cRaw, haveIds.map(() => 0), part.map(({ r, j }) => (opts.objective === 'power' ? cRec[j] / ampOf(opts, r).powerMult : opts.objective === 'best' ? bestCost(opts, r, slotsOf(opts, r), false) : cRec[j]))), A, b), plain = {};
     if (r.status === 'optimal') part.forEach(({ j }, q) => { plain[j] = r.x[p0 + q]; r.x[j] += plain[j]; }); // x[j] = toplam makine eşdeğeri, plain[j] = Somersloop'suz kısmı
     return { r, plain, rawIds, haveIds, nR, A, b };
   }
@@ -109,7 +116,7 @@
   const machOf = (S, model, opts) => { let m = 0; model.rec.forEach((r, j) => { m += S.r.x[j]; }); S.rawIds.forEach((i, j) => { const e = extractorFor(i, opts.node); m += S.r.x[S.nR + j] / (e.rate100 * (e.clock || 1)); }); return m; };
   const pruneCache = new Map(); // hedef oranları ve ayarlar aynıysa elenenler aynıdır (hız ölçeği LP'yi doğrusal ölçekler)
   function pruneAlts(opts) {
-    const thr = opts.altMinGain == null ? 0.10 : opts.altMinGain, pruned = []; const bw = opts.burdenW || [1, 2, 3]; // külfet ağırlıkları: tarif, makine türü, hammadde türü (manual tahmin)
+    const thr = opts.altMinGain == null ? (opts.objective === 'best' ? 0 : 0.10) : opts.altMinGain, pruned = []; const bw = opts.burdenW || [1, 2, 3]; // külfet ağırlıkları: tarif, makine türü, hammadde türü (manual tahmin)
     if (!(thr > 0) || opts.standardOnly) return { opts, pruned };
     const key = JSON.stringify([opts.targets.map(t => t.item).sort(), Object.assign({}, opts, { targets: 0, have: 0 })]); // ürün düzeyinde ölçüldüğü için hız ve stok sonucu değiştirmez
     const hit = pruneCache.get(key); if (hit) return { opts: Object.assign({}, opts, { forbid: (opts.forbid || []).concat(hit.map(d => d.id)) }), pruned: hit };
@@ -139,7 +146,7 @@
     return { opts, pruned };
   }
 
-  const costLabel = obj => ({ raw: 'ağırlıklı hammadde', power: 'güç (MW)', machines: 'makine sayısı' }[obj || 'raw']);
+  const costLabel = obj => ({ raw: 'ağırlıklı hammadde', power: 'güç (MW)', machines: 'makine sayısı', best: 'bina sayısı (makine + santral)' }[obj || 'raw']);
 
   function plan(opts) {
     opts = Object.assign({ objective: 'raw', node: { purity: 'pure', clock: 1 }, powerMult: 1, clock: 1 }, opts);
@@ -147,17 +154,24 @@
     if (!opts.targets || !opts.targets.length) throw new Error('hedef yok');
     opts.targets.forEach(t => { if (!D.items[t.item]) throw new Error('bilinmeyen eşya: ' + t.item); if (!(t.rate > 0)) throw new Error('hız > 0 olmalı'); });
     const pr = pruneAlts(opts); opts = pr.opts;
-    const model = buildModel(opts), S = solveModel(opts, model);
+    let model = buildModel(opts), S = solveModel(opts, model);
+    // Hazır planda olmayan tarif 2 binadan az kazandırıyorsa ayrı hat açmaya değmez: önce hepsi birden, olmazsa en az kullanılandan başlayarak tek tek çıkarılır (kilitli tarife dokunulmaz).
+    if (opts.prefer && S.r.status === 'optimal') {
+      const own = r => opts.prefer.has(r.id) || (opts.locks || {})[r.o[0][0]] === r.id, keep = new Set(), extra = () => model.rec.map((r, j) => ({ r, x: S.r.x[j] })).filter(e => e.x > EPS && !own(e.r) && !keep.has(e.r.id)).sort((p, q) => p.x - q.x).map(e => e.r.id);
+      const drop = (ids, gain) => { const o2 = Object.assign({}, opts, { forbid: (opts.forbid || []).concat(ids) }), m2 = buildModel(o2), S2 = solveModel(o2, m2), ok = S2.r.status === 'optimal' && S2.r.obj - S.r.obj < gain; if (ok) { opts = o2; model = m2; S = S2; } return ok; };
+      const n0 = extra().length; if (n0 && !drop(D.recipes.filter(r => !own(r)).map(r => r.id), 2 * n0)) for (let k = 0, ex; k < 40 && (ex = extra()).length; k++) if (!drop([ex[0]], 2)) keep.add(ex[0]);
+    }
     if (S.r.status !== 'optimal') return { ok: false, status: S.r.status, error: 'plan çözülemedi (' + S.r.status + '): hedef seçili tariflerle üretilemiyor' };
     const x = S.r.x, EXTR = {};
     const rows = [];
     model.rec.forEach((r, j) => {
       if (x[j] < EPS) return;
-      const ck0 = (opts.clocks && opts.clocks[r.id]) || opts.clock || 1; let ck = ck0, st = MC.stack(x[j] / ck); // opts.clocks: tarif başına makine hızı (kullanıcı), yoksa global opts.clock
+      const ck0 = clockOf(opts, r); let ck = ck0, st = MC.stack(x[j] / ck); // opts.clocks: tarif başına makine hızı (kullanıcı), yoksa global opts.clock
       const am0 = ampOf(opts, r), pl = S.plain[j] || 0, am = pl > EPS ? { outMult: 1 + (am0.outMult - 1) * (x[j] - pl) / x[j], powerMult: 1 + (am0.powerMult - 1) * (x[j] - pl) / x[j] } : am0; // iki grubun ağırlıklı ortalaması
       const slk = slotsOf(opts, r), sln = !slk ? 0 : pl > EPS ? Math.ceil((x[j] - pl) / ck0 - 1e-6) : null;
       const p = MC.recipePower(r), p100 = p.avg * opts.powerMult * am.powerMult;
-      const ev = opts.evenClock && !(pl > EPS) ? MC.stackEven(x[j], ck, p100, D.machines[r.m].exp) : null; if (ev) { st = ev.stack; st.exact = x[j] / ck0; ck = ev.each; }
+      const less = opts.objective === 'best' && !(opts.clocks || {})[r.id] && { top: MC.maxClock(r, slk, opts.clock), cost: n => (MC.WEIGHT[r.m] || 1) * n + mixOf(opts).p * p.max * opts.powerMult * am.powerMult * n * Math.pow(x[j] / n, D.machines[r.m].exp || MC.EXP_PROD) };
+      const ev = opts.evenClock && !(pl > EPS) ? MC.stackEven(x[j], ck, p100, D.machines[r.m].exp, less) : null; if (ev) { st = ev.stack; st.exact = x[j] / ck0; ck = ev.each; }
       let pw = null; // lastOver: tam makine + kesirli makine yerine, kesiri son makineye ekle (örn. 7 x %100 + 1 x %26 -> 6 x %100 + 1 x %126); Power Shard ister
       if (opts.lastOver && !ev && !(pl > EPS)) { const n = x[j] / ck, fl = Math.floor(n + 1e-9), f = n - fl, ex = D.machines[r.m].exp; if (f > 1e-9 && fl >= 1 && (1 + f) * ck <= 2.5 + 1e-9) { st = { exact: n, full: fl - 1, frac: 1 + f, machines: fl, clockLast: 1 + f }; pw = (fl - 1) * p100 * Math.pow(ck, ex == null ? MC.EXP_PROD : ex) + p100 * Math.pow((1 + f) * ck, ex == null ? MC.EXP_PROD : ex); } }
       const k = 60 / r.t;
@@ -224,7 +238,7 @@
     }
   }
 
-  const api = { plan, explainPlan, RAW, PURITY, WEIGHTS, extractorFor, buildModel, nameOf };
+  const api = { plan, bestCost, clockAt, mixOf, explainPlan, RAW, PURITY, WEIGHTS, extractorFor, buildModel, nameOf };
   g.SFCore = g.SFCore || {}; g.SFCore.planner = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

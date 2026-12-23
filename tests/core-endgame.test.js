@@ -37,3 +37,9 @@ test('çapa: Ballistic hızı verilir, diğer eşyalar toplam adet oranında hı
   assert.equal(r.rows.length, t.rows.length);
   assert.equal(E.sizing({ playerTier: -1, stageMin: 340, anchor: { item: BW, rate: 0 } }).rows.find(x => x.item === BW).stage !== 'çapa', true); // 0 = çapa yok
 });
+test('MAM parçaları: başka hedefi olmayan 12 ara parça da depolanır, hızı MAM toplamı kadar; araştırma açıldıysa payı düşer', () => {
+  const D = require('../shared/data/gamedata.js'), an = { item: 'Desc_SpaceElevatorPart_11_C', rate: 1 }, a = E.sizing({ playerTier: -1, stageMin: 340, anchor: an }), mam = a.rows.filter(r => r.stage === 'MAM');
+  assert.equal(mam.length, 12); assert.equal(a.rows.length, 56);
+  mam.forEach(r => { const q = D.schematics.filter(s => s.t === 'MAM').reduce((x, s) => x + s.cost.filter(c => c[0] === r.item).reduce((y, c) => y + c[1], 0), 0); assert.equal(r.q, q); assert.ok(Math.abs(r.rate - q / 200) < 1e-9); });
+  const all = D.schematics.filter(s => s.t === 'MAM').map(s => s.id); assert.equal(E.sizing({ playerTier: -1, stageMin: 340, anchor: an, unlocked: all }).rows.filter(r => r.stage === 'MAM').length, 0);
+});

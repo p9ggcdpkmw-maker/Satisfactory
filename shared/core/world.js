@@ -42,31 +42,37 @@
   }
   // Su yüzeyi yüksekliği: en yakın bilinen su noktasının z'si (water-z.js: düzlem/göl/yarı saydam/okyanus merkezleri). Kıyı çizgisi yok => estimated; nokta 1,5 km'den uzaksa null.
   function waterLevel(x, y) { let b = Infinity, bp = null; WZ.pts.forEach(p => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < b) { b = d; bp = p; } }); return bp && b <= 150000 ? { zM: bp[2] / 100, refM: b / 100, kind: bp[3] } : null; }
-  // Zemin yüksekliği tahmini: en yakın kaynak düğümünün z'si (<= 3 km); arazi yükseklik verisi yok. Üretim yeri düğümlerin ortalaması olduğundan kaba.
-  function tileAt(x, y) { return LS.tiles[Math.floor(x / LS.cell) + ',' + Math.floor(y / LS.cell)] || null; }
-  // Karo yoksa (arazi verisi bölgenin ~%25'ini kapsamıyor olabilir) eski yönteme dön.
-  function groundZ(x, y) { const t = tileAt(x, y); if (t) return t[0]; let b = Infinity, bz = null; nodes.forEach(n => { const d = Math.hypot(n.x - x, n.y - y); if (d < b) { b = d; bz = n.z; } }); return b <= 300000 ? bz / 100 : null; }
-  // Arazi pürüzü: (x,y) merkezli sizeM kareyi kaplayan karoların (127 m; ort/maks/min z) hem karolar arası ortalama farkı hem karo içi farkı. Karo kapsamı < %80 ise null (okyanus/boşluk). estimated: yalnız karo min/maks/ort, gerçek eğim değil.
+  // Arazi ızgarası (landscape.js): 15,9 m hücrelerin en düşük (LO) ve en yüksek (HI) zemin z'si (m); arazi olmayan hücre NaN. Kaya ve mağara modelleri yok.
+  const LN = LS.sub, LC = LS.cell / LN, LK = Object.keys(LS.tiles).map(k => k.split(',').map(Number)), [LX, LY] = [0, 1].map(q => Math.min(...LK.map(k => k[q])) * LN), [LW, LH] = [0, 1].map(q => (Math.max(...LK.map(k => k[q])) + 1) * LN - [LX, LY][q]);
+  const LO = new Float32Array(LW * LH).fill(NaN), HI = LO.slice(), known = c => LO[c] === LO[c];
+  { const b = atob(LS.grid); let p = 0; Object.values(LS.tiles).forEach(([, hi, lo], t) => { const u = (hi - lo) / 255; for (let j = 0; j < LN; j++) for (let i = 0; i < LN; i++) { const c = (LK[t][1] * LN - LY + j) * LW + LK[t][0] * LN - LX + i; LO[c] = lo + b.charCodeAt(p++) * u; HI[c] = lo + b.charCodeAt(p++) * u; } }); }
+  const groundCell = (x, y) => { const i = Math.floor(x / LC) - LX, j = Math.floor(y / LC) - LY, c = j * LW + i; return i >= 0 && j >= 0 && i < LW && j < LH && known(c) ? c : -1; };
+  // Zemin yüksekliği (m): hücrenin orta z'si; arazi yoksa (harita kenarı) en yakın kaynak düğümünün z'si (<= 3 km).
+  function groundZ(x, y) { const c = groundCell(x, y); if (c >= 0) return (LO[c] + HI[c]) / 2; let b = Infinity, bz = null; nodes.forEach(n => { const d = Math.hypot(n.x - x, n.y - y); if (d < b) { b = d; bz = n.z; } }); return b <= 300000 ? bz / 100 : null; }
+  // Dikdörtgen toplamları: hücre sayısı, z, z², hücre içi fark. Herhangi bir karenin ortalaması ve yayılması dört okumayla çıkar.
+  const SW = LW + 1, SUM = [() => 1, z => z, z => z * z, (z, d) => d].map(f => { const t = new Float64Array(SW * (LH + 1)); for (let j = 0; j < LH; j++) for (let i = 0; i < LW; i++) { const c = j * LW + i; t[(j + 1) * SW + i + 1] = t[j * SW + i + 1] + t[(j + 1) * SW + i] - t[j * SW + i] + (known(c) ? f((LO[c] + HI[c]) / 2, HI[c] - LO[c]) : 0); } return t; });
+  // Arazi pürüzü: (x,y) merkezli sizeM karedeki yükseklik farkı (m). spreadM = karenin genel farkı (aynı yayılmadaki düz yamacın boyu: √12 x standart sapma; tek kayalık sonucu bozmaz), roughM = spreadM + hücre içi ortalama fark, slopePct = ortalama eğim. Arazi kapsamı < %80 ise null (okyanus/boşluk).
   function roughness(x, y, sizeM) {
-    const h = sizeM * 100 / 2, g0 = Math.floor((x - h) / LS.cell), g1 = Math.floor((x + h) / LS.cell), r0 = Math.floor((y - h) / LS.cell), r1 = Math.floor((y + h) / LS.cell); let tot = 0, known = 0, lo = Infinity, hi = -Infinity, inT = 0;
-    for (let gx = g0; gx <= g1; gx++) for (let gy = r0; gy <= r1; gy++) { tot++; const t = LS.tiles[gx + ',' + gy]; if (!t) continue; known++; lo = Math.min(lo, t[0]); hi = Math.max(hi, t[0]); inT += t[1] - t[2]; }
-    if (!tot || known / tot < 0.8) return null; return { roughM: (hi - lo) + inT / known, spreadM: hi - lo, known, total: tot };
+    const h = sizeM * 50, cl = (v, n) => Math.min(n, Math.max(0, v)), i0 = Math.floor((x - h) / LC) - LX, i1 = Math.floor((x + h) / LC) - LX + 1, j0 = Math.floor((y - h) / LC) - LY, j1 = Math.floor((y + h) / LC) - LY + 1, total = (i1 - i0) * (j1 - j0), [a, b, c, d] = [cl(i0, LW), cl(i1, LW), cl(j0, LH), cl(j1, LH)];
+    const [n, z, zz, r] = SUM.map(t => t[d * SW + b] - t[c * SW + b] - t[d * SW + a] + t[c * SW + a]); if (!total || n / total < 0.8) return null;
+    const spreadM = Math.sqrt(12 * Math.max(0, zz / n - (z / n) ** 2)); return { roughM: spreadM + r / n, spreadM, slopePct: r / n / (LC / 100) * 100, known: n, total };
   }
   // Su maskesi bloklarının dünya konumu (cm) ve (x,y) merkezli karedeki su oranı (0..1).
   const WPT = WSET.map(p => [p[0] * 5000 / WT.imgPx * CM_PX + IMG_X0_CM, p[1] * 5000 / WT.imgPx * CM_PX + IMG_Y0_CM]), WBLK = WT.block * 5000 / WT.imgPx * CM_PX;
   const inSq = (px, py, x, y, h) => Math.abs(px - x) <= h && Math.abs(py - y) <= h;
   const waterShare = (x, y, sizeM) => { const h = sizeM * 50; let n = 0; WPT.forEach(p => { if (inSq(p[0], p[1], x, y, h)) n++; }); return Math.min(1, n * WBLK * WBLK / (4 * h * h)); };
   const nodesIn = (x, y, sizeM) => nodes.filter(n => inSq(n.x, n.y, x, y, sizeM * 50)).length;
-  // Düz yer arama: merkez çevresinde (radiusM) sizeM kare için en düşük puanlı nokta. Puan (m) = pürüz + 3 x km uzaklık + 2 x alandaki düğüm + 100 x su oranı; fabrika su kullanıyorsa (o.water) + 10 x suya km + 10 (pompa) ya da 60 (>55 m yükseklik). Karo verisi yoksa null.
-  // shortcut: ağırlıklar (3, 2, 100, 10, 60) varsayım, oyunda ayarlanmadı; gerçek yükseklik haritası gelirse eğimle değiştir.
+  // Düz yer arama: merkez çevresinde (radiusM) sizeM kare için en düşük puanlı nokta. Puan (m) = pürüz + 3 x km uzaklık + 2 x alandaki düğüm + 100 x su oranı; fabrika su kullanıyorsa (o.water) + 10 x suya km + 10 (pompa) ya da 60 (>55 m yükseklik). Arazi verisi yoksa null.
+  // shortcut: ağırlıklar (3, 2, 100, 10, 60) varsayım, oyunda ayarlanmadı.
   const FCACHE = {};
   function flatSpot(cx, cy, o) {
-    o = o || {}; const R = (o.radiusM || 3000) * 100, step = (o.stepM || 254) * 100, size = o.sizeM || 800, key = [cx, cy, R, step, size, o.water ? 1 : 0].map(Math.round).join(); if (key in FCACHE) return FCACHE[key]; let best = null;
+    o = o || {}; const R = (o.radiusM || 3000) * 100, step = (o.stepM || 127) * 100, size = o.sizeM || 800, key = [cx, cy, R, step, size, o.water ? 1 : 0].map(Math.round).join(); if (key in FCACHE) return FCACHE[key]; let best = null;
     for (let dx = -R; dx <= R; dx += step) for (let dy = -R; dy <= R; dy += step) { const d = Math.hypot(dx, dy); if (d > R) continue; const x = cx + dx, y = cy + dy, q = roughness(x, y, size); if (!q) continue; let sc = q.roughM + 3 * d / 100000; if (best && sc >= best.score) continue; const nIn = nodesIn(x, y, size), w = waterShare(x, y, size); sc += 2 * nIn + 100 * w; if (o.water && (!best || sc < best.score)) { const l = waterLift(x, y, {}); sc += 10 * l.distM / 1000 + (l.verdict === 'yuksek' ? 60 : l.verdict === 'pompa' ? 10 : 0); } if (!best || sc < best.score) best = { x, y, score: sc, roughM: q.roughM, spreadM: q.spreadM, moveM: d / 100, sizeM: size, nodesIn: nIn, water: w, source: 'estimated' }; }
     return (FCACHE[key] = best);
   }
-  // Su hattı sırtı: (x,y)'den en yakın suya düz çizgide ~50 m adımla karo en yüksek z'sinin tepesi (m); karo olmayan adım atlanır. Boru bu tepeyi aşmak zorunda.
-  function ridgeZ(x, y, nx, ny) { const d = Math.hypot(nx - x, ny - y), n = Math.max(1, Math.ceil(d / 5000)); let m = -Infinity, known = 0; for (let i = 0; i <= n; i++) { const t = tileAt(x + (nx - x) * i / n, y + (ny - y) * i / n); if (t) { known++; if (t[1] > m) m = t[1]; } } return { maxZM: known ? m : null, known, steps: n + 1 }; }
+  // Su hattı sırtı: (x,y)'den en yakın suya düz çizgide, hücre hücre, zeminin en yüksek noktası (m); arazi olmayan adım atlanır. Boru bu tepeyi aşar.
+  // shortcut: düz çizgi; tepenin çevresinden dolaşan daha alçak yol aranmaz.
+  function ridgeZ(x, y, nx, ny) { const d = Math.hypot(nx - x, ny - y), n = Math.max(1, Math.ceil(d / LC)); let m = -Infinity, k = 0; for (let i = 0; i <= n; i++) { const c = groundCell(x + (nx - x) * i / n, y + (ny - y) * i / n); if (c >= 0) { k++; if (HI[c] > m) m = HI[c]; } } return { maxZM: k ? m : null, known: k, steps: n + 1 }; }
   // Su lojistiği (kullanıcı kuralı): birincil ölçüt YÜKSEKLİK FARKI (zemin - su), ikincil yatay uzaklık. <=10 m düz boru; 10-55 m Mk.2 pompa (N = ceil(akış/600 m³/dk), Pump Mk.2 yük 55 m); >55 m paketleme ya da fabrikayı suya yaklaştır. Durum: estimated.
   function waterLift(x, y, o) {
     o = o || {}; const w = waterNear(x, y), lv = waterLevel(w.nx, w.ny), gz = groundZ(x, y);

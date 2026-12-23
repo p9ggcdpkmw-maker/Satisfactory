@@ -16,6 +16,8 @@ for (const b of blds) {
   else if (b.powerGenerator) { const m = mk(b, 'generator'); m.gen = { mw: b.powerGenerator.powerProduction, fuels: b.powerGenerator.fuels.map(f => f.resource), supp: b.powerGenerator.supplementalLoadAmount, fuelLoad: b.powerGenerator.fuelLoadAmount }; MACH[b.id] = m; }
   else if (b.conveyor) MACH[b.id] = { ...mk(b, b.id.includes('Lift') ? 'lift' : 'belt'), perMin: b.conveyor.speed };
   else if (b.pipeline) MACH[b.id] = { ...mk(b, 'pipe'), perMin: b.pipeline.flowRate };
+  // Alien Power Augmenter: 500 MW ve +%10 (yakıtsız) oyunun Docs dosyasından (mBasePowerProduction, mBaseBoostPercentage); kaynak JSON'da bu alanlar yok.
+  else if (b.id === 'Build_AlienPowerBuilding_C') MACH[b.id] = { ...mk(b, 'booster'), boost: { mw: 500, pct: 0.1 } };
 }
 // üretim makineleri: tariflerde geçenler
 const prodIds = new Set(recs.filter(r => r.customType !== 'Power').map(r => r.producedIn));

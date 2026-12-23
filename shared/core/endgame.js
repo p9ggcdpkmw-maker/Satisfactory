@@ -1,5 +1,5 @@
 // Oyun sonu hedefleri: Uzay Asansörü kalan faz maliyeti -> planlayıcı hedef listesi.
-// Faz maliyetleri SFSpaceElevator (wiki, manual; yalnız faz 4 oyunda doğrulandı). Teslim edilenler save'den (varsa) düşer.
+// Faz maliyetleri SFSpaceElevator (wiki, manual; faz 4 oyun ekranıyla uyuştu, faz 5'i kullanıcı doğru kabul etti). Teslim edilenler save'den (varsa) düşer.
 // Hedef hızı = kalan adet / horizonMin (kullanıcının seçtiği süre); hesap değil, kullanıcı tercihi.
 (function (g) {
   const SE = g.SFSpaceElevator || require('../data/space-elevator.js');
@@ -27,6 +27,8 @@
     D.schematics.filter(x => mileTier(x) != null && !(open ? open.has(x.id) : mileTier(x) <= o.playerTier)).forEach(x => x.cost.forEach(([i, n]) => { const t = made.has(i) ? total : skipped; t[i] = (t[i] || 0) + n; }));
     return { total, skipped, targets: Object.entries(total).map(([item, n]) => ({ item, rate: n / o.horizonMin })) };
   }
+  // Hedeflerde olmayan ama elde de lazım olan ara parçalar (kullanıcı: hammadde dışında neredeyse her eşya depolanır). Payları, MAM araştırmalarının istediği toplam adet kadar.
+  const PARTS = ['Fabric', 'PolymerResin', 'HighSpeedConnector', 'CircuitBoard', 'GoldIngot', 'CircuitBoardHighSpeed', 'Silica', 'CrystalOscillator', 'QuartzCrystal', 'Stator', 'SingularityCell', 'SAMIngot'].map(x => 'Desc_' + x + '_C');
   // Aşama aşama boyutlandırma (oyun sonu): her eşya için her aşamanın (Asansör fazı, HUB Tier'ı, inşaat Tier'ı) ihtiyacı aşama süresine bölünür,
   // fabrika EN BÜYÜK aşamanın hızına göre kurulur (aşamalar ardışık, üst üste binmez). Üstüne Depot dolumu (eşya başına 5 stack - eldeki) / süre eklenir.
   // Süre (stageMin, varsayılan 120 dk) kullanıcı tercihi; ideal değer oyuncudan oyuncuya değişir. Dönüş: targets, depotExtra, rows (kırılım).
@@ -41,15 +43,17 @@
       Object.keys(byT).forEach(t => stages.push({ id: 'Tier ' + t + ' Milestone', kind: 'milestone', items: byT[t] })); }
     const madeB = new Set(); D.recipes.forEach(r => r.o.forEach(([i]) => madeB.add(i))); // üretilemeyen (ham/özel) eşya hedef olamaz
     Object.keys(o.build || {}).forEach(t => stages.push({ id: 'Tier ' + t + ' inşaat', kind: 'inşaat', items: Object.fromEntries(Object.entries(o.build[t]).filter(([i]) => madeB.has(i))) }));
-    const peak = {};
+    const peak = {}; let perQ = 1 / o.stageMin; // perQ: 1 adetlik toplam ihtiyacın hızı
     const win = k => (k === 'inşaat' ? o.buildMin : o.stageMin); // inşaat: kurmak oyuncu zamanı alır, ayrı (daha uzun) pencere
     stages.forEach(s => Object.entries(s.items).forEach(([i, n]) => { if (n > EPS && (!peak[i] || n / win(s.kind) > peak[i].rate)) peak[i] = { stage: s.id, kind: s.kind, q: n, rate: n / win(s.kind) }; }));
     // Toplam ihtiyaç modu: hat bir kez kurulur ve oyun sonuna dek çalışır; hız = tüm aşamaların toplamı ÷ toplam süre (aşamalar ardışık, pencereler toplanır).
     if (o.totalMode) { const sum = {}, dur = stages.reduce((a, s) => a + win(s.kind), 0); stages.forEach(s => Object.entries(s.items).forEach(([i, n]) => { if (n > EPS) sum[i] = (sum[i] || 0) + n; }));
-      Object.keys(sum).forEach(i => { peak[i] = { stage: 'toplam', kind: 'toplam', q: sum[i], rate: sum[i] / dur }; }); }
+      perQ = 1 / dur; Object.keys(sum).forEach(i => { peak[i] = { stage: 'toplam', kind: 'toplam', q: sum[i], rate: sum[i] / dur }; }); }
     // Çapa: tek eşyanın hızı (örn. Ballistic Warp Drive 1/dk) verilir, diğer eşyaların hızı oyunun istediği TOPLAM adet oranında kendiliğinden çıkar (hepsi aynı anda biter).
     if (o.anchor && o.anchor.rate > 0) { const sum = {}; stages.forEach(s => Object.entries(s.items).forEach(([i, n]) => { if (n > EPS) sum[i] = (sum[i] || 0) + n; })); const qa = sum[o.anchor.item];
-      if (qa > EPS) Object.keys(sum).forEach(i => { peak[i] = { stage: 'çapa', kind: 'çapa', q: sum[i], rate: sum[i] * o.anchor.rate / qa }; }); }
+      if (qa > EPS) { perQ = o.anchor.rate / qa; Object.keys(sum).forEach(i => { peak[i] = { stage: 'çapa', kind: 'çapa', q: sum[i], rate: sum[i] * perQ }; }); } }
+    if (o.milestones) { const open = new Set(o.unlocked || []), need = {}; D.schematics.filter(x => x.t === 'MAM' && !open.has(x.id)).forEach(x => x.cost.forEach(([i, n]) => { if (PARTS.includes(i)) need[i] = (need[i] || 0) + n; }));
+      Object.keys(need).forEach(i => { if (!peak[i]) peak[i] = { stage: 'MAM', kind: 'mam', q: need[i], rate: need[i] * perQ }; }); }
     // Kullanıcı ayarı: eşya başına toplam adet + süre (dk); hız = adet/süre. Ayar yoksa aşama hesabı.
     Object.entries(o.overrides || {}).forEach(([i, v]) => { if (v && v.qty > 0 && v.min > 0) peak[i] = { stage: 'kullanıcı', kind: 'kullanıcı', q: v.qty, rate: v.qty / v.min }; });
     const rows = Object.entries(peak).filter(([i]) => !skip.has(i)).map(([item, pk]) => {
@@ -64,7 +68,7 @@
     const D = g.SFData || require('../data/gamedata.js'), G = g.SFCore && g.SFCore.guide || require('./guide.js'), k = 1 + (extraPct || 0) / 100, out = {}; have = have ? Object.assign({}, have) : null; haveRecipe = haveRecipe ? Object.assign({}, haveRecipe) : null;
     const add = (bid, n) => { const m = D.machines[bid]; if (!m || !m.cost) return; const t = G.unlockOf(G.bRec(bid)).tier || 0, o = out[t] || (out[t] = {}); m.cost.forEach(([i, a]) => { o[i] = (o[i] || 0) + a * n * k; }); };
     plan.rows.forEach(r => { if (haveRecipe) { const h = haveRecipe[r.id] || 0; haveRecipe[r.id] = Math.max(0, h - r.stack.machines); add(r.machine, Math.max(0, r.stack.machines - h)); return; } const h = have && have[r.machine] || 0; if (h > 0) have[r.machine] = Math.max(0, h - r.stack.machines); add(r.machine, Math.max(0, r.stack.machines - h)); });
-    plan.raw.forEach(e => add(e.extractor, e.stack.machines)); // save'de kurulu üretim makinesi yeniden kurulmaz (çıkarıcılar save'de yok, her zaman sayılır)
+    plan.raw.forEach(e => { add(e.extractor, e.stack.machines); if (e.press) add('Build_FrackingSmasher_C', e.press); }); // save'de kurulu üretim makinesi yeniden kurulmaz (çıkarıcılar save'de yok, her zaman sayılır)
     return out;
   }
   // Somersloop yalnız en pahalı eşyalara: tarifin ana çıktısının Sink puanına (D.items[i].s) göre sıralar, bütçe (adet) bitene dek tam yuva takar.

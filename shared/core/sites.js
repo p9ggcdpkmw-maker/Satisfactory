@@ -70,6 +70,11 @@
       const cost = rows.reduce((s, r) => s + (wRow[r.id] ? wPer(wRow[r.id]) * wKm(asg[r.id] === -1 ? hub : chosen[asg[r.id]]) : 0), 0) + edges.reduce((s, e) => { const a = pos(e.a), b = pos(e.b); return a && b ? s + e.w * d(a, b) : s; }, 0) + [...rawSet].reduce((s, r) => { const q = sup[r], tw = (adj['raw' + r] || []).reduce((a, e) => a + e.w, 0); return s + Math.max(0, rate[r] - (q.caps ? q.caps[r] || 0 : 0)) / Math.max(1e-9, rate[r]) * tw * d(q, best[r]); }, 0);
       return { asg, sup, hub, cost };
     }
+    // Önceki planın yerleri (opts.site): tarifler, ham maddeler ve ayarlar aynıysa arama yapılmaz, yalnız miktarlar güncellenir (değişiklikte fabrika yerinden oynamaz).
+    const sig = JSON.stringify([rows.map(r => r.id).sort(), [...rawSet].sort(), K, opts.groups || [], opts.waterMaxKm, opts.capFactor, region || null, !!opts.noHub, W.blockKey()]), prev = opts.site && opts.site.sig === sig ? opts.site : null;
+    const out = (chosen, S, alts) => Object.assign(build(plan, opts, { alts, wKm, chosen, S, rate, rawSet, best, rows, rowBy, hubOnly, naive: M.split(plan, { region }).load.kmPerMinNaive }), { site: { sig, chosen, S, alts, labels: chosen.map(c => c.label) } });
+    if (prev && prev.S) return out(prev.chosen, prev.S, prev.alts);
+    if (prev && prev.labels.every(l => cells[l])) { const ch = prev.labels.map(l => cells[l]); return out(ch, solve(ch), prev.alts); } // hazır plan: yalnız bölge adları saklanır
     // ---- fabrika yerlerini seç: açgözlü ekleme + tek tek değiştirme
     let chosen = [], cur = Infinity;
     while (chosen.length < K) {
@@ -80,13 +85,20 @@
     const S = solve(chosen);
     // alternatif konumlar: her fabrika yeri için en iyi 3 başka aday ve toplam taşıma yükü farkı (%)
     const alts = {}; chosen.forEach((c, i) => { alts[c.label] = cands.filter(x => !chosen.includes(x)).map(x => { const t = chosen.slice(); t[i] = x; return { cell: x.label, biomes: x.biomes, dPct: (solve(t).cost / Math.max(1e-9, S.cost) - 1) * 100, water: Math.round(wKm(x) * 100) / 100 }; }).sort((a, b) => a.dPct - b.dPct).slice(0, 3); });
-    return build(plan, opts, { alts, wKm, chosen, S, rate, rawSet, best, rows, rowBy, hubOnly, naive: M.split(plan, { region }).load.kmPerMinNaive });
+    return out(chosen, S, alts);
   }
 
   // Düğüm saflığına göre çıkarıcılar: hücredeki gerçek düğümler (saf > normal > bozuk) sırayla doldurulur, her düğüme bir çıkarıcı.
   // clockMax: çıkarıcı saat üst sınırı (1 = Power Shard yok; 1,5/2/2,5 = 1/2/3 shard). Hücre %100'de yetmezse hız, yalnız gerektiği kadar (en çok 2,5) artar; ondan fazlası "short" olarak başka yerden varsayılır.
   const MULT = { impure: 0.5, normal: 1, pure: 2 };
   // shortcut: su yüksekliği veride yok, uzaklık eşiği (waterMaxKm, varsayılan 2 km, kullanıcı tercihi) kullanılır; yükseklik verisi gelince fark (<=10 m düz boru) ölçütüne geç.
+  // Kaynak kuyusu (azot): hız ve güç, kuyu başına bir Resource Well Pressurizer'dadır ve kuyunun bütün çıkarıcılarına birden uygulanır; çıkarıcı güç istemez (wiki).
+  // list'teki uyduları kuyuya göre gruplar, her kuyuya aynı miktarı veren tek hız yazar.
+  const PRESS = D.machines.Build_FrackingSmasher_C, wellsOf = (item, list) => {
+    const cores = W.nodes.filter(n => n.type === 'frackingCore' && n.res === item), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), by = {};
+    list.forEach(n => { const c = cores.reduce((a, b) => (far(b, n) < far(a, n) ? b : a)); (by[c.i] = by[c.i] || []).push(n); });
+    return Object.values(by).map(ns => { const cap = ns.reduce((a, n) => a + MULT[n.purity], 0), clock = ns.reduce((a, n) => a + MULT[n.purity] * n.clock, 0) / cap; ns.forEach(n => { n.clock = clock; }); return { n: ns.length, clock, powerMW: PRESS.mw * Math.pow(clock, PRESS.exp), shards: Math.max(0, Math.ceil((clock - 1) / 0.5 - 1e-9)) }; });
+  };
   function nodeAlloc(e, info, clockMax, order) { // order: hazır sıralı düğüm listesi (placement.js); verilirse hücreye bakılmaz
     const m = D.machines[e.extractor], base = m && m.ex && m.ex.perMin;
     if (!info || !base || !e.rate) return null;
@@ -103,7 +115,8 @@
     const clk = Math.max(clockMax || 1, Math.min(2.5, e.rate / cap100)), served = Math.min(e.rate, capNow(2.5));
     let rem = served, n = 0, power = 0, shards = 0; const list = [];
     for (const x of nodes) { if (rem <= 1e-9) break; const take = Math.min(rem, nodeCap(x, clk)), c = take / (x * base); rem -= take; const nd = real[n]; list.push({ i: nd.i, x: nd.x, y: nd.y, z: nd.z, purity: nd.purity, clock: c, far: far.get(nd) || 0 }); n++; power += m.mw * Math.pow(c, m.exp || 1.321929); if (c > 1 + 1e-9) shards += Math.ceil((c - 1) / 0.5 - 1e-9); }
-    return { count: n, power, shards, short: Math.max(0, e.rate - served), lateCap, clock: clk, nodes: info.purity, list };
+    const wells = e.extractor === 'Build_FrackingExtractor_C' ? wellsOf(e.item, list) : []; if (wells.length) { power = wells.reduce((a, w) => a + w.powerMW, 0); shards = wells.reduce((a, w) => a + w.shards, 0); }
+    return { count: n, press: wells.length, power, shards, short: Math.max(0, e.rate - served), lateCap, clock: clk, nodes: info.purity, list };
   }
   // çözümden modül nesneleri (modules.split ile aynı biçim) ve bağlantılar
   function build(plan, opts, X) {
@@ -120,8 +133,8 @@
       if (e.item !== 'Desc_Water_C') { // seçilen hücrede bu madenden düğüm yoksa en yakın düğümlü bölge kullanılır
         const m = mods[homeOf[e.item]] || mods.hub, c = S.sup[e.item], ws = c ? W.sites(e.item) : [], info = ws.find(x => x.label === c.label) || ws.slice().sort((p, q) => Math.hypot(p.x - c.x, p.y - c.y) - Math.hypot(q.x - c.x, q.y - c.y))[0], a = nodeAlloc(e, info, (opts.minerClocks && opts.minerClocks[e.item]) || opts.minerClock || 1); // minerClocks: eşya başına madenci hızı (kart kutusu), yoksa genel
         let x = e;
-        if (a) { const sc = Math.ceil(a.short / (e.perExtractor || 1) - 1e-9); x = { ...e, stack: { ...e.stack, machines: a.count + sc }, powerMW: a.power + (e.rate ? e.powerMW * a.short / e.rate : 0), shards: a.shards, nodeClock: a.clock, nodes: a.nodes, nodeList: a.list, short: a.short, lateCap: a.lateCap }; }
-        (m.extractors = m.extractors || []).push(x); m.machines += x.stack.machines; m.powerMW += x.powerMW; return;
+        if (a) { const sc = Math.ceil(a.short / (e.perExtractor || 1) - 1e-9); x = { ...e, stack: { ...e.stack, machines: a.count + sc }, powerMW: a.power + (e.rate ? e.powerMW * a.short / e.rate : 0), shards: a.shards, press: a.press, nodeClock: a.clock, nodes: a.nodes, nodeList: a.list, short: a.short, lateCap: a.lateCap }; }
+        (m.extractors = m.extractors || []).push(x); m.machines += x.stack.machines + (x.press || 0); m.powerMW += x.powerMW; return;
       }
       const gross = Object.values(waterUse).reduce((a, b) => a + b, 0) || 1; // shortcut: tarifler suyu geri de üretir; net çıkarma brüt kullanıma orantılı bölünür, modüller arası su ticareti yok
       Object.entries(waterUse).forEach(([id, g0]) => { const u = e.rate * g0 / gross; // su: her modül kendi payını kendi çıkarır
@@ -162,7 +175,7 @@
     const best = pool.reduce((a, t) => (ok.length ? t.km < a.km : t.maxMachines < a.maxMachines) ? t : a);
     return { K: best.K, tried, limit: lim };
   }
-  const api = { layout, autoK, nodeAlloc };
+  const api = { layout, autoK, nodeAlloc, wellsOf };
   g.SFCore = g.SFCore || {}; g.SFCore.sites = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -92,12 +92,12 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#F28C
 .topnav .ic{margin-right:6px;color:var(--muted)}
 #statusbar,.statusbar,#bottom,.bottom{display:none!important}
 .layout{grid-template-columns:minmax(0,1fr);max-width:1500px;margin:0 auto}
-body[data-tab="zincir"] .layout{grid-template-columns:320px minmax(0,1fr)}
+body.ayar[data-tab="zincir"] .layout{grid-template-columns:320px minmax(0,1fr)}
 body[data-tab="zincir"] .layout>aside{order:-1;position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto}
-body:not([data-tab="zincir"]) .layout>aside{display:none}
+body:not(.ayar) .layout>aside,body:not([data-tab="zincir"]) .layout>aside{display:none}
 .panel .big{width:100%;padding:12px;font-size:15px;margin:6px 0 10px}
 .advbox{margin:8px 0;border-top:1px solid var(--line);padding-top:8px}.advbox summary{cursor:pointer;color:var(--muted);font-weight:600}
-@media(max-width:900px){body[data-tab="zincir"] .layout{grid-template-columns:1fr}body[data-tab="zincir"] .layout>aside{position:static;max-height:none}}
+@media(max-width:900px){body.ayar[data-tab="zincir"] .layout{grid-template-columns:1fr}body[data-tab="zincir"] .layout>aside{position:static;max-height:none}}
 /* plan kartları */
 .sumstrip{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
 .sumstrip .sc{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:130px}
@@ -233,3 +233,4 @@ button.on{background:#a85c12}
 @media(min-width:1500px){.wpop{position:fixed;top:15px;right:16px;z-index:60;text-align:right}.wpop .wlist{width:560px;max-height:70vh;overflow:auto;text-align:left;box-shadow:0 8px 30px #000a}#warn:has(>.wpop:only-child){margin:0}}
 .start{max-width:760px;margin:24px auto;font-size:15px;line-height:1.5}.start h2{color:var(--fic)}.start li{margin:10px 0}
 .mcard .sl select{max-width:120px}
+.dsplit{margin-top:4px;color:#cbd6e2;font-size:12px}.dsplit b{color:var(--fic,#F28C28)}

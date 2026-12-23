@@ -76,3 +76,9 @@ test('arazi karoları: tüm karolar çakışmasız, düğüm z\'lerinin çoğu k
   for (const q of N) { const t = L.tiles[Math.floor(q[3] / L.cell) + ',' + Math.floor(q[4] / L.cell)]; if (!t) continue; n++; const z = q[5] / 100; if (z >= t[2] - 2 && z <= t[1] + 2) ok++; }
   assert.equal(Object.keys(L.tiles).length, L.meta.count); assert.ok(n > 400 && ok / n > 0.8);
 });
+test('arazi ızgarası: zemin yüksekliği düğümlerin gerçek z\'sini tutar; düz ve dik yer ayrılır', () => {
+  const W = require('../shared/core/world.js'), e = W.nodes.filter(n => n.type === 'node').map(n => Math.abs(W.groundZ(n.x, n.y) - n.z / 100)).sort((a, b) => a - b);
+  assert.ok(e[e.length >> 1] < 1, 'medyan fark ' + e[e.length >> 1]);
+  const s = W.flatSpot(0, 0, { radiusM: 3000, sizeM: 400 }), q = W.roughness(0, 0, 400); assert.ok(s.roughM < q.roughM / 2); assert.ok(q.slopePct > W.roughness(s.x, s.y, 400).slopePct);
+  assert.equal(W.roughness(-320000, 370000, 400), null, 'okyanusta arazi yok');
+});

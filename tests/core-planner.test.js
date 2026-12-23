@@ -1,6 +1,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const P = require('../shared/core/planner.js');
 const M = require('../shared/core/machine.js');
+const D = require('../shared/data/gamedata.js');
 const ID = n => require('../shared/data/gamedata.js').recipes.length && n;
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, `${a} != ${b}`);
 const rawOf = (p, id) => (p.raw.find(r => r.item === id) || { rate: 0 }).rate;
@@ -138,4 +139,13 @@ test('kısmi Somersloop: 1 makine sloop\'lu, 3 makine düz; Iron Plate 100/dk, g
   assert.ok(Math.abs(r.powerMW - (4 * 4 + 3 * 4)) < 1e-6); // sloop'lu makine 4 kat güç
   const all = plan({ k: 1, n: 9 }).rows.find(x => x.id === id), num = plan(1).rows.find(x => x.id === id); assert.ok(Math.abs(all.exact - 2.5) < 1e-6 && all.sloopN === 3 && Math.abs(all.powerMW - num.powerMW) < 1e-6);
   const l = I.layout(p).rows.find(x => x.id === id); assert.equal(l.machines, 4); assert.ok(Math.abs(l.powerMW - 28) < 1e-6);
+});
+test("'best' + prefer: hazır plandaki tarifler kalır, listede olmayan tarif ancak başka yol yoksa ya da en az 2 bina kazandırırsa girer; kilitli tarife dokunulmaz", () => {
+  const b = { objective: 'best', clock: 2.5, evenClock: true }, ids = p => p.rows.map(r => r.id), a = P.plan(Object.assign({}, b, { targets: [{ item: 'Desc_Motor_C', rate: 40 }] })), prefer = new Set(ids(a));
+  const more = P.plan(Object.assign({}, b, { targets: [{ item: 'Desc_Motor_C', rate: 60 }, { item: 'Desc_IronPlate_C', rate: 5 }], prefer })), out = ids(more).filter(i => !prefer.has(i));
+  assert.ok(more.ok && out.every(i => D.recipes.find(r => r.id === i).o.some(([x]) => x === 'Desc_IronPlate_C')), 'yalnız listede üreticisi olmayan eşya için yeni tarif: ' + out);
+  const motor = ids(a).find(i => D.recipes.find(r => r.id === i).o[0][0] === 'Desc_Motor_C'), ban = P.plan(Object.assign({}, b, { targets: [{ item: 'Desc_Motor_C', rate: 40 }], prefer, forbid: [motor] }));
+  assert.ok(ban.ok && !ids(ban).includes(motor) && ids(ban).some(i => !prefer.has(i)), 'yasaklanan tarifin yerine listede olmayan girer');
+  const other = D.recipes.find(r => r.o[0][0] === 'Desc_Motor_C' && r.id !== motor && r.o.length === 1), lock = P.plan(Object.assign({}, b, { targets: [{ item: 'Desc_Motor_C', rate: 40 }], prefer, locks: { Desc_Motor_C: other.id } }));
+  assert.ok(lock.ok && ids(lock).includes(other.id));
 });

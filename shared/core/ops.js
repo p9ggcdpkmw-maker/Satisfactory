@@ -87,7 +87,7 @@
   // Öneri = en ucuz seçenek; kullanıcı istediğini seçebilir, seçilenin önerilene farkı gösterilir. Tier rozeti yalnız bilgi (SFTiers), kural değil.
   function recommend(state, item, rate) {
     const D = g.SFData || require('../data/gamedata.js'), WD = C.world || require('./world.js'), T = (g.SFTiers || require('../data/tiers.js')).tiers;
-    const wts = state.objective === 'scarce' ? Object.assign(WD.resourceWeights(state.region), state.weights || {}) : Object.assign({ Desc_Water_C: 0.05 }, state.weights || {});
+    const wts = state.objective === 'scarce' || state.objective === 'best' ? Object.assign(WD.resourceWeights(state.region), state.weights || {}) : Object.assign({ Desc_Water_C: 0.05 }, state.weights || {});
     const cands = D.recipes.filter(r => r.o[0][0] === item && D.machines[r.m].kind === 'production' && !(state.standardOnly && r.alt) && !(state.forbid || []).includes(r.id) && (!r.alt || !state.unlockedAlt || state.unlockedAlt.includes(r.id)));
     const opts = [], wcost = raw => raw.reduce((x, o) => x + (wts[o.item] == null ? 1 : wts[o.item]) * o.rate, 0), ctx = state.targets && state.targets.length;
     cands.forEach(r => {
@@ -114,7 +114,7 @@
     opts = opts || {};
     const D = g.SFData || require('../data/gamedata.js'), WD = C.world || require('./world.js');
     if (!Array.isArray(state.unlockedAlt)) return { ok: false, error: 'açık tarif listesi yok (save okunmadı)', status: 'unknown', items: [] };
-    const wts = state.objective === 'scarce' ? Object.assign(WD.resourceWeights(state.region), state.weights || {}) : Object.assign({ Desc_Water_C: 0.05 }, state.weights || {});
+    const wts = state.objective === 'scarce' || state.objective === 'best' ? Object.assign(WD.resourceWeights(state.region), state.weights || {}) : Object.assign({ Desc_Water_C: 0.05 }, state.weights || {});
     const wcost = raw => raw.reduce((x, o) => x + (wts[o.item] == null ? 1 : wts[o.item]) * o.rate, 0);
     const base = F.compute(state);
     if (!base.ok) return { ok: false, error: base.error, status: 'calculated', items: [] };
@@ -200,15 +200,18 @@
   }
   // En iyi dağıtım (sloops.js) aranır, plan gerçekten çözülür, yeni planla yeniden aranır; gerçek toplamları (makine, güç, hammadde) en düşük olan tutulur.
   // opts: plan (eldeki plan, ilk çözümü atlar), fixed (kullanıcı seçimleri), seed (değer sırası yerine bu dağıtımdan başla; bütçeye sığmazsa boştan aranır), rounds, kicks (arama uzunluğu).
+  // local: yalnız kullanıcının değişikliği işlenir, seed'deki öteki seçimler yerinde kalır (kart değişikliği).
   // Dönüş: {sloops, used, steps: [{id, item, slots, machines, sloops}] (yalnız otomatik seçilenler, değer sırasıyla), result}.
   function sloopAuto(state, budget, opts) {
     opts = opts || {}; const D = g.SFData || require('../data/gamedata.js'), SH = C.shards || require('./shards.js'), SL = C.sloops || require('./sloops.js'), fixed = opts.fixed || {}, run = opts.run || (sl => F.compute(Object.assign({}, state, { sloops: sl })));
     const first = opts.plan ? { ok: true, plan: opts.plan } : run({}); if (!first.ok) return { ok: false, error: first.error };
-    const t0 = first.plan.totals, score = c => { const t = c.plan.totals; return t.machines / t0.machines + t.powerMW / t0.powerMW + (t0.rawCost > 0 ? t.rawCost / t0.rawCost : 1); };
+    const t0 = first.plan.totals, bal = first.plan.opts && first.plan.opts.objective === 'best', MC = C.machine || require('./machine.js'), PL = C.planner || require('./planner.js');
+    const score = c => { const t = c.plan.totals; if (bal) return t.machines + c.plan.rows.reduce((a, r) => a + ((MC.WEIGHT[r.machine] || 1) - 1) * r.stack.machines, 0) + PL.mixOf(c.plan.opts).p * F.peakMW(c.plan); // 'best': bina sayısı (makine + gücün santral karşılığı)
+      return t.machines / t0.machines + t.powerMW / t0.powerMW + (t0.rawCost > 0 ? t.rawCost / t0.rawCost : 1); };
     let cur = first, sloops = {}, seeds = null, win = null, last = null;
-    for (let k = 0; k < (opts.rounds || 3); k++) {
+    for (let k = 0; k < (opts.local ? 1 : opts.rounds || 3); k++) {
       const mine = sloopAlloc(cur.plan, 0, fixed), fx = {}; cur.plan.rows.forEach(r => { if (fixed[r.id] != null) { const v = mine[r.id]; fx[r.id] = !v ? { k: 0, n: 0 } : typeof v === 'object' ? v : { k: v, n: SL.ALL }; } });
-      const lim = Math.min(budget, SH.CAP.sloops), next = SL.best(cur.plan, lim, fx, seeds || (opts.seed ? [opts.seed, {}] : [{}, sloopAlloc(cur.plan, lim, fixed)]), opts.kicks).sloops; Object.assign(next, mine);
+      const lim = Math.min(budget, SH.CAP.sloops), next = SL.best(cur.plan, lim, fx, seeds || (opts.seed ? [opts.seed, {}] : [{}, sloopAlloc(cur.plan, lim, fixed)]), opts.kicks, opts.local).sloops; Object.assign(next, mine);
       const key = JSON.stringify(Object.entries(next).sort()); if (key === last) break; last = key;
       const c = run(next); if (!c.ok) break; cur = c; seeds = [next]; const s = score(c); if (!win || s < win.s - 1e-9) win = { s, c, sloops: next };
     }
