@@ -208,6 +208,7 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   }
   { // eşya akışı tablosu: üretim = zincire + Depot'a, inşaat sütunu, "oyunda baktım" işareti kalıcı
     await go('zincir'); const fd = pg.locator('details.why', { hasText: 'Eşya akışı' }); await fd.locator('summary').click(); const fr = await fd.locator('tbody tr').evaluateAll(a => a.map(r => [...r.children].slice(0, 5).map(c => c.textContent.trim()))), num = s => parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0;
+    ok(fr.some(r => /dk|saat|gün/.test(r[5])) && (await fd.locator('tbody tr', { hasText: 'Splitter' }).count()) > 0, 'eşya akışı: depo dolma süresi ve çıkış düzeni sütunları');
     ok(fr.length > 20 && fr.every(r => r[3] === '-' || Math.abs(num(r[2]) + num(r[3]) - num(r[1])) < 0.2) && fr.some(r => r[4] !== '-'), 'eşya akışı: üretim = zincire + Depot, inşaat sütunu (' + fr.length + ' eşya)');
     await fd.locator('input[data-chk]').first().check(); ok(!!(await pg.evaluate(() => localStorage.getItem('sf-chk'))), 'eşya akışı: oyunda baktım işareti kaydedilir'); await fd.locator('input[data-chk]').first().uncheck();
   }
