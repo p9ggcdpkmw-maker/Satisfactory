@@ -32,7 +32,7 @@
 <div class="row sub" data-set="qElevFrom"><label for="qElevFrom"><b>Kaldığın yer</b><small class="hint">Save yüklüyse oradan okunur.</small></label><select id="qElevFrom"><option value="1">Faz 1 (Tier 1-2 oyuncusu)</option><option value="2">Faz 2 (Tier 3-4)</option><option value="3">Faz 3 (Tier 5-6)</option><option value="4">Faz 4 (Tier 7-8)</option><option value="5">Faz 5 (Tier 9)</option></select></div>
 <div class="row" data-set="qAnchor"><label for="qAnchor"><b>2. Fabrika ne kadar büyük olsun?</b><small class="hint">Dakikada kaç Ballistic Warp Drive çıksın? Diğer bütün eşyalar buna oranlanır: 0,5 yazarsan hızlar yarıya iner, fabrika küçülür, teslimat iki kat sürer.</small></label><input id="qAnchor" type="number" min="0" step="any" value="1"></div>
 <div class="row" data-set="qFuelGen"><label for="qFuelGen"><b>3. Elektrik nereden gelsin?</b><small class="hint">Seçtiğin santralin yakıtı ve suyu da plana eklenir.</small></label><select id="qFuelGen"><option value="auto">Otomatik (önce Kömür, sonra Yakıt, son çare Uranyum)</option><option value="Build_GeneratorCoal_C">Kömür santrali</option><option value="Build_GeneratorFuel_C">Yakıt (Fuel) santrali</option><option value="Build_GeneratorNuclear_C">Nükleer (atık hesaba katılmaz)</option><option value="">Hesaba katma (elektriğim hazır)</option></select></div>
-<div class="row" data-set="qSloop"><label for="qSloop"><b>4. Kaç Somersloop kullanayım?</b><small class="hint">En değerli eşyadan başlayarak takılır; 0 = hiç kullanma.</small></label><input id="qSloop" type="number" min="0" step="1" value="104"></div>
+<div class="row" data-set="qSloop"><label for="qSloop"><b>4. Kaç Somersloop kullanayım?</b><small class="hint">Sistem en çok kazandıran yerlere takar; 0 = hiç kullanma.</small></label><input id="qSloop" type="number" min="0" step="1" value="104"></div>
     <button id="btnEnd" type="button" class="primary big">🚀 Oyun sonu planını kur</button>
     <p class="note stale" id="staleNote" hidden>Ayar değişti. Plana işlemesi için düğmeye yeniden bas.</p>
     <button id="btnScen" type="button" class="linkbtn" title="6 hazır seçeneği ayrı ayrı hesaplar; dakikalar sürebilir">Hazır seçenekleri karşılaştır (yavaş)</button>
@@ -127,6 +127,7 @@
 <script src="../shared/core/nuclear.js"></script>
 <script src="../shared/core/diagram.js"></script>
 <script src="../shared/core/shards.js"></script>
+<script src="../shared/core/sloops.js"></script>
 <script src="../shared/core/ops.js"></script>
 <script src="../shared/core/budget.js"></script>
 <script src="../shared/core/store.js"></script>

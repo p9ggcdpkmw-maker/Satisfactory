@@ -188,7 +188,7 @@
     const rw = Object.fromEntries(cur.plan.raw.map(e => [e.item, e.rate])); res.plan.raw.forEach(e => { const d = e.rate - (rw[e.item] || 0); if (Math.abs(d) > 1e-6) raw[e.item] = d; });
     return { ok: true, result: res, status: 'calculated', diff: { machines, powerMW: res.plan.totals.powerMW - cur.plan.totals.powerMW, raw }, affected };
   }
-  // Somersloop dağıtımı: önce kullanıcının seçtikleri, kalan bütçe en değerli eşyadan (Sink puanı) başlayarak tam yuva. Sığmayan tarifin yalnız sığan kadar makinesine takılır.
+  // Değer sırasıyla dağıtım: önce kullanıcının seçtikleri, kalan bütçe en değerli eşyadan (Sink puanı) başlayarak tam yuva. sloopAuto'nun başlangıç noktalarından biri.
   // user: {tarifId: yuva | {k: yuva, n: makine}}; 0 = takma. Kullanıcı seçimi bütçeyi değil yalnız oyundaki üst sınırı (CAP) aşamaz.
   function sloopAlloc(plan, budget, user) {
     const D = g.SFData || require('../data/gamedata.js'), SH = C.shards || require('./shards.js'), out = {}; let used = 0; user = user || {};
@@ -198,15 +198,21 @@
     plan.rows.filter(r => user[r.id] == null && D.machines[r.machine].sloops && val(r) > 0).sort((a, b) => val(b) - val(a) || a.id.localeCompare(b.id)).forEach(r => { put(r, D.machines[r.machine].sloops, Infinity, Math.min(budget, SH.CAP.sloops)); });
     return out;
   }
-  // Takılan her Somersloop alt zinciri küçültür: dağıt, planı yeniden çöz, dağılım durulana dek yinele. opts.plan: eldeki plan (ilk çözümü atlar).
+  // En iyi dağıtım (sloops.js) aranır, plan gerçekten çözülür, yeni planla yeniden aranır; gerçek toplamları (makine, güç, hammadde) en düşük olan tutulur.
+  // opts: plan (eldeki plan, ilk çözümü atlar), fixed (kullanıcı seçimleri), seed (yalnız bu dağıtımdan başla: hızlı), rounds, kicks (arama uzunluğu).
   // Dönüş: {sloops, used, steps: [{id, item, slots, machines, sloops}] (yalnız otomatik seçilenler, değer sırasıyla), result}.
   function sloopAuto(state, budget, opts) {
-    opts = opts || {}; const D = g.SFData || require('../data/gamedata.js'), SH = C.shards || require('./shards.js'), fixed = opts.fixed || {}, run = opts.run || (sl => F.compute(Object.assign({}, state, { sloops: sl })));
-    let cur = opts.plan ? { ok: true, plan: opts.plan } : run({}), sloops = {}, last = '{}'; if (!cur.ok) return { ok: false, error: cur.error };
-    for (let k = 0; k < (opts.rounds || 5); k++) {
-      const next = sloopAlloc(cur.plan, budget, fixed), key = JSON.stringify(next); if (key === last && !(k === 0 && opts.plan)) break;
-      const c = run(next); if (!c.ok) break; cur = c; sloops = next; last = key;
+    opts = opts || {}; const D = g.SFData || require('../data/gamedata.js'), SH = C.shards || require('./shards.js'), SL = C.sloops || require('./sloops.js'), fixed = opts.fixed || {}, run = opts.run || (sl => F.compute(Object.assign({}, state, { sloops: sl })));
+    const first = opts.plan ? { ok: true, plan: opts.plan } : run({}); if (!first.ok) return { ok: false, error: first.error };
+    const t0 = first.plan.totals, score = c => { const t = c.plan.totals; return t.machines / t0.machines + t.powerMW / t0.powerMW + (t0.rawCost > 0 ? t.rawCost / t0.rawCost : 1); };
+    let cur = first, sloops = {}, seeds = null, win = null, last = null;
+    for (let k = 0; k < (opts.rounds || 3); k++) {
+      const mine = sloopAlloc(cur.plan, 0, fixed), fx = {}; cur.plan.rows.forEach(r => { if (fixed[r.id] != null) { const v = mine[r.id]; fx[r.id] = !v ? { k: 0, n: 0 } : typeof v === 'object' ? v : { k: v, n: SL.ALL }; } });
+      const lim = Math.min(budget, SH.CAP.sloops), next = SL.best(cur.plan, lim, fx, seeds || (opts.seed ? [opts.seed] : [{}, sloopAlloc(cur.plan, lim, fixed)]), opts.kicks).sloops; Object.assign(next, mine);
+      const key = JSON.stringify(Object.entries(next).sort()); if (key === last) break; last = key;
+      const c = run(next); if (!c.ok) break; cur = c; seeds = [next]; const s = score(c); if (!win || s < win.s - 1e-9) win = { s, c, sloops: next };
     }
+    if (win) { cur = win.c; sloops = win.sloops; } else cur = first;
     const steps = cur.plan.rows.filter(r => r.sloops && fixed[r.id] == null).map(r => ({ id: r.id, item: r.outputs[0].item, slots: r.sloops, machines: r.sloopN, sloops: SH.sloopsOf(r) })).sort((a, b) => (D.items[b.item].s || 0) - (D.items[a.item].s || 0));
     return { ok: true, sloops, used: SH.sloopsUsed(cur.plan), steps, result: cur, status: 'calculated' };
   }

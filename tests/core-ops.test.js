@@ -108,10 +108,12 @@ test('sloopAuto: bütçe aşılmaz, adım makine ya da hammaddeyi azaltır, kull
   assert.equal(f.sloops[id], 1); assert.ok(!f.steps.some(x => x.id === id));
 });
 
-test('sloopAuto: önce en değerli eşya, bütçe sığan makinelere bölünür, kullanıcı seçimi önceliklidir', () => {
-  const O = require('../shared/core/ops.js'), F = require('../shared/core/freedom.js'), D = require('../shared/data/gamedata.js'), st = F.blank(); st.targets = [{ item: 'Desc_ModularFrameHeavy_C', rate: 10 }, { item: 'Desc_Motor_C', rate: 50 }];
-  const a = O.sloopAuto(st, 10), rows = a.result.plan.rows, hmf = rows.find(r => r.outputs[0].item === 'Desc_ModularFrameHeavy_C'), vals = a.steps.map(x => D.items[x.item].s);
-  assert.ok(a.used <= 10 && a.used > 6 && hmf.sloops > 0 && vals.every((v, i) => !i || v <= vals[i - 1]));
-  const cheap = rows.filter(r => r.machine === 'Build_ConstructorMk1_C').sort((x, y) => y.stack.machines - x.stack.machines)[0], u = O.sloopAuto(st, 10, { fixed: { [cheap.id]: { k: 1, n: 2 }, [hmf.id]: 0 } });
-  assert.equal(u.result.plan.rows.find(r => r.id === cheap.id).sloopN, 2); assert.equal(u.result.plan.rows.find(r => r.id === hmf.id).sloops, 0); assert.ok(u.used <= 10);
+test('sloopAuto: her sayıda değer sırasından kötü değil, sayı arttıkça skor kötüleşmez, kullanıcı seçimi önceliklidir', () => {
+  const O = require('../shared/core/ops.js'), SL = require('../shared/core/sloops.js'), F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_ModularFrameHeavy_C', rate: 10 }, { item: 'Desc_Motor_C', rate: 50 }];
+  const base = F.compute(st).plan, M = SL.model(base); let last = 1;
+  for (const b of [1, 2, 4, 7, 10, 20, 40]) { const vo = O.sloopAlloc(base, b, {}), r = SL.best(base, b, {}, [{}, vo]), chk = M.run(r.sloops);
+    assert.ok(r.used <= b && Math.abs(chk.s - r.score) < 1e-9 && r.score <= M.run(vo).s + 1e-9 && r.score <= last + 1e-9 && r.score >= M.bound(b) - 1e-9, 'bütçe ' + b); last = r.score; }
+  const a = O.sloopAuto(st, 10), t = a.result.plan.totals; assert.ok(a.used <= 10 && t.machines < base.totals.machines && t.rawCost < base.totals.rawCost);
+  const id = a.steps[0].id, cheap = base.rows.filter(r => r.machine === 'Build_ConstructorMk1_C').sort((x, y) => y.stack.machines - x.stack.machines)[0].id, u = O.sloopAuto(st, 10, { fixed: { [cheap]: { k: 1, n: 2 }, [id]: 0 } }).result.plan.rows;
+  assert.equal(u.find(r => r.id === cheap).sloopN, 2); assert.equal(u.find(r => r.id === id).sloops, 0); assert.ok(u.reduce((q, r) => q + r.sloops * r.sloopN, 0) <= 10);
 });

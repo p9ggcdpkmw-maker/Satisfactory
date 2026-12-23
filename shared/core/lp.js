@@ -105,7 +105,7 @@
       if (good) x = xs;
     }
     let obj = 0; for (let j = 0; j < n; j++) obj += c[j] * x[j];
-    return { status: 'optimal', x, obj, iters };
+    return { status: 'optimal', x, obj, iters, basis }; // basis: satır başına temel değişken (x | bolluk | yapay)
   }
   const api = { solve };
   g.SFCore = g.SFCore || {}; g.SFCore.lp = api;
