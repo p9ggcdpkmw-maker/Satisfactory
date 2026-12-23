@@ -166,3 +166,23 @@ test('merkez yeri taşıma hesabından önce seçilir: bağlantı mesafesi son k
   assert.ok(ch.links.length); ch.links.forEach(l => assert.ok(Math.abs(l.transport.distanceM - Math.hypot(P[l.from].x - P[l.to].x, P[l.from].y - P[l.to].y) / 100) < 1e-6));
   c.plan.raw.filter(r => r.item !== 'Desc_Water_C').forEach(r => assert.ok(nodes[r.item] && nodes[r.item].length, r.item + ' için düğüm listesi yok'));
 });
+test('santral suyu santralin fabrikasında: çıkarıcı ve su kararı fabrikanın kendi kullanımına göre', () => {
+  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 40 }, { item: 'Desc_Plastic_C', rate: 60 }]; st.fuelGen = 'Build_GeneratorCoal_C'; st.maxFactories = 3;
+  const c = F.compute(st), nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])), ch = CH.build(c.plan, { hub: true, nodes, fuel: c.fuel, fuels: c.fuels });
+  const pw = ch.grid.plants.reduce((a, p) => a + p.water, 0), h = ch.factories.find(f => f.letter === ch.grid.plants[0].factory), own = f => f.steps.reduce((a, s) => a + s.water, 0) + ch.grid.plants.filter(p => p.factory === f.letter).reduce((a, p) => a + p.water, 0);
+  assert.ok(pw > 0); assert.ok(Math.abs(h.waterLift.perMin - own(h)) < 1e-6);
+  const w = f => (f.miners.find(m => m.item === 'Desc_Water_C') || { rate: 0 }).rate, tot = ch.factories.reduce((a, f) => a + w(f), 0), totOwn = ch.factories.reduce((a, f) => a + own(f), 0); ch.factories.forEach(f => assert.ok(Math.abs(w(f) / tot - own(f) / totOwn) < 1e-9, f.letter));
+});
+test('ortak tren ağı: ray ayrı hatlardan uzun değil, vagonlar akışı taşır, dönüş aynı treni kullanır', () => {
+  const LG = require('../shared/core/logistics.js'), P = { A: { x: 0, y: 0 }, B: { x: 300000, y: 0 }, C: { x: 600000, y: 0 } }, one = [{ from: 'A', to: 'B', item: 'Desc_IronPlate_C', rate: 900 }], fl = [...one, { from: 'A', to: 'C', item: 'Desc_IronPlate_C', rate: 900 }, { from: 'B', to: 'C', item: 'Desc_IronPlate_C', rate: 900 }], n = LG.railNet(P, fl);
+  assert.equal(n.edges.length, 2); assert.ok(n.railM < n.separateM);
+  n.lines.forEach(l => { l.items.forEach(i => assert.ok(i.cars * 32 * LG.stackOf(i.item) * 60 / l.roundTripSec >= i.rate - 1e-6)); assert.ok(l.trains * 4 >= l.cars); });
+  assert.equal(LG.railNet(P, [...one, { from: 'B', to: 'A', item: 'Desc_IronPlate_C', rate: 900 }]).trains, LG.railNet(P, one).trains); assert.equal(LG.railNet(P, []).trains, 0);
+  assert.ok(LG.railNet(P, [{ from: 'A', to: 'B', item: 'Desc_LiquidOil_C', rate: 4125 }]).lines[0].cars * 1200 >= 4125, 'sıvı peronu 2 boru x 600');
+});
+test('su paketleme: kutu döngüsü malzemeye girer; ek güç (extraMW) santral sayısını artırır', () => {
+  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), st = F.blank(); st.targets = [{ item: 'Desc_Plastic_C', rate: 60 }, { item: 'Desc_Motor_C', rate: 20 }]; st.maxFactories = 3;
+  const c = F.compute(st), nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])), ch = CH.build(c.plan, { nodes, fuel: c.fuel, fuels: c.fuels, waterMaxKm: 1e-6 }), f = ch.factories.find(x => x.waterPack);
+  assert.ok(f && f.waterPack.transport.pick); if (f.waterPack.canisters) assert.ok(f.materials.Desc_FluidCanister_C >= f.waterPack.canisters);
+  const cnt = x => x.fuels.reduce((a, g) => a + g.count, 0); assert.ok(cnt(F.compute(Object.assign({}, st, { extraMW: 2000 }))) > cnt(c));
+});

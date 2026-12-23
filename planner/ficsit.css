@@ -164,3 +164,6 @@ body[data-tab="sema"] .layout{max-width:none}
 .mcard .why2{margin-top:4px;color:#8fa3b8;font-size:11px}
 .outtab{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px}.outtab table{width:100%;border-collapse:collapse;font-size:12px}.outtab th,.outtab td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left}.outtab .n{text-align:right}.outtab thead th{position:sticky;top:0;background:#17202c}
 .outtab tr.chkd td{color:#7bed9f}.chkl{white-space:nowrap;font-size:11px;color:#8fa3b8}
+
+.sade{max-width:640px;margin:0 auto;font-size:16px}.sade .chkl{font-size:15px;color:inherit}.sade ul{list-style:none;padding:0;margin:4px 0 14px}.sade li{border-bottom:1px solid var(--line)}.sade li label{display:flex;gap:10px;align-items:flex-start;padding:10px 2px;white-space:normal}.sade input[type=checkbox]{width:22px;height:22px;flex:none}.sade li:has(input:checked) span{opacity:.5;text-decoration:line-through}
+@media(max-width:860px){body[data-tab="liste"] .layout>aside{display:none}}

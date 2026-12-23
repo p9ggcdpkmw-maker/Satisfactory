@@ -69,7 +69,8 @@
         const alloc = need => { let left = need; const r = []; for (const sg of stages) { if (left <= 1e-9) break; const mw = Math.min(left, sg.rawCap, need * sg.coalShare); if (mw > 1e-9) { r.push({ sg, n: Math.max(1, Math.ceil(mw / (sg.gen.gen.mw * gc) - 1e-9)), mw }); left -= mw; } } return { r, gap: Math.max(0, left) }; };
         const ext = al => { const e = []; al.r.forEach(({ sg, n }) => { e.push({ item: sg.f.fuel, rate: n * sg.f.perMin * gc }); if (sg.f.water) e.push({ item: 'Desc_Water_C', rate: n * sg.f.water * gc }); }); return e; };
         const tgOf = e => { const tg = {}; st.targets.concat(e).forEach(t => { tg[t.item] = (tg[t.item] || 0) + t.rate; }); return Object.entries(tg).map(([item, rate]) => ({ item, rate })); };
-        const needOf = pl => Math.max(0, (st.powerBasis === 'avg' ? pl.totals.powerMW : peakMW(pl)) * (1 + st.reserve) - installed);
+        const needOf = pl => Math.max(0, ((st.powerBasis === 'avg' ? pl.totals.powerMW : peakMW(pl)) + (st.extraMW || 0)) * // extraMW: LP dışındaki tüketim (su paketleme makineleri)
+          (1 + st.reserve) - installed);
         let key = '', pl = out.plan, al = alloc(needOf(pl)); // yineleme yalnız LP ile (yerleşim yok): hızlı
         for (let k = 0; k < 6; k++) {
           const k2 = al.r.map(x => x.sg.gid + x.n).join(','); if (k2 === key) break; key = k2; if (!al.r.length) break;

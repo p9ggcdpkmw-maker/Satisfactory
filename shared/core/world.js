@@ -53,12 +53,12 @@
   const inSq = (px, py, x, y, h) => Math.abs(px - x) <= h && Math.abs(py - y) <= h;
   const waterShare = (x, y, sizeM) => { const h = sizeM * 50; let n = 0; WPT.forEach(p => { if (inSq(p[0], p[1], x, y, h)) n++; }); return Math.min(1, n * WBLK * WBLK / (4 * h * h)); };
   const nodesIn = (x, y, sizeM) => nodes.filter(n => inSq(n.x, n.y, x, y, sizeM * 50)).length;
-  // Düz yer arama: merkez çevresinde (radiusM) sizeM kare için en düşük puanlı nokta. Puan (m) = pürüz + 3 x km uzaklık + 2 x alandaki düğüm + 100 x su oranı. Karo verisi yoksa null.
-  // shortcut: ağırlıklar (3, 2, 100) varsayım, oyunda ayarlanmadı; gerçek yükseklik haritası gelirse eğimle değiştir.
+  // Düz yer arama: merkez çevresinde (radiusM) sizeM kare için en düşük puanlı nokta. Puan (m) = pürüz + 3 x km uzaklık + 2 x alandaki düğüm + 100 x su oranı; fabrika su kullanıyorsa (o.water) + 10 x suya km + 10 (pompa) ya da 60 (>55 m yükseklik). Karo verisi yoksa null.
+  // shortcut: ağırlıklar (3, 2, 100, 10, 60) varsayım, oyunda ayarlanmadı; gerçek yükseklik haritası gelirse eğimle değiştir.
   const FCACHE = {};
   function flatSpot(cx, cy, o) {
-    o = o || {}; const R = (o.radiusM || 3000) * 100, step = (o.stepM || 254) * 100, size = o.sizeM || 800, key = [cx, cy, R, step, size].map(Math.round).join(); if (key in FCACHE) return FCACHE[key]; let best = null;
-    for (let dx = -R; dx <= R; dx += step) for (let dy = -R; dy <= R; dy += step) { const d = Math.hypot(dx, dy); if (d > R) continue; const x = cx + dx, y = cy + dy, q = roughness(x, y, size); if (!q) continue; let sc = q.roughM + 3 * d / 100000; if (best && sc >= best.score) continue; const nIn = nodesIn(x, y, size), w = waterShare(x, y, size); sc += 2 * nIn + 100 * w; if (!best || sc < best.score) best = { x, y, score: sc, roughM: q.roughM, spreadM: q.spreadM, moveM: d / 100, sizeM: size, nodesIn: nIn, water: w, source: 'estimated' }; }
+    o = o || {}; const R = (o.radiusM || 3000) * 100, step = (o.stepM || 254) * 100, size = o.sizeM || 800, key = [cx, cy, R, step, size, o.water ? 1 : 0].map(Math.round).join(); if (key in FCACHE) return FCACHE[key]; let best = null;
+    for (let dx = -R; dx <= R; dx += step) for (let dy = -R; dy <= R; dy += step) { const d = Math.hypot(dx, dy); if (d > R) continue; const x = cx + dx, y = cy + dy, q = roughness(x, y, size); if (!q) continue; let sc = q.roughM + 3 * d / 100000; if (best && sc >= best.score) continue; const nIn = nodesIn(x, y, size), w = waterShare(x, y, size); sc += 2 * nIn + 100 * w; if (o.water && (!best || sc < best.score)) { const l = waterLift(x, y, {}); sc += 10 * l.distM / 1000 + (l.verdict === 'yuksek' ? 60 : l.verdict === 'pompa' ? 10 : 0); } if (!best || sc < best.score) best = { x, y, score: sc, roughM: q.roughM, spreadM: q.spreadM, moveM: d / 100, sizeM: size, nodesIn: nIn, water: w, source: 'estimated' }; }
     return (FCACHE[key] = best);
   }
   // Su hattı sırtı: (x,y)'den en yakın suya düz çizgide ~50 m adımla karo en yüksek z'sinin tepesi (m); karo olmayan adım atlanır. Boru bu tepeyi aşmak zorunda.
