@@ -13,3 +13,7 @@ test('madenci hızı eşya başına: yalnız o eşyanın madenci hızı yükseli
   assert.ok(pick(b).nodeClock >= pick(a).nodeClock && pick(b).nodeClock > 1.2, 'seçilen eşya ' + pick(a).nodeClock + ' -> ' + pick(b).nodeClock);
   if (other(a)) assert.equal(other(b).nodeClock, other(a).nodeClock, 'diğer eşyalar değişmez');
 });
+test('su çıkarıcı hızı: %250 çıkarıcı sayısını azaltır', () => {
+  const cnt = mc => { const st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; st.maxFactories = 3; st.minerClocks = mc; return F.compute(st).modules.modules.flatMap(m => m.extractors || []).filter(e => e.item === 'Desc_Water_C').reduce((a, e) => a + e.stack.machines, 0); };
+  const a = cnt(null), b = cnt({ Desc_Water_C: 2.5 }); assert.ok(a > 0 && b < a, a + ' -> ' + b);
+});

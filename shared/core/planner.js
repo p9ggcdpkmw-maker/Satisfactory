@@ -159,7 +159,7 @@
         clock: ck, powerMW: ev ? ev.powerMW : pw != null ? pw : MC.stackPowerClock(x[j], ck, p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult * am.powerMult, p.max * opts.powerMult * am.powerMult] });
     });
     const raw = S.rawIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + j] })).filter(o => o.rate > EPS).map(o => {
-      const e = extractorFor(o.item, opts.node), per = e.rate100 * e.clock, ev = opts.evenClock ? MC.stackEven(o.rate / e.rate100, e.clock, e.mw, e.exp) : null, st = ev ? ev.stack : MC.stack(o.rate / per);
+      const mck = opts.minerClocks && opts.minerClocks[o.item], e = extractorFor(o.item, mck ? Object.assign({}, opts.node, { clock: mck }) : opts.node), per = e.rate100 * e.clock, ev = opts.evenClock ? MC.stackEven(o.rate / e.rate100, e.clock, e.mw, e.exp) : null, st = ev ? ev.stack : MC.stack(o.rate / per);
       if (ev) st.exact = o.rate / per;
       return Object.assign(o, { extractor: e.id, extractorName: e.name, perExtractor: per, stack: st, powerMW: (ev ? ev.powerMW : MC.stackPower(st.exact, e.mw, e.exp)) * opts.powerMult, basis: e.basis || '', note: e.note || '' });
     });

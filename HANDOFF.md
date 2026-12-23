@@ -474,3 +474,5 @@ Plan sekmesi 'Şema (oklu)' görünümü: aynı kartlar derinliğe göre sütunl
 GÜNCEL: oklu şema artık ayrı 'Yapım şeması' sekmesi (`sema`, `vSema`/`graphOf`, kompakt `.cn` kutular, ⚙ ile hız/Somersloop). Plan sekmesi yalnız kartlar (önceki Kartlar/Şema düğmesi kaldırıldı). Sekmeler: Plan, Yapım şeması, Harita.
 
 Yapım şeması (sema): kutular mutlak konumlu, sürüklenir (sf-gpos), yakınlaştırma +/−/Ctrl+tekerlek (sf-gzoom), tam ekran (#view fullscreen), 'kuruldu' işareti (sf-built), üstüne gelince bağlantı vurgusu, düzeni sıfırla. Sütun sırası barycenter ile.
+
+Çıkarıcı hızı artık TÜM ham maddelerde (su, petrol, azot dahil): state.minerClocks[item] -> planner.js çıkarıcı sayısı + sites.nodeAlloc taban. Kutusu olmayanlar: Packager (hız yok), santraller (genClock yalnız Rehber'de; plan santral sayısına girmiyor).
