@@ -17,3 +17,8 @@ test('su çıkarıcı hızı: %250 çıkarıcı sayısını azaltır', () => {
   const cnt = mc => { const st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; st.maxFactories = 3; st.minerClocks = mc; return F.compute(st).modules.modules.flatMap(m => m.extractors || []).filter(e => e.item === 'Desc_Water_C').reduce((a, e) => a + e.stack.machines, 0); };
   const a = cnt(null), b = cnt({ Desc_Water_C: 2.5 }); assert.ok(a > 0 && b < a, a + ' -> ' + b);
 });
+test('çıkarıcı gücü saat hızıyla üstel artar (%250 aynı çıktı için %100\'den fazla güç)', () => {
+  const pw = k => { const st = F.blank(); st.targets = [{ item: 'Desc_IronPlate_C', rate: 30 }]; st.maxFactories = 0; st.minerClocks = k ? { Desc_Water_C: k } : null; return F.compute(st).plan.raw.filter(r => r.item === 'Desc_OreIron_C').reduce((a, r) => a + r.powerMW, 0); };
+  const st = F.blank(); st.targets = [{ item: 'Desc_Plastic_C', rate: 1200 }]; st.maxFactories = 0; const w = k => { st.minerClocks = k ? { Desc_Water_C: k } : null; return F.compute(st).plan.raw.find(r => r.item === 'Desc_Water_C'); };
+  const a = w(null), b = w(2.5); assert.ok(a && b); assert.ok(b.stack.exact * 1 < a.stack.exact || b.perExtractor > a.perExtractor); assert.ok(b.powerMW > a.powerMW * 1.2, a.powerMW + ' -> ' + b.powerMW);
+});

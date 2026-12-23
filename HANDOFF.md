@@ -476,3 +476,5 @@ GÜNCEL: oklu şema artık ayrı 'Yapım şeması' sekmesi (`sema`, `vSema`/`gra
 Yapım şeması (sema): kutular mutlak konumlu, sürüklenir (sf-gpos), yakınlaştırma +/−/Ctrl+tekerlek (sf-gzoom), tam ekran (#view fullscreen), 'kuruldu' işareti (sf-built), üstüne gelince bağlantı vurgusu, düzeni sıfırla. Sütun sırası barycenter ile.
 
 Çıkarıcı hızı artık TÜM ham maddelerde (su, petrol, azot dahil): state.minerClocks[item] -> planner.js çıkarıcı sayısı + sites.nodeAlloc taban. Kutusu olmayanlar: Packager (hız yok), santraller (genClock yalnız Rehber'de; plan santral sayısına girmiyor).
+
+Paketleyici hızı (state.packClock, chain.build packClock) ve santral hızı (state.genClock, kartta 'tüm santraller') kutuları eklendi; santral kutuları şemada da var. Çıkarıcı gücü artık saat hızıyla üstel (planner.js stackPowerClock; eskiden %100 sayılıyordu). Temizlik taraması: app.js'de kullanılmayan üst düzey fonksiyon yok; eski görünümler (vHome, vGuide...) yalnız test yoluyla erişilir, silmek ~100 testi de siler: kullanıcı kararı bekliyor. autopilot/ cockpit/ karakterizasyon testlerinin oracle'ı, silinmedi.
