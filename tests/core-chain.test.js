@@ -186,3 +186,21 @@ test('su paketleme: kutu döngüsü malzemeye girer; ek güç (extraMW) santral 
   assert.ok(f && f.waterPack.transport.pick); if (f.waterPack.canisters) assert.ok(f.materials.Desc_FluidCanister_C >= f.waterPack.canisters);
   const cnt = x => x.fuels.reduce((a, g) => a + g.count, 0); assert.ok(cnt(F.compute(Object.assign({}, st, { extraMW: 2000 }))) > cnt(c));
 });
+test('madenci adedi gerçek düğüm listesinden: kart, güç ve malzeme aynı sayıyı kullanır', () => {
+  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), D = require('../shared/data/gamedata.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 60 }]; st.maxFactories = 3; st.fuelInPlan = false;
+  const c = F.compute(st), ex = c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList && e.short < 1e-6), nodes = Object.fromEntries(ex.map(e => [e.item, e.nodeList])), ms = CH.build(c.plan, { hub: true, nodes }).factories.flatMap(f => f.miners);
+  const ore = ms.filter(m => m.where); assert.ok(ore.length >= 2); ore.forEach(m => { assert.equal(m.count, m.where.length, m.item); const e = ex.find(x => x.item === m.item); assert.ok(Math.abs(m.powerMW - e.powerMW) < 1e-6 * e.powerMW + 1e-9, m.item + ' gücü'); assert.equal(m.shards, e.shards); });
+  ms.forEach(m => assert.ok(D.machines[m.extractorId], m.item + ' çıkarıcı kimliği yok'));
+});
+test('kömür santrali sınırı: en çok 32, kalan güç Yakıttan; Yakıt açık değilse sınır uygulanmaz', () => {
+  const F = require('../shared/core/freedom.js'), run = x => { const st = Object.assign(F.blank(), x); st.targets = [{ item: 'Desc_ComputerSuper_C', rate: 40 }, { item: 'Desc_ModularFrameHeavy_C', rate: 60 }]; return F.compute(st); }, n = (c, g) => c.fuels.filter(f => f.gen === g).reduce((a, f) => a + f.count, 0), K = 'Build_GeneratorCoal_C', Y = 'Build_GeneratorFuel_C';
+  assert.equal(F.blank().coalMax, 32); const a = run({ coalMax: null }), b = run({ coalMax: 32 }); assert.ok(n(a, K) > 32, 'örnek plan sınırı aşmalı: ' + n(a, K)); assert.equal(n(b, K), 32); assert.ok(n(b, Y) > n(a, Y)); assert.ok(b.fuelGapMW < 1e-6);
+  assert.ok(n(run({ coalMax: 1, fuelGen: K }), K) > 1, 'elle kömür seçiminde sınır yok');
+});
+test('su: boru hattı miktarı = çıkarıcıların verdiği; yan ürün su iki kez sayılmaz', () => {
+  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), W = 'Desc_Water_C', st = F.blank(); st.targets = [{ item: 'Desc_AluminumIngot_C', rate: 240 }]; st.maxFactories = 3;
+  const c = F.compute(st), nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])), ch = CH.build(c.plan, { hub: true, nodes, fuel: c.fuel, fuels: c.fuels });
+  assert.ok(c.plan.rows.some(r => r.outputs.some(o => o.item === W)), 'örnekte yan ürün su olmalı'); let tot = 0;
+  ch.factories.forEach(f => { const m = f.miners.find(x => x.item === W); if (!m) return assert.equal(f.waterLift, null); tot += m.rate; if (f.waterLift) assert.ok(Math.abs(f.waterLift.perMin - m.rate) < 1e-6, f.letter); });
+  assert.ok(Math.abs(tot - c.plan.raw.find(r => r.item === W).rate) < 1e-3);
+});

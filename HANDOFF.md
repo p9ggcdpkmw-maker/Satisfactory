@@ -505,3 +505,11 @@ AÇIK: kömür santrallerinin suyu (`grid.plants[].water`) fabrikanın su/paketl
 
 23 Aralık (2. tur): santral suyu santralin fabrikasına yazılır (HATAYDI: su çıkarıcıları santral suyu sayılmadan bölüşülüyordu, B'ye fazla yazılıyordu); yer seçimi suya uzaklık/yükseklik de puanlar. Ortak tren ağı `logistics.railNet` -> `chain.rail` (MST, vagon/tren/kalkış aralığı/durak filtresi; Plan 'Tren hatları', haritada mor kalın çizgi). Su paketleme: kutu döngüsü (`waterPack.canisters`, malzemeye girer), paketleyici gücü `state`e değil `extraMW` ile santral boyutuna girer (recalc'ta ikinci tur). Eşya akışında Depot hızı elle (`data-deprate`). '📱 Sade liste' (`tab=liste`, işaretler sf-built ortak; ad değişince kaybolmaz, UI testi var).
 Akışların fabrikalar arası elle bölünmesi YAPILMADI: merkez+uydu düzeninde hiçbir eşyayı iki fabrika üretmiyor, bölünecek akış yok. Türkçe ad eksikleri: yalnız oyunda çevirisi aynı/olmayan adlar. AÇIK: sinyal/blok, eğim, düğümden maden durağına bant.
+
+## 23 Aralık: kömür santrali sınırı, su ve okunabilirlik turu
+
+- Kullanıcı kararı: otomatik yakıtta en çok 32 Kömür santrali (`state.coalMax`, Gelişmiş ayarlar `#qCoalMax`), kalan güç Yakıt. Yakıt kilitliyse ya da santral elle seçiliyse sınır uygulanmaz.
+- Su çıkarıcı %100 kaldı: 5 çıkarıcı = 600 m³/dk = bir Mk.2 boru. %250 yaklaşık 128 çıkarıcı azaltır, karşılığında 261 Power Shard ve 1,7 GW ister (hesaplandı).
+- Madenci adedi, gücü ve Power Shard artık gerçek düğüm listesinden (`chain.js`). Eskiden kart saf düğüm varsayımını, çekmece gerçek düğümleri gösteriyordu.
+- Su: boru miktarı = çıkarıcıların verdiği. Yan ürün su kendi fabrikasında düşülür; eskiden boru hesabına bir daha giriyordu.
+- Haritada toplanabilirlerden yalnız Somersloop açık gelir; şemada hız yazıları kutunun üstüne gelince çıkar.

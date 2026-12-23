@@ -238,6 +238,8 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
     await pg.locator('[data-liste="1"]').click(); await pg.waitForSelector('.sade [data-lbk]'); const n0 = await pg.locator('.sade [data-lbk]').count(); await pg.locator('.sade [data-lbk]').first().check(); await pg.locator('[data-liste="0"]').click(); await pg.waitForSelector('.facsec');
     { const nm0 = pg.locator('.facsec [data-fid]').first(); await nm0.fill('Benim Fabrikam'); await nm0.dispatchEvent('change'); } await pg.locator('[data-liste="1"]').click(); await pg.waitForSelector('.sade'); ok(n0 > 20 && (await pg.locator('.sade [data-lbk]').first().isChecked()) && (await pg.locator('.sade').innerText()).includes('Benim Fabrikam'), 'sade liste: işaret ad değişince kalır'); await pg.locator('[data-liste="0"]').click();
     await go('harita'); ok((await pg.locator('svg.map [data-rail]').count()) >= 1, 'harita: ortak ray çizgileri');
+    const cn = parseInt(await pg.locator('.powsec [data-ck="g:Build_GeneratorCoal_C"] .cnt').innerText(), 10), fn = parseInt(await pg.locator('.powsec [data-ck="g:Build_GeneratorFuel_C"] .cnt').innerText(), 10); ok(cn > 0 && cn <= 32 && fn > cn, 'santral: en çok 32 kömür, kalanı yakıt (' + cn + ' + ' + fn + ')');
+    ok(/5 çıkarıcı = 1 Mk\.2 boru \(600 m³\/dk\)/.test(await pg.locator('.mcard', { hasText: 'Water Extractor' }).first().innerText()), 'su kartı: çıkarıcılar 600 m³/dk boru gruplarıyla');
   }
   const bad = errs.filter(e => !/cdn\.tailwindcss|fonts\.g|ERR_|Failed to load resource/.test(e)); ok(!bad.length, 'JS hatası yok ' + bad.join(' | '));
   await b.close(); srv.close();
