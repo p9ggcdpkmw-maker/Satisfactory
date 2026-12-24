@@ -7,6 +7,9 @@ test('hazır plan: gömülü sayılar motorla aynı, Somersloop sınırı aşıl
   assert.equal(c.plan.totals.machines, R.check.machines); assert.equal(Math.round(c.plan.totals.powerMW), R.check.powerMW);
   assert.ok(SH.sloopsUsed(c.plan) + SH.augSloops(c.aug) <= SH.CAP.sloops); assert.equal(c.aug, R.aug); assert.ok(c.fuels.filter(f => f.gen === 'Build_GeneratorCoal_C').every(f => (f.count - 1) * f.clock < 32));
 });
+test('hatlar düz Splitter\'la eşit bölünse bile her tarif tam hıza çıkar, birbirini besleyen Rubber ve Plastic de', () => {
+  const c = F.compute(st, { least: R.least }); assert.ok(require('../tools/somersloop-yerleri.cjs').evenly(c.plan, c.fuels) > 0.999);
+});
 test('dengeli amaç: makine ve güç, yalnız kıt kaynağa bakan seçimin altında', () => {
   const o = { sloops: {} }, a = F.compute(Object.assign({}, st, o)).plan.totals, b = F.compute(Object.assign({}, st, o, { objective: 'scarce' })).plan.totals;
   assert.ok(a.machines < b.machines && a.powerMW < b.powerMW);

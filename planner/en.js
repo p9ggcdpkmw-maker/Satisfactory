@@ -406,7 +406,7 @@ turuncu satırlardaki adet ve hız, enerji santralleri (Tier §) gelene dek yete
 İlk çalıştırma: ⇒ First start:
 santral yanmadan su ve maden de elektrik ister. Önce § @'ı § hızda ve madenciyi @'la çalıştır (§ MW): § santral yanar, § MW verir. Gerisini birer birer ekle; hepsi birden § MW ister, şalter atar. ⇒ water and mining need power before the generators burn. First run § @ at § and the miner on @s (§ MW): § generator lights up and gives § MW. Add the rest one by one; all at once would need § MW and blow the fuse.
 ¤ birbirini besler ⇒ ¤ feed each other
-¤ birbirini besler; ilk @ ¤ hattından gelir, elle bir şey koyma. Bu makineleri hep önce besle, dışarıya yalnız taşanı gönder (@, "Overflow"): eşit bölersen dolması saatler sürer, üretim düşebilir. ⇒ ¤ feed each other; the first @ comes from the ¤ line, so add nothing by hand. Always feed these machines first and send only the overflow out (@, "Overflow"): with an even split filling takes hours and output can drop.
+¤ birbirini besler; ilk @ ¤ hattından gelir, elle bir şey koyma. Bu makineleri hep önce besle, dışarıya yalnız taşanı gönder (@, "Overflow"): eşit bölersen dolması saatler sürer, planı değiştirdiysen hiç dolmayabilir. ⇒ ¤ feed each other; the first @ comes from the ¤ line, so add nothing by hand. Always feed these machines first and send only the overflow out (@, "Overflow"): with an even split filling takes hours, and in a plan you changed it may never fill.
 ¤ birbirini besler, kendi kendine başlamaz. Bir kez elle ¤ girişine § stack @ koy (ana planın Depot'undan al). Bu makineleri hep önce besle, dışarıya yalnız taşanı gönder (@, "Overflow"): eşit bölersen hat söner. ⇒ ¤ feed each other and do not start on their own. Once, put § stack of @ by hand into the input of ¤2 (take it from the main plan's Depot). Always feed these machines first and send only the overflow out (@, "Overflow"): with an even split the line dies.
 Kaç santral: ⇒ How many generators:
 o gün açık olan bant ne kadar @ getirirse o kadar ⇒ as many as the @ on the best unlocked belt can feed
@@ -426,6 +426,9 @@ Depot dolunca durur: ⇒ Stops when the Depot is full:
 @ Sink'e giremez ⇒ The Sink refuses @
 Depot boşalınca makine sürer; öbür eşyalar etkilenmez ⇒ The machine goes on once the Depot has room; other items are not affected
 Plütonyum atığı birikince plütonyum santrali de durur: kalan § MW, en yüksek ihtiyaç § MW ⇒ When plutonium waste piles up the plutonium plant stops too: § MW remain, the peak need is § MW
+Tek boruya sığmaz: ⇒ Too much for one pipe:
+@ § m³/dk, bir boru en çok § taşısın ⇒ @ § m³/min, one pipe should carry at most §
+¤ makinelerinin çıkışlarını birbirine bağla, sonra § boruya ayır ⇒ Join the outputs of the ¤ machines, then split them into § pipes
 Tam dolu hat: ⇒ Line at its limit:
 § bant @ için ucu ucuna yeter (bant başına §/dk, sınır §) ⇒ § belts are only just enough for @ (§/min per belt, limit §)
 § bant çek ⇒ Lay § belts

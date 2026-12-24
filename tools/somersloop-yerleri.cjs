@@ -2,7 +2,7 @@
 // en-iyi-plan.py tarifleri bulur ama gerçek düğümleri, 1 santralden küçük güç kazançlarını ve kurulum sırasındaki gücü görmez.
 //   node tools/somersloop-yerleri.cjs <en-iyi-plan.py çıktısı.json | önceki çıktı.json | hazir> <saniye> <tohum> <çıktı.json>
 //   NODE_PATH=$(npm root -g) node tools/hazir-plan.cjs <çıktı.json> <güç artırıcı adedi>
-// Amaç: sayfada yazan bina sayısı; eşitse az güç ve az atık. Yazılmayan sonuç: Rocket Fuel gelene dek kömür santralleri ihtiyacın %20 fazlasını veremiyorsa, bir döngü elle başlatma istiyorsa ya da bir milestone malzemesi gömülü plandakinden geç geliyorsa.
+// Amaç: sayfada yazan bina sayısı; eşitse az güç ve az atık. Yazılmayan sonuç: Rocket Fuel gelene dek kömür santralleri ihtiyacın %20 fazlasını veremiyorsa, bir döngü elle başlatma istiyorsa, bir milestone malzemesi gömülü plandakinden geç geliyorsa ya da hatlar düz Splitter'la eşit bölününce bir döngü dolmuyorsa.
 const fs = require('fs'), R0 = '../shared/', MC = require(R0 + 'core/machine.js'), P = require(R0 + 'core/planner.js'), F = require(R0 + 'core/freedom.js'), CH = require(R0 + 'core/chain.js'), LN = require(R0 + 'core/lines.js'), SH = require(R0 + 'core/shards.js'), PL = require(R0 + 'core/placement.js'), SI = require(R0 + 'core/sites.js'), D = require(R0 + 'data/gamedata.js'), HP = require(R0 + 'data/hazir-plan.js');
 const byId = Object.fromEntries(D.recipes.map(r => [r.id, r])), RUBBER = 'Recipe_ResidualRubber_C', LOOP = ['Recipe_Alternate_RecycledRubber_C', 'Recipe_Alternate_Plastic_1_C'], WATER = 'Desc_Water_C', sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
 const peakOf = id => { const p = byId[id] && MC.recipePower(byId[id]); return p && p.avg > 0 ? p.max / p.avg : 1; }, SINK = D.machines.Build_ResourceSink_C;
@@ -33,7 +33,15 @@ function early(ch) {
 function arrival(ch) {
   const S = LN.stages(ch.factories, ch.grid.plants), t = {}, need = new Set(D.schematics.filter(m => m.t === 'Milestone').flatMap(m => m.cost.map(c => c[0]))); ch.factories.forEach(f => f.steps.forEach(x => x.out.forEach(o => { if (need.has(o.item)) t[o.item] = Math.min(o.item in t ? t[o.item] : 99, S.tier[f.letter + x.n]); }))); return t;
 }
-module.exports = { layoutOf, page, early, arrival }; if (require.main !== module) return;
+/** Her hat bütün tariflere eşit bölünürse (düz Splitter, Depot dolu) en az çalışan tarifin payı; 1: hepsi tam hıza çıkar, birbirini besleyen tarifler de dolar. Boş fabrikadan başlayan sabit nokta; her tarif hep tam ihtiyacını ister sayılır. */
+function evenly(plan, fuels) {
+  const M = plan.rows.map(r => ({ i: r.inputs.map(x => [x.item, x.rate]), o: r.outputs, u: 0 })).concat(fuels.filter(f => f.fuel).map(f => ({ i: [[f.fuel, f.rate], [WATER, f.water || 0]].filter(x => x[1] > 0), o: [], u: 0 }))), dug = {}, use = {}; plan.raw.forEach(e => { dug[e.item] = (dug[e.item] || 0) + e.rate; }); (plan.fromStock || []).forEach(h => { dug[h.item] = (dug[h.item] || 0) + h.rate; });
+  M.forEach(r => r.i.forEach(([i, q]) => (use[i] = use[i] || []).push({ r, q }))); const U = Object.entries(use).map(([i, a]) => [i, a.sort((x, y) => x.q - y.q)]);
+  for (let k = 0, d = 1; k < 1000 && d > 1e-7; k++) { const have = Object.assign({}, dug), top = new Map(); M.forEach(r => { top.set(r, 1); r.o.forEach(x => { have[x.item] = (have[x.item] || 0) + x.rate * r.u; }); });
+    U.forEach(([i, a]) => { let left = have[i] || 0; a.forEach((x, n) => { const v = Math.min(x.q, left / (a.length - n)); left -= v; if (v / x.q < top.get(x.r)) top.set(x.r, v / x.q); }); }); d = 0; M.forEach(r => { const u = top.get(r); d = Math.max(d, Math.abs(u - r.u)); r.u = u; }); }
+  return Math.min(...M.map(r => r.u));
+}
+module.exports = { layoutOf, page, early, arrival, evenly }; if (require.main !== module) return;
 
 const [, , SRC, SEC, SEED, OUT] = process.argv; let s = +SEED || 1; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, one = a => a[Math.floor(rnd() * a.length)];
 let q = layoutOf(SRC === 'hazir' ? HP : JSON.parse(fs.readFileSync(SRC, 'utf8'))); const aug = q.aug, BUDGET = 104 - (aug ? 10 * aug + 1 : 0), PLANT = 625 * (1 + 0.1 * aug), COAL = (13 * 187.5 + 500 * aug) * (1 + 0.1 * aug), plan = P.plan;
@@ -51,7 +59,8 @@ const quick = q => {
   return { p, used, rows: p.rows, cost: heavy + x.n + (plants + Math.ceil(plants)) / 2 + 0.015 * sum(p.surplus, y => y.rate) + 2 * p.rows.length + 3 * Math.max(0, used - BUDGET) };
 };
 const base = arrival(page(layoutOf(HP)).ch), slip = ch => { const t = arrival(ch); return sum(Object.keys(base), i => Math.max(0, (i in t ? t[i] : 99) - base[i])); }; // gömülü plana göre toplam gecikme (Tier)
-const late = y => { if (y.late == null) { const ch = chainOf(g.r.c, y.p, { quick: true, posOverride: g.pos }, g.r.depot); y.late = early(ch) + slip(ch); } return y.late; }; // ~14 ms: yalnız kabul edilecek adımda bakılır
+const starve = (p, fuels) => { const v = 1 - evenly(p, fuels); return v < 1e-3 ? 0 : v; };
+const late = y => { if (y.late == null) { const ch = chainOf(g.r.c, y.p, { quick: true, posOverride: g.pos }, g.r.depot); y.late = early(ch) + slip(ch) + starve(y.p, g.r.c.fuels); } return y.late; }; // ~14 ms: yalnız kabul edilecek adımda bakılır
 const slots = r => D.machines[byId[r.id].m].sloops || 0, copy = q => ({ aug, recipes: q.recipes, sloops: Object.assign({}, q.sloops), clocks: Object.assign({}, q.clocks), least: Object.assign({}, q.least) });
 const get = (q, r) => { const v = q.sloops[r.id]; return !v ? [0, 0] : typeof v === 'object' ? [v.k, Math.min(v.n, r.stack.machines)] : [v, r.stack.machines]; }, set = (q, r, k, n) => { if (!k || !n) delete q.sloops[r.id]; else q.sloops[r.id] = n >= r.stack.machines ? k : { k, n }; };
 const less = (q, r) => { const [k, n] = get(q, r); if (!k) return false; if (n > 1 && rnd() < 0.6) set(q, r, k, n - 1); else set(q, r, k - 1, n); return true; };
@@ -76,7 +85,7 @@ function move(q0, cur) {
 const better = (a, b) => !b || a.total < b.total || a.total === b.total && a.peakMW / 1000 + a.waste / 50 < b.peakMW / 1000 + b.waste / 50 - 1e-6; // bina eşitse: 50 eşya/dk atık, 1 GW kadar kötü
 
 let best = null; const t0 = Date.now(), T = +SEC * 1000, name = SRC.replace(/.*\//, ''), show = r => JSON.stringify(Object.fromEntries(['total', 'machines', 'plants', 'peakMW', 'extraMW', 'sloops', 'waste', 'lines', 'late'].map(k => [k, typeof r[k] === 'number' ? +r[k].toFixed(3) : r[k]])));
-const keep = () => { const r = page(q); if (!r) return null; r.late = early(r.ch) + slip(r.ch); if (!g) console.log(name, 'başta', show(r)); if (r.sloops <= BUDGET && r.late < 1e-3 && better(r, best)) best = Object.assign(r, { q: copy(q) }); return r; };
+const keep = () => { const r = page(q); if (!r) return null; r.late = early(r.ch) + slip(r.ch) + starve(r.c.plan, r.c.fuels); if (!g) console.log(name, 'başta', show(r)); if (r.sloops <= BUDGET && r.late < 1e-3 && better(r, best)) best = Object.assign(r, { q: copy(q) }); return r; };
 for (let k = 0; Date.now() - t0 < T; k++) {
   let r = keep(); if (!r) { if (!best) { console.log('başlangıç çözülemedi'); break; } q = best.q; r = page(q); } settle(r);
   const from = Date.now() - t0, to = Math.min(T, from + Math.max(T / 3, 12e3)); let cur = quick(q), low = cur, lq = q; if (!cur) break; late(cur);
