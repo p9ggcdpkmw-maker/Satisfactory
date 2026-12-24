@@ -2,20 +2,6 @@
 
 Son güncelleme: 24 Aralık 2026 (oyun sonu planı ve ek fabrika koda gömüldü, bkz. "Hazır plan" ve "Ek fabrika"; kurulum sırası, güç payı ve taşıma için "Kurulum sırası, güç, durmayan hat, taşıma"; bütün sayıların ham oyun dosyasına karşı denetimi ve save'in haritası için "Büyük denetim"; Compacted Coal, Residual Rubber ve dolu hatlar için "Yan ürünler ve elle başlatma"). Bu dosyada TEK güncel yapılacak listesi vardır: aşağıdaki "YAPILACAKLAR" (21 Aralık'ta kodla denetlendi). Altındaki bölümler yalnız REFERANS (bitmiş işlerin bilgisi); orada yapılacak listesi YOKTUR.
 
-## KALDIĞIMIZ YER (24 Aralık 2026, kota bitmeden kaydedildi; iş bitince bu bölümü sil)
-**Durum:** aşağıdaki değişiklikler yalnız `claude/keen-curie-i51rb3` dalında, `main` (canlı site) hâlâ 9e0d124. Son kodla tam test koşulmadı; hepsi yeşil olmadan `main`'e gönderme.
-**Kullanıcının bekleyen soruları (son cevapta hepsi yanıtlanacak, Türkçe ve kısa):** 1) Compacted Coal kömür santralinde yakılsa, 2) böyle başka yer var mı, riskleri çöz, 3) Gas Filter neden iki fabrikada (cevabı bir kez unutuldu, kullanıcı şikâyet etti: açıkça yaz), 4) yapım şemasında yalnız Sink için açılan yerler gerekli mi.
-**Biten:**
-- Compacted Coal: 13 kömür santralinin 5'i yakar. Sink'e giden 469/dk'dan 147/dk'ya indi. Ayrıntı "Yan ürünler ve elle başlatma" bölümünde.
-- Sink: `chain.js` yalnız tıkanınca başka üretimi durduran fabrikaya Sink kurar (Fab C'ninki kalktı); `app.js` `jobsOf` Sink'i ayrı iş yapmaz, yan ürünü ilk çıkaran işe koyar; şemada o makinenin yanında durur.
-- Gas Filter tek yerde: Tier 7 Milestone Hazmat Suit 50 Gas Filter istediği için ana planda kalır; ondan yapılan Iodine-Infused Filter da ana plana alındı (`endgame.sizing`, ikisi de birer stack / 200 dk). Ana plan 57 hedef, 208 bina (137 + 8 + 5 + 57 + 1); ek fabrika 114 bina (önce 117), Mycelia toplamak gerekmez. İkisi de yeniden gömüldü.
-- `planner.js`: "kesiri son makineye ekle" seçeneği bant ve boru sınırını aşmaz.
-**Kalan (sırayla):**
-1. Tek başına `NODE_PATH=$(npm root -g) npm run test:ui` yeşil olmalı ("Sink ayrı iş değil" denetimi yeni).
-2. Zaman benzetimi üç kipte, sonra 60 senaryo (`tools/audit/denetim/`, README'sine bak).
-3. `main`'e gönder, canlı sayfaya bak, kullanıcıya dört sorusunun cevabını yaz, bu bölümü sil.
-Biten denetimler: 38 birim test dosyası; iki sayfanın ham dosyaya karşı bütün denetimleri 0 hata.
-
 ## Oturum başlangıcı ve kurallar
 - CLAUDE.md adımları: caveman + ponytail kontrol/etkinleştir, bu dosya + `YOL-HARITASI.md` oku. Kullanıcı Türkçe konuşur, kısa ve dürüst yanıt ister. "devam" yazılırsa aynı adımlar, sonra kaldığın yerden.
 - **Her işlemden sonra HANDOFF.md güncellenir** (kullanıcı 20 Aralık'ta istedi): ne yapıldı, ne denendi, sonuç, kaldığın yer; sohbet temizlenince öbür oturum buradan devam eder. Yapılacak listesi yalnız "YAPILACAKLAR"da kalır, bilgi notları ilgili maddeye ya da aşağıdaki "Arazi yüksekliği denemeleri"ne yazılır.
@@ -43,7 +29,7 @@ Biten denetimler: 38 birim test dosyası; iki sayfanın ham dosyaya karşı büt
 
 ## Büyük denetim: her sayı ham oyun dosyasına karşı (24 Aralık)
 **Kullanıcının isteği:** "istediğim sonuç olana kadar devam et, hatasız bir sürüm istiyorum, sayıların doğru olduğu kusursuz bir plan" ve "save yüklenmişse ona göre planı tekrardan yapması gerekiyor … ham maddelerin saflığı yerleri değişebilir oyun ayarlarından", "node randomizasyon … her seferinde rastgele, site buna yanıt verecek şekilde plan kuracak mı".
-- **Yöntem:** sayfanın ekrana yazdığı bütün tablolar, kartlar ve şemalar tarayıcıdan okunur, motoru kullanmayan ayrı betiklerle ham oyun dosyasından yeniden hesaplanıp karşılaştırılır (hedefler, giren = çıkan, hız, güç, Power Shard, maden, su, Tier, yapım malzemesi, sıra). Aynı denetim ayar ve save senaryolarında tekrarlanır. Repoda kalıcı olan: `tools/audit/plan-dok.cjs` + `plan-denet.py`. Sayılar hesaplandı, oyunda ölçülmedi.
+- **Yöntem:** sayfanın ekrana yazdığı bütün tablolar, kartlar ve şemalar tarayıcıdan okunur, motoru kullanmayan ayrı betiklerle ham oyun dosyasından yeniden hesaplanıp karşılaştırılır (hedefler, giren = çıkan, hız, güç, Power Shard, maden, su, Tier, yapım malzemesi, sıra). Aynı denetim ayar ve save senaryolarında tekrarlanır. Betikler `tools/audit/denetim/` içinde (kullanımı README'sinde), ana hesap `tools/audit/plan-dok.cjs` + `plan-denet.py`. Sayılar hesaplandı, oyunda ölçülmedi.
 - **Save'in haritası (`save.js` `nodes`, `nodeSet`, `nodeLost`; `world.js` `setNodes`, `changed`; `app.js` `mapNote`):** oyun, saflık ve tür karıştırma ayarının sonucunu her düğümün kendi kaydına yazar (`mPurityOverride`, `mResourceClassOverride`; yazılmamışsa haritanın varsayılanı). Düğümün yeri değişmez, yalnız türü ve saflığı değişir. Site 594 düğümü tek tek okuyup konuma göre eşler; plan, fabrika yerleri, kıtlık ağırlıkları ve arama bu haritaya göre yeniden kurulur. Kuyunun türü yalnız merkezinde yazıyorsa uyduları da o türden sayılır. Önceden yalnız "hepsi pure / normal / impure" ayarı uygulanıyordu; rastgele, artırılmış, azaltılmış saflık ve tür karıştırma sessizce yok sayılıyordu. Ayar açık olduğu halde düğümlerde değişiklik okunamazsa kırmızı uyarı çıkar. Save yoksa rastgele dağılım bilinemez, varsayılan harita kullanılır. Gerçek karıştırılmış bir kayıt elde yok: yapay haritalarla denendi.
 - **Oyun çarpanları:** güç (`mEnergyCostMultiplier`) ve Uzay Asansörü (`mSpacePartsCostMultiplier`) kayıttan alınıp uygulanır, ek sayfada da geçerlidir. `mPartsCostMultiplier` (Recipe Parts) 1 değilse kırmızı uyarı çıkar: oyunun yuvarlama kuralı bilinmiyor, plan o kayda uymaz.
 - **Hiç düğümü olmayan ham madde:** önce Converter tarifleriyle onsuz çözülür; olmuyorsa "Haritada boşta … düğümü yok" yazılır (önceden çıplak JavaScript hatası çıkıyordu). Çözücüde ham madde üst sınırı yoktur, yalnız ağırlık vardır; yetmezse sayfa "Ham madde yetmiyor" der.
