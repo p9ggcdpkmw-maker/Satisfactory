@@ -64,8 +64,7 @@ for p in (sys.argv[1:] or ['ana','ek']):
             z=byname.get(r['name']); 
             if not z: bad(p,'altyapı parçası ham dosyada yok',r['name']); continue
             q=[pairs(x['mIngredients']) for x in z]; add(q[0],r['count'])
-    water={}
-    for h in d.get('haulWater',[]): pass
+    for h in d['haulWater']: add(path('Desc_Water_C',h['rate'],h['m']))   # kıyıdan fabrikaya su boruları
     dep=c.Counter(); snk=c.Counter(); baglı=set() # baglı: fazlası Sink'e gidebilen eşyalar
     for f in d['factories']:
         for x in f['sends']: dep[x['item']]+=x['depot']; snk[x['item']]+=x['overToSink']; x.get('sink') and baglı.add(x['item'])

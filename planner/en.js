@@ -441,7 +441,7 @@ Az akarsa eksik Depot payından düşer: önce makineleri besle ⇒ With less fl
 . § santrali besler (+§ MW); o an gereken § MW, eldeki § MW. ⇒ . That feeds § generators (+§ MW); at that moment you need § MW and have § MW.
 Santral açtıkça bu hızları artır: her santral +§ MW. Hepsi açılınca hızlar asıl değerinde olmalı. ⇒ Raise these speeds as you switch on generators: each one adds § MW. When all are on, the speeds must be at their full values.
 Sonra § kömür santralini @ bandına geçir: §/dk yakar, §/dk @ boşa çıkar. Taşanı yine Sink'e aksın. ⇒ Then move § coal generators to the @ belt: they burn §/min and free §/min of @. Let the overflow still go to the Sink.
-Sonra önceki makineleri asıl adet ve hızına çıkar. ⇒ Then bring the earlier machines up to their full count and speed.
+Sonra önceki makineleri ve madencileri asıl adet ve hızına çıkar. ⇒ Then bring the earlier machines and miners up to their full count and speed.
 En çok çekenleri en son aç: ⇒ Switch the biggest consumers on last:
 @ (§ GW) ⇒ @ (§ GW)
 @ (§ MW) ⇒ @ (§ MW)

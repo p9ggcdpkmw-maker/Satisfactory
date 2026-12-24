@@ -25,7 +25,7 @@ test('makine açılış Tier\'ı: oyun dosyasında adı kaymış Smelter ve Foun
 });
 test('güç: her Tier\'ın sonunda kurulu güç, elle beslenen ilk Tier\'lar dışında ihtiyaca yeter; hepsi baştan tam kurulsa yetmezdi', () => {
   const t0 = R.have.findIndex(v => v > 0); assert.ok(t0 > 0 && R.need[t0 - 1] < 100); for (let t = t0; t <= 9; t++) assert.ok(R.need[t] <= R.have[t], `Tier ${t}: ${R.need[t]} > ${R.have[t]}`);
-  assert.ok(R.full > R.have[R.tier - 1]); assert.ok(R.start && R.start.needMW <= R.have[R.tier - 1] && R.start.plants >= 1);
+  assert.ok(R.full > R.have[R.tier - 1]); assert.ok(R.start && R.start.needMW * 1.05 <= R.have[R.tier - 1] && R.start.plants >= 1); // %5 pay: listede olmayan küçük bir tüketici şalteri attırmasın
 });
 test('kömür santrali sayısı o gün açık olan bandın getirdiği kömür kadar; bant hızlandıkça artar, asıl santralden önce hepsi çalışır', () => {
   const coal = LN.early(pl).find(p => p.gen === 'Build_GeneratorCoal_C'), t0 = LN.plantTier(coal, fs, S.tier), nodes = fs.flatMap(f => f.miners).filter(m => m.item === coal.fuel).flatMap(m => m.where).length, belt = t => Math.max(...Object.keys(D.machines).filter(k => /^Build_ConveyorBeltMk/.test(k) && G.unlockOf(G.bRec(k)).tier <= t).map(k => D.machines[k].perMin));
@@ -91,6 +91,11 @@ test('şalter atmadan geçiş: yazılan ilk hızlar, yazılan sayıda asıl sant
   const make = fs.flatMap(f => f.steps.filter(s => s.out[0].item === main.fuel).map(s => s.out[0].rate * on(f.letter + s.n))).reduce((a, b) => a + b, 0); assert.ok(make >= st.plants * main.rate / main.count * (1 - 1e-6), make + ' yakıt, ' + st.plants + ' santral');
   // Küçük santral azsa eksik gücü söyler; o kadarı eklenince zincir çalışır
   const less = k => pl.map(p => (p.gen === 'Build_GeneratorCoal_C' && !p.start ? Object.assign({}, p, { count: p.count - k, rate: p.rate * (1 - k / p.count), water: p.water * (1 - k / p.count) }) : p)), run = p => LN.ramp(fs, LN.stages(fs, p), p, mk), few = [1, 2, 3, 4, 5, 6, 7].map(less).find(p => !run(p).start), Q = run(few); assert.equal(R.startGap, 0); assert.ok(Q.start === null && Q.startGap > 0); assert.ok(LN.ramp(fs, LN.stages(fs, few), few, Object.assign({ installed: Q.startGap + 1 }, mk)).start);
+});
+test('ilk çalıştırma: o günkü kömür madencisi (Mk.2, Mk.5 bant) kömür santralleriyle birlikte yakıt zincirine de yeter, eldeki güç bol olsa da', () => {
+  const c = 'Desc_Coal_C', cap = fs.flatMap(f => f.miners).filter(m => m.item === c).flatMap(m => m.where).reduce((a, w) => a + Math.min(780, 300 * { pure: 2, normal: 1, impure: 0.5 }[w.purity]), 0);
+  const need = q => q.raw[c] + fs.flatMap(f => f.steps.map(s => { const v = S.tier[f.letter + s.n] >= q.tier && q.start.steps[f.letter + s.n], i = s.in.find(x => x.item === c); return v && i ? i.rate * v.n * v.clock / ((s.full + (s.count > s.full ? s.clockLast : 0)) * s.clock) : 0; })).reduce((a, b) => a + b, 0);
+  [R, LN.ramp(fs, S, pl, Object.assign({ installed: 3000 }, mk))].forEach(q => assert.ok(need(q) > q.raw[c] && need(q) <= cap + 1e-6, `${need(q)} / ${cap}`));
 });
 test('Depot ve Sink malzemesi: depolanan eşya başına bir Uploader ve sandık, taşan yol için Smart Splitter, Sink sayısı zincirdeki kadar', () => {
   const q = id => (ch.infra.rows.find(r => r.id === id) || { count: 0 }).count, sends = fs.flatMap(f => f.sends), dep = sends.filter(s => s.depot > 1e-6);
