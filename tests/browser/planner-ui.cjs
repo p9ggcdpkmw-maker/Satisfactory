@@ -168,6 +168,8 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
     await pg.setInputFiles('#saveFile', sav); await pg.waitForFunction(() => document.querySelector('#view').textContent.includes('Oyun sürümü'), null, { timeout: 120000 }); await pg.evaluate(() => document.querySelectorAll('.mapov details').forEach(d => (d.open = true)));
     ok((await pg.locator('.mapov .askq').count()) >= 3 && (await pg.locator('.mapov [data-savemode="keep"]').count()) === 1, 'save: haritada bulgular ve sorular (Koru / Önemseme, alternatifler)');
     ok(await pg.evaluate(() => { const W = SFCore.world; return W.nodes.filter(n => W.isBlocked(n.i)).length > 20 && W.nodes.filter(n => n.type === 'node').every(n => n.purity === 'pure'); }), 'save: kullanılan düğümler okunur okunmaz kilitli, saflık ayarı uygulandı');
+    { const press = (m, gone) => pg.evaluate(v => document.querySelector(`#warn [data-savemode="${v}"]`).click(), m).then(() => pg.waitForFunction(v => !document.querySelector(`#warn [data-savemode="${v}"]`), gone, { timeout: 60000 })).then(() => pg.locator('#warn').textContent(), () => '');
+      ok(/Koru: [\d.,]+ MW kurulu sayıldı/.test(await press('keep', 'keep')) && /kurulu güç var/.test(await press('', '')), 'save: uyarı çubuğundaki Koru düğmesi planı yeniler, Değiştir soruyu geri getirir'); }
     const kt = await pg.locator('#view').innerText();
     ok(/588266/.test(kt) && /Açık alternatif tarif\s+\d+ \/ \d+/.test(kt), 'save: build ve açık alt tarif sayısı okundu');
     ok(/Depot kademesi\s+60\/dk/.test(kt), 'save: Depot kademesi 60/dk');
