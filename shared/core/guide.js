@@ -15,7 +15,8 @@
     const t = sc.t === 'Milestone' && sc.tier != null ? sc.tier : (sc.t === 'Tutorial' || sc.t === 'Custom') ? 0 : null, o = UNL[r] || (UNL[r] = { tier: null, kind: null });
     if (t != null) { if (o.tier == null || t < o.tier) { o.tier = t; o.sch = sc.id; o.schN = sc.n; } } else if (!o.kind) { o.kindSch = sc.id; o.kind = sc.t === 'MAM' ? 'MAM' : sc.t === 'HardDrive' || sc.t === 'Alternate' ? 'Hard Drive/alternatif' : sc.t; };
   }));
-  const unlockOf = id => UNL[id] || { tier: null, kind: 'bilinmiyor' }, bRec = b => 'Recipe_' + b.replace(/^Build_/, '');
+  const BR = { Build_SmelterMk1_C: 'Recipe_SmelterBasicMk1_C', Build_FoundryMk1_C: 'Recipe_SmelterMk1_C' }; // oyun dosyasında bu ikisinin yapım tarifi adı kaymış; öbür binaların hepsi kurala uyar (ham dosyayla denetlendi)
+  const unlockOf = id => UNL[id] || { tier: null, kind: 'bilinmiyor' }, bRec = b => BR[b] || 'Recipe_' + b.replace(/^Build_/, '');
   // Hard Drive alternatifinin en erken açılışı (türetilir, oyunda doğrulanmadı): tarifin makinesi ve her girdisinin standart tarifi açılmış olmalı
   // (wiki: Electric Motor "Hard Drive taraması, Tier 8 Nuclear Power sonrası"; Rigor Motor "MAM Quartz + Tier 4" ile uyuşuyor). Dönüş {tier, mam, ok}; ok=false: girdisi hiçbir yerde açılmıyor.
   // Tarifin en erken yolu: Milestone (Tier), Docs'ta 'Custom' ama Tier'lı (Schematic_7-1-1 gibi Tier milestone'u), Tutorial/Custom (0) ya da MAM araştırması (MAM Tier 1'den erişilir, ayrıca işaretlenir).
@@ -115,7 +116,7 @@
   let NAMES = {}; const setNames = o => { NAMES = o || {}; };
   // Kurulum listesi (bir fabrika/maden noktası): yer (oyun dünyası, metre; hücre), madenciler (düğüm başına koordinat, Mk, saat), makineler (adet, saat %, Somersloop), bağlantılar.
   // Koordinatlar haritadan ölçülür (cm/100); oyunun kendi koordinat göstergesiyle birebir doğrulanmadı, "estimated".
-  const pct = x => String(Math.ceil(x * 1000 - 1e-6) / 10).replace('.', ','), mt = v => Math.round(v / 100); // hız binde bire yukarı yuvarlanır: girilen hız ihtiyacın altında kalmaz
+  const pct = x => String(Math.ceil(x * 1e6 - 1e-3) / 1e4).replace('.', ','), mt = v => Math.round(v / 100); // hız 4 ondalığa (oyunun kabul ettiği en ince ayar) yukarı yuvarlanır: girilen hız ihtiyacın altında kalmaz, komşu hattın malını da yemez
   // Oyunda girilecek makine hızı: n makine, full tanesi tam hızda (c), varsa sonuncusu last × c
   const clockText = (n, full, last, c) => (n <= 1 ? `%${pct((full ? 1 : last) * c)}` : full >= n ? `%${pct(c)}` : `${full} × %${pct(c)}` + (last > 0.005 ? ` + 1 × %${pct(last * c)}` : ''));
   function installList(m, g, nm) {
@@ -126,7 +127,7 @@
     const conn = (a, dirIn) => a.map(s => `${nm(s.item)} ${Math.round(s.rate * 10) / 10}/dk ${dirIn ? '← ' + s.fromLabel : '→ ' + s.toLabel}: ${s.mode}${s.km != null ? ', ' + s.km + ' km' : ''}`);
     return { pos: pl ? { x: mt(pl.x), y: mt(pl.y), cell: pl.cell } : null, lines, ins: conn(g.ins || [], true), outs: conn(g.outs || [], false) };
   }
-  const api = { setNames, clockText, installList, build, direction, unlockOf, bRec, altTier, buildTier, rawTier };
+  const api = { setNames, pct, clockText, installList, build, direction, unlockOf, bRec, altTier, buildTier, rawTier };
   g.SFCore = g.SFCore || {}; g.SFCore.guide = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

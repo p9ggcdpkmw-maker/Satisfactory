@@ -33,6 +33,12 @@ test('zincir: tek fabrika (D); elle toplanan kutular, hattın üstündeki sandı
   assert.deepEqual(f.sends.filter(s => s.line).map(s => s.item).sort(), E.LINE.slice().sort()); const pl = f.steps.filter(s => s.supplyMW); assert.equal(pl.length, 2); assert.ok(pl.every(s => !s.powerMW && s.in.some(x => /FuelRod/.test(x.item))));
   assert.ok(mainCh.factories.every(x => x.miners.every(m => !m.hand) && x.steps.every(s => !s.supplyMW) && x.sends.every(s => !s.line)));
 });
+test('sıvı borusu yokuş çıkıyorsa pompa sayılır: yolda 10 m\'den çok tırmanan petrol borusu; ana planın düz yolları ve gaz istemez', () => {
+  const roads = x => [...x.factories.flatMap(q => q.rawIn.flatMap(r => r.stations.map(s => ({ item: r.item, s, a: s, b: q.pos })))), ...x.links.map(l => ({ item: l.item, s: l.transport, a: x.factories.find(q => q.letter === l.from).pos, b: x.factories.find(q => q.letter === l.to).pos }))];
+  [mainCh, ch].forEach(x => roads(x).forEach(({ item, s, a, b }) => { const m = D.items[item].f === 'Liquid' && s.pick === 'boru' ? W.climb(a, b) : 0; assert.equal(s.pumps || 0, m > 10 ? (s.count || 1) * Math.ceil(m / 50) : 0, n(item)); }));
+  const oil = roads(ch).find(r => r.item === 'Desc_LiquidOil_C'); assert.ok(oil.s.pumps > 0 && oil.s.riseM > 10); assert.ok(roads(mainCh).some(r => D.items[r.item].f === 'Gas') && roads(mainCh).every(r => !r.s.pumps));
+  assert.equal(ch.infra.rows.find(r => r.id === 'pump').count, roads(ch).reduce((a, r) => a + (r.s.pumps || 0), 0) + (f.waterLift.verdict === 'pompa' ? f.waterLift.pipes : 0));
+});
 test('kurulum sırası: santral, atığını harcayan adımdan önceki bir Tier\'da kurulmaz', () => {
   const LN = require('../shared/core/lines.js'), S = LN.stages(ch.factories), tier = s => S.tier['D' + s.n]; assert.equal(S.byFac.D.reduce((a, j) => a + j.steps.length, 0), f.steps.length);
   f.steps.filter(s => s.supplyMW).forEach(s => s.out.forEach(o => { const eat = f.steps.filter(x => x.in.some(i => i.item === o.item)); assert.ok(eat.length && eat.some(x => tier(x) <= tier(s)), s.recipe + ' Tier ' + tier(s)); }));

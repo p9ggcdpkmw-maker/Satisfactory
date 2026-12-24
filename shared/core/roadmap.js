@@ -4,7 +4,7 @@
   const nm = id => (D.items[id] ? D.items[id].n : id);
   const bySchRec = {}; D.schematics.forEach(s => s.rec.forEach(r => (bySchRec[r] = bySchRec[r] || []).push(s)));
   const bySchId = Object.fromEntries(D.schematics.map(s => [s.id, s]));
-  const buildRecipeId = bid => 'Recipe_' + bid.replace(/^Build_/, '');
+  const buildRecipeId = bid => (g.SFCore && g.SFCore.guide || require('./guide.js')).bRec(bid);
 
   // Bir tarif/bina için kilit açan şematik (en düşük tier, standart önce). unlocked: Set|null
   function unlockFor(recipeId, unlocked, kind, label) {

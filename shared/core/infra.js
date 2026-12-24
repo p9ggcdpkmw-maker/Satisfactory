@@ -12,6 +12,8 @@
   function bridge(z, stepM) { const h = z.slice(), up = MAX_GRADE * stepM; for (let i = 1; i < h.length; i++) h[i] = Math.max(h[i], h[i - 1] - up); for (let i = h.length - 2; i >= 0; i--) h[i] = Math.max(h[i], h[i + 1] - up); return h.map((v, i) => v - z[i]); }
   function bridges(r) { let pillars = 0, m = 0; r.edges.forEach(e => { const a = r.points && r.points[e.a], b = r.points && r.points[e.b]; if (!a || !b) return; const d = Math.hypot(a.x - b.x, a.y - b.y) / 100, n = Math.max(1, Math.round(d / PILLAR_STEP)), z = Array.from({ length: n + 1 }, (_, i) => W.groundZ(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)).filter(v => v != null);
     if (z.length > 1) bridge(z, d / n).forEach(g => { if (g < PILLAR_M) return; const len = e.m / (n + 1); m += len; pillars += Math.ceil(len / PILLAR_STEP) * Math.ceil(g / PILLAR_M); }); }); return { pillars, m }; }
+  // Boru yokuşu: makine sıvıyı 10 m basar; fazlası boru başına her 50 m'ye bir Mk.2 pompa.
+  const pumps = (riseM, lines) => (riseM > 10 ? lines * Math.ceil(riseM / I.parts.pump.headM) : 0);
   // ch: chain.build çıktısının { rail, links, factories } alanları. Dönüş: { rows: [{id, name, tr, count, unit, group}], items, mw (ortalama), peakMW }.
   function build(ch) {
     const rows = [], items = {}, V = LG().VEH.train, add = (id, count, group) => { const p = I.parts[id]; count = Math.ceil(count - 1e-9); if (!(count > 0)) return 0; rows.push({ id, name: p.n, tr: p.tr, count, group }); p.cost.forEach(([i, a]) => { items[i] = (items[i] || 0) + a * count; }); return count; };
@@ -36,8 +38,8 @@
     // Elektrik: fabrikalar arası kule hattı (en kısa ağ, 300 m aralık); madenci hatları düğüm-durak hattı boyunca direkle (100 m). Kablo her 25 m'de 1 adet.
     const P = (ch.factories || []).map(f => f.pos).filter(Boolean), C = I.parts.cable, lineM = P.length > 1 ? 1000 * (g.SFCore && g.SFCore.placement || require('./placement.js')).mst(P) : 0, feedM = (ch.feed || {}).m || 0;
     add('powerTower', lineM ? lineM / C.towerM + P.length - 1 : 0, 'guc'); add('powerPole', feedM / C.poleM, 'guc'); add('cable', (lineM + feedM) / C.perM, 'guc');
-    // Su pompası: boru başına, her 50 m basma yüksekliğine bir Mk.2 pompa. Paketlenen suda pompa yok.
-    pw('pump', add('pump', (ch.factories || []).reduce((s, f) => { const l = f.waterLift; return s + (l && l.verdict === 'pompa' && !f.waterPack ? l.pipes * Math.max(1, Math.ceil(l.dzM / I.parts.pump.headM)) : 0); }, 0), 'guc'));
+    // Pompa: su boruları (paketlenen suda yok) ve öbür sıvı boruları (chain'in hesabı).
+    pw('pump', add('pump', (ch.factories || []).reduce((s, f) => { const l = f.waterLift; return s + (l && l.verdict === 'pompa' && !f.waterPack ? pumps(l.dzM, l.pipes) : 0) + (f.rawIn || []).reduce((a, x) => a + x.stations.reduce((b, q) => b + (q.pumps || 0), 0), 0); }, 0) + (ch.links || []).reduce((s, l) => s + ((l.transport || {}).pumps || 0), 0), 'guc'));
     // Fabrika içi: örnek kaydın makine başına oranı x üretim makinesi.
     const mach = (ch.factories || []).reduce((s, f) => s + f.steps.reduce((a, x) => a + x.count, 0), 0);
     Object.entries(I.ratio).forEach(([k, per]) => {
@@ -47,7 +49,7 @@
     add('foundation', (ch.factories || []).reduce((s, f) => s + Math.ceil((f.area ? f.area.grossM2 : 0) / 64), 0), 'ic'); // 8 x 8 m
     return { rows, items, mw, peakMW, status: 'estimated' };
   }
-  const api = { build, bridge };
+  const api = { build, bridge, pumps };
   g.SFCore = g.SFCore || {}; g.SFCore.infra = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
