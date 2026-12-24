@@ -2,10 +2,10 @@
 
 Son güncelleme: 24 Aralık 2026 (oyun sonu planı ve ek fabrika koda gömüldü, bkz. "Hazır plan" ve "Ek fabrika"; kurulum sırası, güç payı ve taşıma için "Kurulum sırası, güç, durmayan hat, taşıma"; bütün sayıların ham oyun dosyasına karşı denetimi ve save'in haritası için "Büyük denetim"; Compacted Coal, Residual Rubber ve dolu hatlar için "Yan ürünler ve elle başlatma"; sürüm damgası, İngilizce, çoklu şema, boru payı ve eşit bölme için "Sürüm damgası, tek iş, çoklu şema, İngilizce, boru payı"). Bu dosyada TEK güncel yapılacak listesi vardır: aşağıdaki "YAPILACAKLAR" (21 Aralık'ta kodla denetlendi). Altındaki bölümler yalnız REFERANS (bitmiş işlerin bilgisi); orada yapılacak listesi YOKTUR.
 
-## KALDIĞIMIZ YER (24 Aralık, kota dolmadan kaydedildi)
-- Kod bitti ve dev dalında: `8ce58eb` (`claude/keen-curie-i51rb3`). Canlı site hâlâ `154a06f`: eski, karışık plan hatasını taşıyor (108 / 104 Somersloop). **Kullanıcıya "ekranındaki sayılarla kurma" denildi; yayınlanınca "yayınlandı, sayfayı yenile, 104 / 104 Somersloop ve 460 Power Shard görmelisin" denecek.**
-- `8ce58eb` üstünde temiz: 40 birim test dosyası, ekran testi (255 kontrol, 0 hata), sayfa denetimleri (`hepsi.sh`, `insaat_denet.py`, `sira_denet.py`, `kesik.cjs`), 10 saatlik benzetimin dört düzeni (Ballistic Warp Drive 1,0000/dk), sorunlu görülen 16 ayar senaryosu. Öbür 44 senaryo bir önceki kodda (`f7a6a01`) hatasızdı.
-- Kalan: (1) istenirse 44 senaryoyu yeniden koş (`sn/liste5.txt`, `sn/liste6.txt`), (2) dalı `main`'e al (yayın), `canli.sh` ile siteyi karşılaştır, (3) kullanıcıya son yanıt: birleştirilen işler, "1 Somersloop tak", İngilizce, parlama, Tier ve iş numarası, çoklu şema, 1.190 → 538 → 208 açıklaması, sayılar hesaplandı ama plan oyunda denenmedi.
+## KALDIĞIMIZ YER (24 Aralık)
+- **Yayında:** kod `8ce58eb` canlı sitede (`main`); 15 dosya yerelle karşılaştırıldı, aynı. Kullanıcı sayfayı yenileyince 104 / 104 Somersloop ve 460 Power Shard görmeli (önceki sürüm saklanan eski planı karıştırıp 108 yazıyordu).
+- `8ce58eb` üstünde temiz: 40 birim test dosyası, ekran testi (255 kontrol, 0 hata), sayfa denetimleri, 10 saatlik benzetimin dört düzeni (Ballistic Warp Drive 1,0000/dk), sorunlu görülen 16 ayar senaryosu.
+- Yapılmadı: öbür 44 senaryo bir önceki kodda (`f7a6a01`) hatasızdı, son kodda yeniden koşulmadı (`sn/liste5.txt`, `sn/liste6.txt`). Plan oyunda denenmedi; kullanıcı kurup sonucu yazacak.
 
 ## Oturum başlangıcı ve kurallar
 - CLAUDE.md adımları: caveman + ponytail kontrol/etkinleştir, bu dosya + `YOL-HARITASI.md` oku. Kullanıcı Türkçe konuşur, kısa ve dürüst yanıt ister. "devam" yazılırsa aynı adımlar, sonra kaldığın yerden.
