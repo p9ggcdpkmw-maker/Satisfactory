@@ -116,7 +116,7 @@ test('paketleme: Packager/Unpackager fabrikanın makine, güç ve malzemesine gi
   const nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList]));
   const fs = Ch.build(c.plan, { nodes, waterMaxKm: 0.001 }).factories.filter(f => f.waterPack);
   assert.ok(fs.length > 0, 'uzak su eşiğiyle en az bir fabrikada paketleme');
-  fs.forEach(f => { const n = f.packSteps.reduce((a, x) => a + x.count, 0), base = f.steps.reduce((a, s) => a + s.count, 0) + f.miners.reduce((a, m) => a + m.count, 0); assert.equal(n, f.waterPack.packagers + f.waterPack.unpackagers); assert.equal(f.machines, base + n); assert.ok(f.powerMW >= n * d.machines.Build_Packager_C.mw); assert.ok(f.materials.Desc_Plastic_C >= 10 * n); });
+  fs.forEach(f => { const n = f.packSteps.reduce((a, x) => a + x.count, 0), base = f.steps.reduce((a, s) => a + s.count, 0) + f.miners.reduce((a, m) => a + m.count, 0) + (f.sink ? f.sink.count : 0); assert.equal(n, f.waterPack.packagers + f.waterPack.unpackagers); assert.equal(f.machines, base + n); assert.ok(f.powerMW >= n * d.machines.Build_Packager_C.mw); assert.ok(f.materials.Desc_Plastic_C >= 10 * n); });
 });
 test('paketleyici hızı: %200 paketleyici sayısını azaltır', () => {
   const F = require('../shared/core/freedom.js'), Ch = require('../shared/core/chain.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; st.maxFactories = 3; const c = F.compute(st);
@@ -254,4 +254,24 @@ test('üretim hatları: her adım ve madenci tek hatta, hattın dışından gele
   const S = LN.stages(fs), jobs = S.byFac[hub.letter]; assert.deepEqual(jobs.flatMap(j => j.steps.map(x => x.n)).sort((a, b) => a - b), hub.steps.map(x => x.n)); assert.ok(jobs.every((j, i) => !i || j.tier >= jobs[i - 1].tier), 'işler Tier sırasında');
   // Bir adım, girdisinin en erken üretilebildiği Tier'dan önce gelemez.
   fs.forEach(f => f.steps.forEach(x => x.in.forEach(i => { const p = fs.flatMap(q => q.steps.filter(y => y.out.some(o => o.item === i.item)).map(y => S.tier[q.letter + y.n])); if (p.length) assert.ok(S.tier[f.letter + x.n] >= Math.min(...p)); })));
+});
+test('azot kuyusu: hız, güç ve Power Shard kuyunun tek Pressurizer\'ında; çıkarıcılar aynı hızda ve güçsüz; bina ve malzeme sayılır', () => {
+  const D = require('../shared/data/gamedata.js'), W = require('../shared/core/world.js'), F = require('../shared/core/freedom.js'), N = 'Desc_NitrogenGas_C', PR = D.machines.Build_FrackingSmasher_C;
+  const c = F.compute(Object.assign(F.blank(), { clock: 2.5, minerClock: 2.5, targets: [{ item: 'Desc_ModularFrameFused_C', rate: 20 }] })), ch = Ch.build(c.plan, { place: true, quick: true, hub: true, minerClock: 2.5 }), f = ch.factories.find(x => x.miners.some(m => m.item === N)), m = f.miners.find(x => x.item === N);
+  const cores = W.nodes.filter(n => n.type === 'frackingCore' && n.res === N), wells = {}; m.where.forEach(n => { const k = cores.slice().sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0].i; (wells[k] = wells[k] || []).push(n); });
+  const ws = Object.values(wells); assert.equal(m.press, ws.length); ws.forEach(w => { assert.ok(w.every(n => n.clock === w[0].clock && n.clock <= 2.5)); });
+  assert.ok(Math.abs(m.where.reduce((a, n) => a + 60 * W.MULT[n.purity] * n.clock, 0) - m.rate) < 1e-6 * m.rate); // toplam verim ihtiyaca eşit
+  assert.ok(Math.abs(m.powerMW - ws.reduce((a, w) => a + PR.mw * Math.pow(w[0].clock, PR.exp), 0)) < 1e-6); assert.equal(m.shards, ws.reduce((a, w) => a + Math.ceil(Math.max(0, w[0].clock - 1) / 0.5 - 1e-9), 0));
+  assert.ok(f.materials.Desc_ModularFrameHeavy_C >= 25 * ws.length); assert.equal(f.machines, f.steps.reduce((a, s) => a + s.count, 0) + f.miners.reduce((a, x) => a + x.count + (x.press || 0), 0) + (f.sink ? f.sink.count : 0) + (f.packSteps || []).reduce((a, x) => a + x.count, 0));
+});
+test('yan ürün: depolanmayan katı fazlası fabrikanın Sink\'ine gider, Sink bina ve güç olarak sayılır', () => {
+  const D = require('../shared/data/gamedata.js'), p = P.plan({ targets: [{ item: 'Desc_Plastic_C', rate: 200 }], standardOnly: true }), f = Ch.build(p, {}).factories.find(x => x.sink && x.sink.byProducts.length), left = p.surplus[0];
+  assert.ok(f && left); const s = f.sends.find(x => x.item === left.item); assert.ok(Math.abs(s.overToSink - left.rate) < 1e-6 && s.depot === 0 && s.left === 0);
+  assert.ok(f.sink.count * 1200 >= f.sink.perMin && f.sink.powerMW === 30 * f.sink.count); D.machines.Build_ResourceSink_C.cost.forEach(([i, q]) => assert.ok(f.materials[i] >= q * f.sink.count));
+});
+test('santral yakıtı artan sayılmaz; reçineden kumaş gibi suyu olan katı adım petrol uydusuna su istetmez', () => {
+  const F = require('../shared/core/freedom.js'), D = require('../shared/data/gamedata.js'), W = 'Desc_Water_C', FAB = D.recipes.find(r => r.n === 'Alternate: Polyester Fabric');
+  const c = F.compute(Object.assign(F.blank(), { objective: 'best', clock: 2.5, genClock: 2.5, coalMax: 4, locks: { Desc_Fabric_C: FAB.id }, targets: [{ item: 'Desc_Fabric_C', rate: 10 }, { item: 'Desc_Plastic_C', rate: 200 }, { item: 'Desc_IronPlate_C', rate: 200 }] })), ch = Ch.build(c.plan, { hub: true, fuel: c.fuel, fuels: c.fuels });
+  assert.ok(c.fuels.length > 0); c.fuels.forEach(x => { const f = ch.factories.find(q => q.letter === ch.grid.plants.find(p => p.fuel === x.fuel).factory), sd = f.sends.find(q => q.item === x.fuel); assert.ok(Math.abs(sd.burn - x.rate) < 1e-6 && sd.left < 1e-3 * x.rate, x.fuel); assert.ok(!f.sink || f.sink.byProducts.every(b => b.item !== x.fuel)); });
+  const fab = ch.factories.find(f => f.steps.some(s => s.id === FAB.id)); assert.ok(fab.hub); ch.factories.filter(f => !f.hub && !f.steps.some(s => s.water > 0)).forEach(f => assert.ok(!f.miners.some(m => m.item === W)));
 });

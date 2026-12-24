@@ -33,10 +33,11 @@ test('açılmamış alternatifler (unlockedAlt=[]) kullanılmaz', () => {
   const p = P.plan({ targets: [{ item: 'Desc_IronIngot_C', rate: 65 }], unlockedAlt: [], explain: false });
   near(rawOf(p, 'Desc_OreIron_C'), 65, 1e-4); assert.ok(p.rows.every(r => !r.alt));
 });
-test('yan ürün: Plastic hedefi ağır petrol kalıntısı fazlası ve uyarı üretir', () => {
-  const p = P.plan({ targets: [{ item: 'Desc_Plastic_C', rate: 20 }], standardOnly: true });
-  assert.ok(p.surplus.some(s => s.item === 'Desc_HeavyOilResidue_C'));
-  assert.ok(p.warnings.some(w => w.type === 'yan-urun'));
+test('yan ürün: Plastic hedefinde ağır petrol kalıntısı artmaz (Sink sıvı almaz), Sink\'e gidebilen katıya çevrilir; çevirecek tarif yoksa sıvı fazlası uyarıyla kalır', () => {
+  const o = { targets: [{ item: 'Desc_Plastic_C', rate: 20 }], standardOnly: true }, D = require('../shared/data/gamedata.js'), p = P.plan(o);
+  assert.ok(p.surplus.length > 0 && p.surplus.every(s => D.items[s.item].f === 'Solid' && D.items[s.item].s > 0)); assert.ok(p.warnings.some(w => w.type === 'yan-urun'));
+  const q = P.plan({ ...o, forbid: D.recipes.filter(r => r.i.some(([i]) => i === 'Desc_HeavyOilResidue_C')).map(r => r.id) });
+  assert.ok(q.ok && q.surplus.some(s => s.item === 'Desc_HeavyOilResidue_C') && q.warnings.some(w => w.type === 'yan-urun' && w.item === 'Desc_HeavyOilResidue_C'));
 });
 test('kütle dengesi: her hedef istenen hızda üretilir', () => {
   const t = [{ item: 'Desc_Computer_C', rate: 5 }, { item: 'Desc_Motor_C', rate: 3 }];

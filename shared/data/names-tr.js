@@ -192,6 +192,7 @@
  "Nuclear Power Plant": "Nükleer Enerji Santrali",
  "Resource Well Extractor": "Kaynak Kuyusu Çıkarıcısı",
  "Geothermal Generator": "Jeotermal Jeneratör",
+ "AWESOME Sink": "AVESOME Parçalayıcı",
  "Resource Well Pressurizer": "Kaynak Kuyusu Basınçlandırıcısı",
  "Alien Power Augmenter": "Uzaylı Güç Arttırıcı",
  "Quantum Encoder": "Kuantum Kodlayıcı",

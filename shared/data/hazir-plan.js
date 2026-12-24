@@ -350,7 +350,7 @@
      "biomes": [
       "Titan Forest"
      ],
-     "dPct": 21.61913662984589,
+     "dPct": 21.443291643429063,
      "water": 0.45
     },
     {
@@ -359,7 +359,7 @@
       "Lake Forest",
       "Titan Forest"
      ],
-     "dPct": 26.54386676703848,
+     "dPct": 26.40823604175393,
      "water": 0.57
     },
     {
@@ -368,7 +368,7 @@
       "Swamp",
       "Titan Forest"
      ],
-     "dPct": 44.14150013021221,
+     "dPct": 44.01689926352248,
      "water": 0.46
     }
    ],
@@ -378,7 +378,7 @@
      "biomes": [
       "Titan Forest"
      ],
-     "dPct": 0.36405354614277297,
+     "dPct": 0.35090515825049184,
      "water": 0.45
     },
     {
@@ -386,13 +386,13 @@
      "biomes": [
       "Spire Coast"
      ],
-     "dPct": 11.943992700654515,
+     "dPct": 12.090173018023442,
      "water": 0.13
     },
     {
      "cell": "X2Y4",
      "biomes": [],
-     "dPct": 12.446187909259399,
+     "dPct": 12.363101952266419,
      "water": 0.52
     }
    ]
@@ -405,13 +405,13 @@
     "K": 2,
     "factories": 4,
     "km": 50772.9,
-    "maxMachines": 277
+    "maxMachines": 278
    },
    {
     "K": 3,
     "factories": 3,
     "km": 52665.4,
-    "maxMachines": 222
+    "maxMachines": 223
    },
    {
     "K": 4,
@@ -423,7 +423,7 @@
     "K": 5,
     "factories": 6,
     "km": 71021.1,
-    "maxMachines": 142
+    "maxMachines": 143
    }
   ],
   "limit": 300
@@ -431,7 +431,7 @@
  "map": ",0,0,7,7|300",
  "check": {
   "rows": 69,
-  "machines": 142,
+  "machines": 141,
   "plants": [
    [
     "Build_GeneratorCoal_C",
@@ -443,7 +443,7 @@
    ]
   ],
   "aug": 2,
-  "powerMW": 26820,
+  "powerMW": 26844,
   "targets": [
    {
     "item": "Desc_IronPlate_C",

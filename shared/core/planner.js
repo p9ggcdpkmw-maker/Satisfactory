@@ -106,7 +106,10 @@
     // eldeki stok: bedava ama üst sınırlı kaynak (-s >= -have)
     haveIds.forEach((i, j) => { const col = nR + rawIds.length + j; A[model.idx[i]][col] += 1; A[m + j][col] = -1; b[m + j] = -have[i]; });
     part.forEach(({ r, j, s }, q) => { const k = 60 / r.t; r.i.forEach(([i, a]) => (A[model.idx[i]][p0 + q] -= a * k)); r.o.forEach(([i, a]) => (A[model.idx[i]][p0 + q] += a * k)); A[m0 + q][j] = -1; b[m0 + q] = -s.n * clockOf(opts, r); });
-    const r = LP.solve(cRec.concat(cRaw, haveIds.map(() => 0), part.map(({ r, j }) => (opts.objective === 'power' ? cRec[j] / ampOf(opts, r).powerMult : opts.objective === 'best' ? bestCost(opts, r, slotsOf(opts, r), false) : cRec[j]))), A, b), plain = {};
+    const c = cRec.concat(cRaw, haveIds.map(() => 0), part.map(({ r, j }) => (opts.objective === 'power' ? cRec[j] / ampOf(opts, r).powerMult : opts.objective === 'best' ? bestCost(opts, r, slotsOf(opts, r), false) : cRec[j]))), plain = {};
+    // AWESOME Sink sıvı, gaz ve puansız eşya almaz: bunların fazlası hattı tıkar, o yüzden üretilen kadarı harcanır. Eldeki tariflerle olmuyorsa fazlaya izin verilir ve "yan ürün" uyarısı çıkar.
+    const tight = model.items.map((_, q) => q).filter(q => { const it = D.items[model.items[q]]; return it.f !== 'Solid' || !(it.s > 0); });
+    let r = LP.solve(c, A.concat(tight.map(q => A[q].map(v => -v))), b.concat(tight.map(q => -b[q]))); if (r.status !== 'optimal') r = LP.solve(c, A, b);
     if (r.status === 'optimal') part.forEach(({ j }, q) => { plain[j] = r.x[p0 + q]; r.x[j] += plain[j]; }); // x[j] = toplam makine eşdeğeri, plain[j] = Somersloop'suz kısmı
     return { r, plain, rawIds, haveIds, nR, A, b };
   }
@@ -226,7 +229,8 @@
       const needsWater = row.inputs.some(i => i.item === 'Desc_Water_C'), needsOil = row.inputs.some(i => i.item === 'Desc_LiquidOil_C');
       if (row.alt && (needsWater || needsOil || row.machine === 'Build_OilRefinery_C')) out.warnings.push({ type: 'altyapi', recipe: row.id, text: `${row.name}: ${[needsWater && 'su hattı', needsOil && 'petrol hattı', row.machineName].filter(Boolean).join(' ve ')} ister.` });
     });
-    out.surplus.forEach(s => out.warnings.push({ type: 'yan-urun', item: s.item, text: `${s.name} yan ürünü ${s.rate.toFixed(2)}/dk fazla. İşlenmez veya depolanmazsa fabrika tıkanır.` }));
+    const isT = new Set((opts.targets || []).map(t => t.item)); // sink: Sink'e gidebilir, hat tıkanmaz
+    out.surplus.forEach(s => { const it = D.items[s.item], sink = it.f === 'Solid' && it.s > 0; out.warnings.push({ type: 'yan-urun', item: s.item, sink, text: `${s.name} yan ürünü ${s.rate.toFixed(2)}/dk fazla${!sink ? '. İşlenmez veya depolanmazsa fabrika tıkanır.' : isT.has(s.item) ? ": Depot'a, dolunca AWESOME Sink'e gider." : ": fabrikanın AWESOME Sink'ine gider."}` }); });
     // kilit uyarısı: optimuma göre fark
     const locks = opts.locks || {};
     if (Object.keys(locks).length) {

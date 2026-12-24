@@ -107,6 +107,7 @@ body:not(.ayar) .layout>aside,body:not([data-tab="zincir"]) .layout>aside{displa
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .mcard{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--fic,#F28C28);border-radius:10px;padding:10px;display:grid;grid-template-columns:64px 1fr;gap:4px 10px;align-items:center}
 .mcard img{width:64px;height:64px;object-fit:contain;background:#0b1119;border-radius:8px;padding:4px}
+.noimg{display:grid;place-items:center;width:64px;height:64px;background:#0b1119;border-radius:8px;font-size:30px}.cn .noimg{width:40px;height:40px;font-size:20px}
 .mcard .mn{font-weight:700;font-size:14px;line-height:1.2}.mcard .cnt{font-size:22px;font-weight:800;color:#fff}.mcard .clk{display:inline-block;background:#0e3d3a;border:1px solid #20d6c6;border-radius:6px;padding:1px 8px;font-weight:700;font-size:13px;margin-left:6px}
 .mcard .rc{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.35}.mcard .sl{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
 .mcard .sl select{width:auto;padding:3px 6px}.mcard.sloop{border-left-color:#b78cff}
