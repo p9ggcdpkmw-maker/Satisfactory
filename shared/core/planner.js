@@ -239,14 +239,14 @@
       if (row.alt && (needsWater || needsOil || row.machine === 'Build_OilRefinery_C')) out.warnings.push({ type: 'altyapi', recipe: row.id, text: `${row.name}: ${[needsWater && 'su hattı', needsOil && 'petrol hattı', row.machineName].filter(Boolean).join(' ve ')} ister.` });
     });
     const isT = new Set((opts.targets || []).map(t => t.item)); // sink: Sink'e gidebilir, hat tıkanmaz
-    out.surplus.forEach(s => { const it = D.items[s.item], sink = it.f === 'Solid' && it.s > 0; out.warnings.push({ type: 'yan-urun', item: s.item, sink, text: `${s.name} yan ürünü ${s.rate.toFixed(2)}/dk fazla${!sink ? '. İşlenmez veya depolanmazsa fabrika tıkanır.' : isT.has(s.item) ? ": Depot'a, dolunca AWESOME Sink'e gider." : ": fabrikanın AWESOME Sink'ine gider."}` }); });
+    out.surplus.forEach(s => { const it = D.items[s.item], sink = it.f === 'Solid' && it.s > 0; out.warnings.push({ type: 'yan-urun', item: s.item, sink, text: `${s.name} yan ürünü ${s.rate.toFixed(2).replace('.', ',')}/dk fazla${!sink ? '. İşlenmez veya depolanmazsa fabrika tıkanır.' : isT.has(s.item) ? ": Depot'a, dolunca AWESOME Sink'e gider." : ": fabrikanın AWESOME Sink'ine gider."}` }); });
     // kilit uyarısı: optimuma göre fark
     const locks = opts.locks || {};
     if (Object.keys(locks).length) {
       const free = Object.assign({}, opts, { locks: {} }), mf = buildModel(free), Sf = solveModel(free, mf);
       if (Sf.r.status === 'optimal' && obj0 > Sf.r.obj * (1 + 1e-6)) {
         const d = (obj0 - Sf.r.obj) / Sf.r.obj * 100;
-        out.warnings.push({ type: 'verimsiz-secim', text: `Kilitli tarif seçimi, kilitsiz en iyiye göre ${costLabel(opts.objective)} %${d.toFixed(1)} fazla.`, pct: d });
+        out.warnings.push({ type: 'verimsiz-secim', text: `Kilitli tarif seçimi, kilitsiz en iyiye göre ${costLabel(opts.objective)} %${d.toFixed(1).replace('.', ',')} fazla.`, pct: d });
       }
     }
   }
