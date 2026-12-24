@@ -20,6 +20,11 @@ test('sahte kayıttan alanlar okunur; kişisel ad çıktıya girmez', () => {
   assert.ok(!JSON.stringify(ex).includes('GİZLİ'));
   assert.ok(ex.unknown.includes('depot') && ex.unknown.includes('phase'), 'olmayan alan bilinmiyor diye işaretlenir, uydurulmaz');
 });
+test('oyun ayarları: çarpanlar kayıttan okunur; kayıtta yoksa oyunun varsayılanı 1', () => {
+  assert.deepEqual(S.extract(fake()).mult, { power: 1, parts: 1, elevator: 1 }); const sv = fake();
+  sv.levels.L.objects.push({ typePath: '/x/BP_GameState.BP_GameState_C', instanceName: 'gs', properties: { mEnergyCostMultiplier: num(2), mPartsCostMultiplier: num(0.5), mSpacePartsCostMultiplier: num(10), mNodePuritySettings: { value: { value: 'ENodePuritySettings::NPS_Increase' } }, mNodeRandomization: { value: { value: 'ENodeRandomizationMode::NRM_Strict' } } } });
+  const ex = S.extract(sv); assert.deepEqual(ex.mult, { power: 2, parts: 0.5, elevator: 10 }); assert.deepEqual([ex.nodePurity, ex.nodeMix], ['NPS_Increase', 'NRM_Strict']);
+});
 test('özet: Depot kademesi, toplananlar ve en yakın toplanmamış Somersloop', () => {
   const ex = S.extract(fake()), sm = S.summarize(ex, D, C, DP);
   assert.deepEqual(sm.depot, { uploadPerMin: 60, stacks: 4 }); assert.equal(sm.collectedByType.sloop, 1);
@@ -28,11 +33,21 @@ test('özet: Depot kademesi, toplananlar ve en yakın toplanmamış Somersloop',
   assert.ok(!near.some(n => sm.collected['sloop:' + n.x + ',' + n.y]));
 });
 test('bozuk giriş hata verir, çökmez', () => { assert.equal(S.extract({}).ok, false); assert.equal(S.extract(null).ok, false); });
+test("save'deki düğümler: tür ve saflık kendi kaydından okunur, konuma göre listemize eşlenir; eşleşmeyen sayılır", () => {
+  const N = require('../shared/data/nodes.js').nodes, at = t => N.findIndex(n => n[2] === t), a = at('node'), w = at('frackingSatellite'), T = { node: '/x/BP_ResourceNode.BP_ResourceNode_C', frackingSatellite: '/x/BP_FrackingSatellite.BP_FrackingSatellite_C', frackingCore: '/x/BP_FrackingCore.BP_FrackingCore_C' };
+  const objs = N.filter(n => T[n[2]]).map(n => ({ typePath: T[n[2]], instanceName: 'n', transform: { translation: { x: n[3] + 100, y: n[4], z: n[5] } }, properties: {} })), save = fake(), put = i => objs[N.filter(n => T[n[2]]).indexOf(N[i])]; save.levels.L.objects.push(...objs);
+  let sm = S.summarize(S.extract(save), D, C, DP); assert.deepEqual(sm.nodeSet, {}, 'yazılmamış alan varsayılanı değiştirmez'); assert.equal(sm.nodeLost, 0);
+  const res = N[a][0] === 'Desc_SAM_C' ? 'Desc_Coal_C' : 'Desc_SAM_C'; put(a).properties = { mResourceClassOverride: ref('/G/SAM/' + res + '.' + res), mPurityOverride: { value: { type: 'EResourcePurity', value: 'RP_Inpure' } } }; put(w).transform.translation.x += 5000;
+  save.levels.L.objects.push({ typePath: '/x/Build_MinerMk3.Build_MinerMk3_C', instanceName: 'm', transform: { translation: { x: N[a][3], y: N[a][4], z: N[a][5] } }, properties: {} });
+  sm = S.summarize(S.extract(save), D, C, DP); assert.deepEqual(sm.nodeSet, { [a]: [res, 'impure'] }); assert.equal(sm.nodeLost, 2, 'yeri değişen düğüm iki listede de eşleşmez'); assert.deepEqual([sm.extractors[0].item, sm.extractors[0].purity], [res, 'impure'], 'kurulu madencinin cevheri kayıttaki tür');
+  const c = at('frackingCore'), yeni = N[c][0] === 'Desc_Water_C' ? 'Desc_LiquidOil_C' : 'Desc_Water_C'; put(c).properties = { mResourceClassOverride: ref('/G/X/' + yeni + '.' + yeni) }; sm = S.summarize(S.extract(save), D, C, DP);
+  const uydu = Object.entries(sm.nodeSet).filter(([i]) => N[i][2] === 'frackingSatellite'); assert.ok(uydu.length >= 4 && uydu.every(([i, v]) => v[0] === yeni && v[1] === N[i][1] && Math.hypot(N[i][3] - N[c][3], N[i][4] - N[c][4]) < 30000), 'türü yalnız merkezinde yazan kuyunun uyduları da o türden sayılır: ' + uydu.length);
+});
 const sav = path.join(__dirname, '../veri-ham/oyun/guncel.sav'), bundle = path.join(__dirname, '../assets/vendor/sf-save-parser.js');
 test('gerçek kayıt (yerel dosya varsa)', { skip: !fs.existsSync(sav) }, () => {
   const P = new Function(fs.readFileSync(bundle, 'utf8') + ';return SFSaveParser')(), b = fs.readFileSync(sav);
   const ex = S.extract(P.Parser.ParseSave('k', b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))), sm = S.summarize(ex, D, C, DP);
-  assert.equal(ex.build, 588266); assert.equal(ex.nodePurity, 'NPS_AllPure'); assert.deepEqual(ex.unknown, []); assert.ok(ex.buildings.length > 500);
+  assert.equal(ex.build, 588266); assert.equal(ex.nodePurity, 'NPS_AllPure'); assert.equal(sm.nodeLost, 0, 'kayıttaki 594 düğümün hepsi listemizle aynı yerde'); assert.ok(ex.nodes.length === 594 && Object.values(sm.nodeSet).every(v => v[1] === 'pure')); assert.deepEqual(ex.unknown, []); assert.ok(ex.buildings.length > 500);
   assert.ok(ex.extractors.length > 50 && ex.generators.length > 50); assert.ok(sm.usedNodes.length > 20, 'kurulu çıkarıcılar düğüme eşlendi'); assert.ok(sm.installedMW > 1000 && sm.plants.Build_GeneratorFuel_C > 0);
   assert.ok(sm.altOpen.length + sm.altClosed.length === D.recipes.filter(r => r.alt).length && sm.altOpen.length > 0);
   assert.equal(sm.collectedByType.harddrive, ex.lootedDropPods, 'açılmış her kapsül (GUID ile) haritadaki bir Hard Drive konumuna eşlendi');

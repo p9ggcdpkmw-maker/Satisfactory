@@ -85,3 +85,7 @@ test('Somersloop yuvaları oyunda doğrulanan değerler (Smelter 1: Docs 0 diyor
     assert.equal(m.sloops, v, n);
   }
 });
+test('kaynak JSON\'da eksik iki MAM araştırması ve Alien DNA Capsule: araştırma toplamı High-Speed Connector 240, kapsül Sink\'e girer, Alien Protein girmez', () => {
+  assert.equal(D.schematics.length, 571); assert.equal(D.schematics.filter(s => s.t === 'MAM').flatMap(s => s.cost).filter(([i]) => i === 'Desc_HighSpeedConnector_C').reduce((a, [, n]) => a + n, 0), 240);
+  assert.ok(D.items.Desc_AlienDNACapsule_C.s > 0); ['Desc_AlienProtein_C', 'Desc_CrystalShard_C', 'Desc_FicsoniumFuelRod_C'].forEach(i => assert.equal(D.items[i].s, 0));
+});

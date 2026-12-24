@@ -46,3 +46,25 @@ test('kendi kendine başlamayan döngü: Recycled Rubber ve Recycled Plastic; to
 test('hız yazısı 4 ondalık ve yukarı yuvarlanır: yazılan hız hesaplanandan az değildir', () => {
   [0.7422951, 2.5, 1 / 3, 0.010000001].forEach(x => { const v = +G.pct(x).replace(',', '.'); assert.ok(v >= x * 100 - 1e-7 && v - x * 100 < 1.01e-4, x + ' ' + v); }); assert.equal(G.pct(2.5), '250');
 });
+test('hiçbir adım tarifinin ham dosyadaki açılışından önce listelenmez', () => {
+  fs.forEach(f => f.steps.forEach(s => { const t = G.recipeTier(s.id); assert.ok(t < 99 && S.tier[f.letter + s.n] >= t, s.recipe + ' ' + S.tier[f.letter + s.n] + ' < ' + t); }));
+});
+test('şalter atmadan geçiş: yazılan ilk hızlar, yazılan sayıda asıl santrali besler ve eldeki güce sığar', () => {
+  const st = R.start, main = S.main, on = k => { const [l, n] = [k[0], +k.slice(1)], s = fs.find(f => f.letter === l).steps.find(x => x.n === n), v = st.steps[k]; return v ? v.n * v.clock / ((s.full + (s.count > s.full ? s.clockLast : 0)) * s.clock) : 0; };
+  assert.ok(Object.keys(st.steps).length > 1 && Object.values(st.steps).every(v => !v || (v.n >= 1 && v.clock >= 0.01 && v.clock <= 2.5 + 1e-9))); assert.ok(st.needMW <= R.have[R.tier - 1]);
+  const make = fs.flatMap(f => f.steps.filter(s => s.out[0].item === main.fuel).map(s => s.out[0].rate * on(f.letter + s.n))).reduce((a, b) => a + b, 0); assert.ok(make >= st.plants * main.rate / main.count * (1 - 1e-6), make + ' yakıt, ' + st.plants + ' santral');
+  // Küçük santral azsa eksik gücü söyler; o kadarı eklenince zincir çalışır
+  const few = pl.map(p => (p.gen === 'Build_GeneratorCoal_C' ? Object.assign({}, p, { count: p.count - 1, rate: p.rate * (1 - 1 / p.count), water: p.water * (1 - 1 / p.count) }) : p)), Q = LN.ramp(fs, LN.stages(fs, few), few, mk); assert.equal(R.startGap, 0); assert.ok(Q.start === null && Q.startGap > 0); assert.ok(LN.ramp(fs, LN.stages(fs, few), few, Object.assign({ installed: Q.startGap + 1 }, mk)).start);
+});
+test('Depot ve Sink malzemesi: depolanan eşya başına bir Uploader ve sandık, taşan yol için Smart Splitter, Sink sayısı zincirdeki kadar', () => {
+  const q = id => (ch.infra.rows.find(r => r.id === id) || { count: 0 }).count, sends = fs.flatMap(f => f.sends), dep = sends.filter(s => s.depot > 1e-6);
+  assert.ok(dep.length > 40); assert.equal(q('uploader'), dep.length); assert.equal(q('chest'), dep.length); assert.ok(q('smartSplitter') >= dep.length && q('smartSplitter') <= 2 * sends.length); assert.equal(q('sink'), fs.reduce((a, f) => a + (f.sink ? f.sink.count : 0), 0));
+});
+test('aynı eşya hem burada yapılıp fazlası Depot\'a gidiyor hem başka fabrikadan geliyorsa: oklar yalnız burada harcanan payı gösterir', () => {
+  const it = 'Desc_ModularFrameFused_C', st = (n, i, o) => ({ n, id: 'R' + n, machineId: 'Build_Blender_C', count: 1, powerMW: 1, water: 0, in: i, out: o }), f = { letter: 'A', name: 'A', miners: [], steps: [st(1, [], [{ item: it, name: it, rate: 10 }]), st(2, [{ item: it, name: it, rate: 8 }], [{ item: 'Desc_SpaceElevatorPart_8_C', name: 'x', rate: 1 }])], ins: [{ item: it, name: it, from: 1, letter: 'B', rate: 5 }], sends: [{ item: it, made: 10, own: 3, to: [] }] };
+  const fl = LN.split(f).flatMap(l => l.flow).filter(e => e.item === it), of = a => fl.filter(e => (e.a === 's1') === a).reduce((q, e) => q + e.rate, 0); assert.ok(Math.abs(of(true) - 3) < 1e-9 && Math.abs(of(false) - 5) < 1e-9, JSON.stringify(fl));
+});
+test('yakıtı iki Tier\'da yapılan santral, yakıt yettiğinde kurulur: azı Tier 8\'de gelse de 72 santral Tier 9\'u bekler', () => {
+  const fuel = 'Desc_RocketFuel_C', st = (n, rate) => ({ n, in: [], out: [{ item: fuel, rate }] }), facs = [{ letter: 'A', steps: [st(1, 62), st(2, 688)] }], p = rate => ({ gen: 'Build_GeneratorFuel_C', fuel, rate }), tier = { A1: 8, A2: 9 };
+  assert.equal(LN.plantTier(p(750), facs, tier), 9); assert.equal(LN.plantTier(p(60), facs, tier), 8);
+});

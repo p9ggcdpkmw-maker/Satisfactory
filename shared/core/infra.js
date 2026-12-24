@@ -1,4 +1,4 @@
-// Altyapı: planın ray, durak, tren, direk, asansör, ayırıcı, fabrika içi bant/boru ve temel ihtiyacı; trenlerin elektriği.
+// Altyapı: planın ray, durak, tren, direk, asansör, ayırıcı, Depot ve Sink, fabrika içi bant/boru ve temel ihtiyacı; trenlerin elektriği.
 // Birim maliyet ve MW oyun dosyasından (shared/data/infra.js). Adetler tahmin: ağ geometrisi `chain`den, fabrika içi parçalar örnek kaydın makine başına oranından. Durum: estimated.
 (function (g) {
   const I = g.SFInfra || require('../data/infra.js'), D = g.SFData || require('../data/gamedata.js');
@@ -40,6 +40,11 @@
     add('powerTower', lineM ? lineM / C.towerM + P.length - 1 : 0, 'guc'); add('powerPole', feedM / C.poleM, 'guc'); add('cable', (lineM + feedM) / C.perM, 'guc');
     // Pompa: su boruları (paketlenen suda yok) ve öbür sıvı boruları (chain'in hesabı).
     pw('pump', add('pump', (ch.factories || []).reduce((s, f) => { const l = f.waterLift; return s + (l && l.verdict === 'pompa' && !f.waterPack ? pumps(l.dzM, l.pipes) : 0) + (f.rawIn || []).reduce((a, x) => a + x.stations.reduce((b, q) => b + (q.pumps || 0), 0), 0); }, 0) + (ch.links || []).reduce((s, l) => s + ((l.transport || {}).pumps || 0), 0), 'guc'));
+    // Depot ve Sink: depolanan her eşyaya bir Uploader, bir sandık ve taşanı ayıran Smart Splitter (makine de kullanıyorsa iki: önce makineler, sonra Depot, en son Sink); hattın üstündeki sandık yalnız sandıktır.
+    const S = (ch.factories || []).flatMap(f => f.sends || []), dep = S.filter(s => s.depot > 1e-6);
+    add('uploader', dep.length, 'depo'); add('chest', dep.length + S.filter(s => s.line).length, 'depo');
+    add('smartSplitter', S.reduce((n, s) => n + (s.depot + s.overToSink > 1e-6 && (s.own + s.burn > 1e-6 || s.to.length) ? 1 : 0) + (s.depot > 1e-6 && !s.sinkBlocked ? 1 : 0), 0), 'depo');
+    add('sink', (ch.factories || []).reduce((n, f) => n + (f.sink ? f.sink.count : 0), 0), 'depo');
     // Fabrika içi: örnek kaydın makine başına oranı x üretim makinesi.
     const mach = (ch.factories || []).reduce((s, f) => s + f.steps.reduce((a, x) => a + x.count, 0), 0);
     Object.entries(I.ratio).forEach(([k, per]) => {

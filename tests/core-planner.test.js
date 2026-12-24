@@ -150,3 +150,13 @@ test("'best' + prefer: hazır plandaki tarifler kalır, listede olmayan tarif an
   const other = D.recipes.find(r => r.o[0][0] === 'Desc_Motor_C' && r.id !== motor && r.o.length === 1), lock = P.plan(Object.assign({}, b, { targets: [{ item: 'Desc_Motor_C', rate: 40 }], prefer, locks: { Desc_Motor_C: other.id } }));
   assert.ok(lock.ok && ids(lock).includes(other.id));
 });
+test("Somersloop'lu makine yarım kalmaz: tek hızla kurulan satır yazılan çıktıyı verir, sıvı yan ürün artmaz", () => {
+  const MC = require('../shared/core/machine.js'), b = { explain: false, objective: 'best', clock: 2.5, evenClock: true }, silica = D.recipes.filter(r => r.o[0][0] === 'Desc_Silica_C').map(r => r.id);
+  [ // katı ürün: makine doldurulur, küçük fazla kalır; sıvı yan ürünlü tarif: Somersloop'lu makine azaltılıp yeniden çözülür
+    ['Recipe_DarkMatter_C', { targets: [{ item: 'Desc_QuantumOscillator_C', rate: 5 }], locks: { Desc_DarkMatter_C: 'Recipe_DarkMatter_C' }, sloops: { Recipe_DarkMatter_C: { k: 2, n: 1 } } }],
+    ['Recipe_AluminumScrap_C', { targets: [{ item: 'Desc_Silica_C', rate: 300 }, { item: 'Desc_AluminumScrap_C', rate: 1300 }], forbid: silica, mix: { m: 1, p: 0.02, q: 1e-3 }, locks: { Desc_AluminumScrap_C: 'Recipe_AluminumScrap_C' }, sloops: { Recipe_AluminumScrap_C: { k: 2, n: 1 } } }],
+  ].forEach(([id, o]) => { const p = P.plan(Object.assign({}, b, o)), r = p.rows.find(x => x.id === id), rec = D.recipes.find(x => x.id === id), m = MC.boost(r.machine, 2).outMult, n = r.sloops ? r.sloopN : 0, net = {}; assert.ok(p.ok);
+    const built = rec.o[0][1] * 60 / rec.t * (n * r.clock * m + (r.exact - n * r.clock)); assert.ok(Math.abs(built - r.outputs[0].rate) < 1e-6, `${r.name}: kurulunca ${built}, yazan ${r.outputs[0].rate}`);
+    p.rows.forEach(y => { y.outputs.forEach(q => { net[q.item] = (net[q.item] || 0) + q.rate; }); y.inputs.forEach(q => { net[q.item] = (net[q.item] || 0) - q.rate; }); });
+    o.targets.forEach(t => assert.ok(net[t.item] >= t.rate - 1e-6)); Object.keys(net).filter(i => D.items[i].f !== 'Solid' && !(i in P.RAW)).forEach(i => assert.ok(Math.abs(net[i]) < 1e-6, i)); });
+});

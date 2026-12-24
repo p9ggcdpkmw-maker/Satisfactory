@@ -8,7 +8,7 @@ test('akış şeması: oklar dengeli, hedefe ulaşır', () => {
   g.edges.filter(e => !e.back).forEach(e => assert.ok(g.nodes.find(n => n.id === e.from).col < g.nodes.find(n => n.id === e.to).col, 'soldan sağa'));
 });
 test('akış şeması odağı: ortak fabrika hedefler arasında paylanır', () => {
-  const s = F.blank(); s.targets = [{ item: 'Desc_IronPlate_C', rate: 60 }, { item: 'Desc_IronRod_C', rate: 30 }]; const c = F.compute(s), g = Dg.build(c.plan, s.targets);
+  const s = F.blank(); s.fuelInPlan = false; s.targets = [{ item: 'Desc_IronPlate_C', rate: 60 }, { item: 'Desc_IronRod_C', rate: 30 }]; const c = F.compute(s), g = Dg.build(c.plan, s.targets);
   const a = Dg.focus(g, 'Desc_IronPlate_C'), b = Dg.focus(g, 'Desc_IronRod_C');
   assert.ok(a && b); assert.ok(Math.abs(a.edges.filter(e => e.to === 'out:Desc_IronPlate_C').reduce((x, e) => x + e.rate, 0) - 60) < 1e-6);
   const ing = n => n.id === 'raw:Desc_OreIron_C';

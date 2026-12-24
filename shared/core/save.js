@@ -9,6 +9,7 @@
     .map(s => { const it = s.properties && s.properties.Item && s.properties.Item.value; return { item: tail(it && it.itemReference && it.itemReference.pathName), n: val(s.properties.NumItems) || 0 }; })
     .filter(s => s.item && s.n > 0);
   const sum = list => { const o = {}; list.forEach(s => { o[s.item] = (o[s.item] || 0) + s.n; }); return o; };
+  const NODE = { BP_ResourceNode_C: 'node', BP_FrackingSatellite_C: 'frackingSatellite', BP_FrackingCore_C: 'frackingCore' }, PURITY = { RP_Inpure: 'impure', RP_Normal: 'normal', RP_Pure: 'pure' }; // RP_Inpure: oyunun kendi yazımı
   const PRODUCTION = /^Build_(Smelter|Constructor|Assembler|Foundry|Manufacturer|OilRefinery|Blender|HadronCollider|Converter|QuantumEncoder|Packager)/;
 
   // save: Parser.ParseSave çıktısı. Dönüş: { ok, build, ... } veya { ok:false, error }.
@@ -36,9 +37,12 @@
     const gp = first(/BP_GamePhaseManager_C$/), ph = p => { const m = /Phase_(\d+)/.exec(ref(p)); return m ? +m[1] : null; };
     out.phase = gp ? { current: ph(gp.properties.mCurrentGamePhase), target: ph(gp.properties.mTargetGamePhase) } : (out.unknown.push('phase'), null);
 
-    // Oyun ayarı: düğüm saflığı (ENodePuritySettings::NPS_*) save'de var; Space Elevator/tarif/güç çarpanları bulunamadı (GameRules boş), o yüzden okunmaz.
-    const gst = first(/BP_GameState_C$/), np = gst && gst.properties.mNodePuritySettings && gst.properties.mNodePuritySettings.value;
-    out.nodePurity = np && np.value ? String(np.value).replace(/^.*::/, '') : (out.unknown.push('nodePurity'), null);
+    // Oyun ayarları (AFGGameState): düğüm saflığı (ENodePuritySettings::NPS_*) ve maliyet çarpanları. Oyun, varsayılanında kalan ayarı kayda yazmaz: yoksa 1.
+    const gst = first(/BP_GameState_C$/), mul = k => { const v = gst && val(gst.properties[k]); return typeof v === 'number' ? v : 1; }, en = (k, dflt) => { const v = gst && gst.properties[k] && gst.properties[k].value; return v && v.value ? String(v.value).replace(/^.*::/, '') : dflt; };
+    out.nodePurity = gst ? en('mNodePuritySettings', 'NPS_NoChange') : (out.unknown.push('nodePurity'), null); out.nodeMix = en('mNodeRandomization', 'NRM_None');
+    out.mult = { power: mul('mEnergyCostMultiplier'), parts: mul('mPartsCostMultiplier'), elevator: mul('mSpacePartsCostMultiplier') };
+    // Oyun, saflık ve tür karıştırma ayarlarının sonucunu her düğümün kendi kaydına yazar; düğümün yeri değişmez. Yazılmamış alan null: haritanın varsayılanı geçerli.
+    out.nodes = []; objs.forEach(o => { const type = NODE[tail(o.typePath || '')], t = type && o.transform && o.transform.translation; if (!t) return; const pu = val(o.properties.mPurityOverride); out.nodes.push({ type, x: t.x, y: t.y, z: t.z, res: tail(ref(o.properties.mResourceClassOverride)) || null, purity: PURITY[pu && pu.value] || null }); });
     const se = first(/Build_SpaceElevator_C$/);
     out.elevatorDelivered = se && se.properties.mInputInventory ? sum(stacks(byName.get(ref(se.properties.mInputInventory)))) : (out.unknown.push('elevator'), null);
 
@@ -95,13 +99,18 @@
     (C.items || []).forEach(it => { const [type, x, y, , nm, gd] = it; if ((nm && names.has(nm)) || (gd && guids.has(gd))) { collected[type + ':' + Math.round(x) + ',' + Math.round(y)] = true; byType[type] = (byType[type] || 0) + 1; } });
     // Kurulu çıkarıcı -> en yakın aynı tür düğüm (nodes.js; <= 30 m yoksa eşlenmez). Fracking: merkez (Smasher) çekirdek düğümüne. Santral: kurulu MW (gamedata ortalaması, clock ile).
     const NS = (typeof SFNodes !== 'undefined' && SFNodes) || g.SFNodes || (typeof require !== 'undefined' ? require('../data/nodes.js') : null), nodes = NS ? NS.nodes : [];
+    // Kayıttaki düğüm -> bizim listemizdeki aynı tür en yakın düğüm (<= 10 m). nodeSet: haritanın varsayılanından farklı olanlar { indeks: [eşya, saflık] }; nodeLost: iki listenin eşleşmeyen düğümleri (oyun güncellemesi yer değiştirmişse 0'dan büyük olur).
+    const nodeSet = {}, seen = new Set(), cores = (ex.nodes || []).filter(o => o.type === 'frackingCore'); let nodeLost = 0;
+    const well = o => cores.reduce((a, c) => { const d = Math.hypot(c.x - o.x, c.y - o.y); return a && a.d <= d ? a : { d, res: c.res }; }, null); // kuyunun türü yalnız merkezinde yazıyorsa uyduları da o türdendir
+    (ex.nodes || []).forEach(o => { let best = null; nodes.forEach((n, i) => { if (n[2] !== o.type) return; const d = Math.hypot(n[3] - o.x, n[4] - o.y, n[5] - o.z); if (d <= 1000 && (!best || d < best.d)) best = { i, d }; }); if (!best) { nodeLost++; return; } seen.add(best.i); const n = nodes[best.i], v = [o.res || o.type === 'frackingSatellite' && cores.length && well(o).res || n[0], o.purity || n[1]]; if (v[0] !== n[0] || v[1] !== n[1]) nodeSet[best.i] = v; });
+    if (seen.size) nodeLost += nodes.filter((n, i) => Object.values(NODE).includes(n[2]) && !seen.has(i)).length;
     const kindOf = m => (/Miner/.test(m) ? ['node'] : /OilPump/.test(m) ? ['node'] : /Smasher/.test(m) ? ['frackingCore'] : null);
     const extractors = (ex.extractors || []).map(e => { const kinds = kindOf(e.machine); let best = null;
-      if (kinds && e.x != null) nodes.forEach((n, i) => { if (!kinds.includes(n[2])) return; const d = Math.hypot(n[3] - e.x, n[4] - e.y); if (d <= 3000 && (!best || d < best.d)) best = { node: i, item: n[0], purity: n[1], d }; });
-      return { machine: e.machine, clock: e.clock, node: best ? best.node : null, item: best ? best.item : null, purity: best ? best.purity : null }; });
+      if (kinds && e.x != null) nodes.forEach((n, i) => { if (!kinds.includes(n[2])) return; const d = Math.hypot(n[3] - e.x, n[4] - e.y); if (d <= 3000 && (!best || d < best.d)) best = { node: i, d }; });
+      const [item, purity] = best ? nodeSet[best.node] || nodes[best.node] : [null, null]; return { machine: e.machine, clock: e.clock, node: best ? best.node : null, item, purity }; });
     const plants = {}; let installedMW = 0; (ex.generators || []).forEach(gn => { plants[gn.machine] = (plants[gn.machine] || 0) + 1; const m = D.machines[gn.machine]; if (m && m.gen) installedMW += m.gen.mw * gn.clock; });
     return {
-      extractors, usedNodes: [...new Set(extractors.filter(e => e.node != null).map(e => e.node))], plants, installedMW,
+      extractors, nodeSet, nodeLost, usedNodes: [...new Set(extractors.filter(e => e.node != null).map(e => e.node))], plants, installedMW,
       altOpen: altOpenIds, altClosed: alts.filter(r => !open.has(r.id)).map(r => r.id),
       depot: DP.fromSchematics(ex.schematics), collected, collectedByType: byType,
       sloops: { inventory: (ex.player && ex.player.inventory.Desc_WAT1_C) || 0, depot: ex.depotStock.Desc_WAT1_C || 0 },

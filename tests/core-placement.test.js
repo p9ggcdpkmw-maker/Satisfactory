@@ -39,3 +39,7 @@ test('tek hücre yetmeyen modül için ek hücreler önerilir', () => {
   sh.forEach(m => { assert.ok(Array.isArray(m.extraCells)); assert.ok(m.extraCells.length > 0 || m.cands.length <= 1); });
   r.modules.filter(m => !m.shortfall && m.cands && m.cands.length).forEach(m => assert.deepEqual(m.extraCells, []));
 });
+test('madenci hızı üst sınırdır: seçilen düğümler ne genel ne eşyaya özel hızı aşar', () => {
+  const CH = require('../shared/core/chain.js'), c = F.compute(mk({ targets: [{ item: id('Heavy Modular Frame'), rate: 20 }] })), top = o => Object.fromEntries(Object.entries(CH.build(c.plan, Object.assign({ hub: true, place: true, quick: true }, o)).placement.nodes).map(([i, a]) => [i, Math.max(...a.map(n => n.clock))]));
+  assert.ok(Object.values(top({ minerClock: 1 })).every(v => v <= 1 + 1e-9)); const t = top({ minerClock: 2.5, minerClocks: { Desc_OreIron_C: 1 } }); assert.ok(t.Desc_OreIron_C <= 1 + 1e-9 && top({ minerClock: 2.5 }).Desc_OreIron_C > 1);
+});

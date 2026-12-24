@@ -8,6 +8,7 @@ const en = load('en-US.json'), tr = Object.fromEntries(load('tr.json').map(c => 
 const WANT = { rail: ['RailroadTrack'], station: ['TrainStation', 'Build_TrainStation_C'], platform: ['TrainDockingStation', 'Build_TrainDockingStation_C'], platformFluid: ['TrainDockingStationLiquid', 'Build_TrainDockingStationLiquid_C'], loco: ['Locomotive'], wagon: ['FreightWagon'], signal: ['RailroadBlockSignal'],
   truckStation: ['TruckStation', 'Build_TruckStation_C'], truck: ['Truck'], dronePort: ['DroneStation', 'Build_DroneStation_C'], drone: ['DroneTransport'],
   splitter: ['ConveyorAttachmentSplitter'], merger: ['ConveyorAttachmentMerger'], beltPole: ['ConveyorPole'], beltPoleStack: ['ConveyorPoleStackable'], powerPole: ['PowerPoleMk1'], powerWall: ['PowerPoleWall'], pipeSupport: ['PipeSupport'], foundation: ['Foundation_8x1_01'], wall: ['Wall_Concrete_8x4'], window: ['Wall_Concrete_8x4_Window_01'], pillar: ['PillarMiddle_Concrete'], cable: ['PowerLine'], powerTower: ['PowerTower'], pump: ['PipelinePumpMK2', 'Build_PipelinePumpMk2_C'],
+  uploader: ['CentralStorage'], smartSplitter: ['ConveyorAttachmentSplitterSmart'], chest: ['StorageContainerMk2'], sink: ['ResourceSink'],
   lift1: ['ConveyorLiftMk1'], lift2: ['ConveyorLiftMk2'], lift3: ['ConveyorLiftMk3'], lift4: ['ConveyorLiftMk4'], lift5: ['ConveyorLiftMk5'] };
 const parts = {};
 for (const [k, [r, b]] of Object.entries(WANT)) {

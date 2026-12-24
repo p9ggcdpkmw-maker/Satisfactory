@@ -19,7 +19,7 @@
       const mu = G.unlockOf(G.bRec(r.machine || '')), mn = r.machineName || r.machine;
       if (r.machine && mu.tier != null && mu.tier > tier) add('m' + r.machine, `${mn} Tier ${mu.tier}'de açılır (profil Tier ${tier}); ${r.name} bu Tier'da kurulamaz.`);
       if (r.alt) { const a = G.altTier(r.id); if (!a.ok) add('r' + r.id, `${r.name}: alternatif tarif hiçbir yerde açılmıyor görünüyor.`); else if (a.buildTier > tier) add('r' + r.id, `${r.name} alternatifi Tier ${a.buildTier}'den önce kurulamaz (Tier ${tier} profilinde).`); }
-      else { const u = G.unlockOf(r.id); if (u.tier != null && u.tier > tier) add('r' + r.id, `${r.name} tarifi Tier ${u.tier}'de açılır (profil Tier ${tier}).`); }
+      else { const u = G.recipeTier(r.id); if (u > tier && u < 99) add('r' + r.id, `${r.name} tarifi Tier ${u}'de açılır (profil Tier ${tier}).`); }
     });
     const fl = i => D.items[i] && D.items[i].f !== 'Solid', lim = limits(tier);
     if (!lim.pipeMk && (plan.raw.some(r => fl(r.item)) || plan.rows.some(r => r.inputs && r.inputs.some(x => fl(x.item))))) add('pipe', `Boru hattı Tier ${G.unlockOf('Recipe_Pipeline_C').tier}'te açılır (profil Tier ${tier}); sıvı/gaz taşıyan adımlar bu Tier'da kurulamaz.`);

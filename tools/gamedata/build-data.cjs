@@ -8,6 +8,8 @@ const r2 = n => Math.round(n * 1e6) / 1e6;
 
 const ITEMS = {};
 for (const i of items) ITEMS[i.id] = { n: i.name, f: i.form, s: i.sinkPoints || 0, e: i.energyValue || 0, ...(i.isFicsmas ? { fic: 1 } : {}), ...(i.radioactiveDecay ? { rad: i.radioactiveDecay } : {}) };
+// Alien DNA Capsule'ün normal Sink puanı 0'dır ama Sink onu alır (oyunun eşya metni); puanı ayrı DNA sayacına gider (1.000, satisfactory.wiki.gg). 0 kalırsa plan "Sink'e giremez" der.
+ITEMS.Desc_AlienDNACapsule_C.s = 1000;
 
 const MACH = {};
 const mk = (b, kind) => ({ n: b.name, kind, mw: b.powerConsumption || 0, exp: b.powerConsumptionExponent ?? null, sloops: b.somersloopSlots || 0, sexp: b.somersloopPowerConsumptionExponent ?? null, cost: (b.buildCost || []).map(c => [c.resource, c.amount]) });
@@ -36,6 +38,10 @@ for (const r of recs) {
 }
 const SCH = schs.map(s => ({ id: s.id, n: s.name, tier: s.tier, t: s.type, dep: s.dependencies, cost: s.cost.map(c => [c.resource, c.amount]),
   rec: s.unlocks.filter(u => u.type === 'Recipe').flatMap(u => u.scripts) }));
+
+// Kullanıcının Docs dosyasında (1.2.5.3) olup kaynak JSON'da olmayan iki MAM araştırması; araştırma toplamları (hedef adetler) bunlarsız eksik kalır.
+SCH.push({ id: 'Research_Caterium_5_2_C', n: 'Upgraded Power Connectors', tier: 3, t: 'MAM', dep: [], cost: [['Desc_Computer_C', 15], ['Desc_HighSpeedConnector_C', 50], ['Desc_HighSpeedWire_C', 500]], rec: [] },
+  { id: 'Research_Alien_PortalPotty_C', n: 'SPWN', tier: 0, t: 'MAM', dep: [], cost: [['Desc_WAT2_C', 1], ['Desc_SAMFluctuator_C', 11], ['Desc_SteelPipe_C', 20]], rec: ['Recipe_PortalPotty_C'] });
 
 const META = {
   claimedGameVersion: '1.2.5.3',

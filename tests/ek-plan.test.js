@@ -23,7 +23,9 @@ test('makineyle yapılabilen her katı eşya ana planda ya da ek fabrikada birik
 });
 test('nükleer atığın tamamı harcanır, sıvı artmaz', () => {
   ['Desc_NuclearWaste_C', 'Desc_PlutoniumWaste_C'].concat(Object.keys(net).filter(i => D.items[i].f !== 'Solid' && !(i in P.RAW))).forEach(i => assert.ok(Math.abs(net[i]) < 1e-6, n(i) + ' ' + net[i]));
+  assert.ok(f.sends.every(s => !(s.left > 1e-6)), 'kendi çıkışını yiyen tarif (Encased Uranium Cell) artan yazmaz');
 });
+test('hiçbir satır oyundaki en düşük hızın (%1) altında değil', () => { c.plan.rows.forEach(r => assert.ok(r.exact >= 0.01 * (1 - 1e-6), r.name + ' ' + r.exact)); });
 test('ana planın madenini ve yerini kullanmaz; gömülü ana plan bilgisi güncel', () => {
   assert.equal(R.main.k, A.key); assert.deepEqual(R.main.n, nodesOf(mainCh)); R.main.a.forEach((b, i) => { const x = mainCh.factories[i]; assert.deepEqual([b.letter, b.x, b.y], [x.letter, x.pos.x, x.pos.y]); assert.ok(Math.abs(b.sizeM - x.site.sizeM) <= 5); });
   const own = nodesOf(ch); assert.ok(own.length > 8 && own.every(i => !R.main.n.includes(i))); R.main.a.forEach(b => assert.ok(Math.max(Math.abs(f.pos.x - b.x), Math.abs(f.pos.y - b.y)) >= (f.site.sizeM + b.sizeM) * 50, b.letter));

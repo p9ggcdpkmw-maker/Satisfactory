@@ -21,10 +21,11 @@
   const biomesOf = (gx, gy) => BIOMES.filter(b => gx >= b[1] && gx <= b[3] && gy >= b[2] && gy <= b[4]).map(b => b[0]);
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) / 100; // metre (yatay)
   const nodes = N.nodes.map(([res, purity, type, x, y, z], i) => ({ i, res, purity, type, x, y, z, cell: cellOf(x, y) }));
-  // Save'deki "düğüm saflığı" oyun ayarı: hepsi saf/normal/bozuk ise düğümler buna göre sayılır. Başka ayar (artır/azalt/rastgele) düğüm bazında bilinmediğinden uygulanmaz.
-  const P0 = nodes.map(n => n.purity), FORCE = { NPS_AllPure: 'pure', NPS_AllNormal: 'normal', NPS_AllImpure: 'impure' };
+  // Save'in haritası: over = kayıtta türü ya da saflığı farklı düğümler { indeks: [eşya, saflık] } (save.js nodeSet), setting = oyunun saflık ayarı. Eski sürümün sakladığı özette over yoktur; o zaman ayar tek başına uygulanır (yalnız hepsi saf/normal/bozuk). Sıcak su kaynağının saflığı ayardan etkilenmez.
+  const N0 = nodes.map(n => [n.res, n.purity]), FORCE = { NPS_AllPure: 'pure', NPS_AllNormal: 'normal', NPS_AllImpure: 'impure' };
   const minable = n => n.type === 'node' || n.type === 'frackingSatellite'; // kuyu merkezine (frackingCore) ve elle toplanan yatağa çıkarıcı kurulmaz
-  let forced = null; const setPurity = s => { forced = FORCE[s] || null; nodes.forEach((n, i) => { n.purity = n.type === 'geyser' ? P0[i] : forced || P0[i]; }); return forced; };
+  let mapSig = null; const setNodes = (over, setting) => { const f = FORCE[setting] || null, o = over && Object.keys(over).length ? over : null; mapSig = o ? 'save' + [...JSON.stringify(o)].reduce((a, c) => (a * 31 + c.charCodeAt()) % 1e9, 7) : f; nodes.forEach((n, i) => { [n.res, n.purity] = o && o[i] || [N0[i][0], n.type === 'geyser' ? N0[i][1] : f || N0[i][1]]; }); nodeHay = hayOf(); };
+  const changed = () => { const say = k => nodes.filter((n, i) => minable(n) && [n.res, n.purity][k] !== N0[i][k]).length; return { res: say(0), purity: say(1) }; }; // varsayılan haritadan farklı düğüm sayısı (çıkarıcı kurulabilenler)
   let blocked = new Set(); // kurulu çıkarıcıların düğümleri (save): plan başka düğüm önerir; nodes dizisi indeksi
   let claimed = new Set(); // ortak düğüm havuzu: üst öncelikli hesabın (güç/inşaat/ana hedef) aldığı düğümler; yalnız alt öncelikli (nükleer) hesap sırasında kurulur
   const setBlocked = a => { blocked = new Set(a || []); }, setClaimed = a => { claimed = new Set(a || []); }, isBlocked = i => blocked.has(i) || claimed.has(i);
@@ -106,7 +107,7 @@
   // Arama: boşlukla ayrılmış her sözcük eşleşmeli (kaynak adı, saflık, tür, hücre X3Y1, biyom). Dönüş: düğüm ve toplanabilir dizinleri.
   const CNAME = { sloop: 'somersloop', mercer: 'mercer sphere', slug_blue: 'power slug mavi blue', slug_yellow: 'power slug sarı yellow', slug_purple: 'power slug mor purple', harddrive: 'hard drive' };
   const hay = (name, purity, type, cell) => [name, purity, type, cell.label, ...biomesOf(cell.gx, cell.gy)].join(' ').toLowerCase().split(/[\s()]+/); // sözcük başı eşleşir: "pure", "impure"i bulmaz
-  const nodeHay = nodes.map(n => hay((D.items[n.res] || { n: n.res }).n, n.purity, n.type, n.cell));
+  const hayOf = () => nodes.map(n => hay((D.items[n.res] || { n: n.res }).n, n.purity, n.type, n.cell)); let nodeHay = hayOf();
   const collHay = COLL.map(c => hay(CNAME[c.type] || c.type, '', 'toplanabilir', c.cell));
   function search(q) {
     const toks = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -127,17 +128,17 @@
   const MISSING_W = 1000;
   function scarcity(region) {
     const mk = res => ({ res, count: 0, pure: 0, normal: 0, impure: 0, cap: 0 }), all = {}, t = {};
-    nodes.forEach(n => { if (!minable(n)) return; all[n.res] || (all[n.res] = mk(n.res));
+    nodes.forEach((n, i) => { if (!minable(n)) return; const r0 = N0[i][0]; all[r0] || (all[r0] = mk(r0)); /* varsayılan haritadaki bütün kaynaklar: save'in haritasında hiç düğümü kalmayan da listede, ağırlığı MISSING_W */
       if (region && dist(n, region) > region.km * 1000) return;
       const o = t[n.res] || (t[n.res] = mk(n.res)); o.count++; o[n.purity]++; o.cap += MULT[n.purity] * (BASE_RATE[n.res] || 240) * 2.5; });
     const gIron = Object.values(nodes.filter(n => n.res === 'Desc_OreIron_C' && n.type !== 'geyser')).reduce((s, n) => s + MULT[n.purity] * 240 * 2.5, 0);
     const iron = (t.Desc_OreIron_C && t.Desc_OreIron_C.cap) || gIron;
     return Object.keys(all).map(r => { const o = t[r] || mk(r), miss = !o.cap, mw = miss ? MISSING_W : iron / o.cap;
-      return Object.assign(o, { missing: miss && !!region, weight: r === 'Desc_Water_C' ? WATER_W : mw, mapWeight: mw }); }).sort((a, b) => b.cap - a.cap);
+      return Object.assign(o, { missing: miss, weight: r === 'Desc_Water_C' ? WATER_W : mw, mapWeight: mw }); }).sort((a, b) => b.cap - a.cap);
   }
   const resourceWeights = region => Object.fromEntries(scarcity(region).map(o => [o.res, o.weight]));
-  const blockKey = () => [forced, blocked.size, claimed.size, [...blocked].reduce((a, i) => (a * 31 + i) % 1e9, 7), [...claimed].reduce((a, i) => (a * 31 + i) % 1e9, 7)].join();
-  const api = { minable, setPurity, blockKey, roughness, flatSpot, waterShare, nodesIn, setBlocked, setClaimed, isBlocked, waterNear, waterLevel, groundZ, lineM, climb, waterLift, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  const blockKey = () => [mapSig, blocked.size, claimed.size, [...blocked].reduce((a, i) => (a * 31 + i) % 1e9, 7), [...claimed].reduce((a, i) => (a * 31 + i) % 1e9, 7)].join();
+  const api = { minable, setNodes, changed, blockKey, roughness, flatSpot, waterShare, nodesIn, setBlocked, setClaimed, isBlocked, waterNear, waterLevel, groundZ, lineM, climb, waterLift, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

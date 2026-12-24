@@ -21,8 +21,9 @@
   // Değer sayıysa bütün makinelere, {k: dolu yuva, n: makine} ise yalnız n makineye takılır.
   const sloopOf = (opts, r) => { const s = opts.sloops || {}, v = s[r.id] != null ? s[r.id] : s[r.m] || 0; return typeof v === 'object' ? { k: v.n > 0 ? v.k : 0, n: v.n >= 1e6 ? Infinity : v.n } : { k: v, n: Infinity }; };
   // Makine hızı: kullanıcının tarife verdiği (opts.clocks), 'best' amacında bina ve gücü en aza indiren (opts.clock en yüksek sınır), yoksa opts.clock. k: takılı Somersloop.
-  const clockAt = (opts, r, k) => (opts.clocks && opts.clocks[r.id]) || (opts.objective === 'best' ? MC.bestClock(r, k, opts.clock || 1, mixOf(opts).p) : opts.clock || 1);
-  const mixOf = opts => opts.mix || { m: 1, p: 0.0022, q: 1e-3 }; // 'best': bina, MW (santral ve yakıt binası) ve ağırlıklı hammaddenin bina cinsinden payı
+  const clockAt = (opts, r, k) => (opts.clocks && opts.clocks[r.id]) || (opts.objective === 'best' ? MC.bestClock(r, k, opts.clock || 1, perMW(opts)) : opts.clock || 1);
+  const mixOf = opts => opts.mix || { m: 1, p: 0.0022, q: 1e-3 }, perMW = opts => (mixOf(opts).c == null ? mixOf(opts).p : mixOf(opts).c); // 'best': bina, MW (santral ve yakıt binası) ve ağırlıklı hammaddenin bina cinsinden payı; c: hız seçiminde 1 MW'ın payı (verilmezse p)
+  const solidOut = r => r.o.every(([i]) => D.items[i].f === 'Solid');
   const slotsOf = (opts, r) => sloopOf(opts, r).k, clockOf = (opts, r) => clockAt(opts, r, slotsOf(opts, r));
   const ampOf = (opts, r) => MC.boost(r.m, slotsOf(opts, r));
   const byId = {}; D.recipes.forEach(r => (byId[r.id] = r));
@@ -149,7 +150,7 @@
     return { opts, pruned };
   }
 
-  const costLabel = obj => ({ raw: 'ağırlıklı hammadde', power: 'güç (MW)', machines: 'makine sayısı', best: 'bina sayısı (makine + santral)' }[obj || 'raw']);
+  const costLabel = obj => ({ raw: 'ağırlıklı hammadde', scarce: 'ağırlıklı hammadde', power: 'güç (MW)', machines: 'makine sayısı', best: 'bina sayısı (makine + santral)' }[obj || 'raw']);
 
   function plan(opts) {
     opts = Object.assign({ objective: 'raw', node: { purity: 'pure', clock: 1 }, powerMult: 1, clock: 1 }, opts);
@@ -164,23 +165,31 @@
       const drop = (ids, gain) => { const o2 = Object.assign({}, opts, { forbid: (opts.forbid || []).concat(ids) }), m2 = buildModel(o2), S2 = solveModel(o2, m2), ok = S2.r.status === 'optimal' && S2.r.obj - S.r.obj < gain; if (ok) { opts = o2; model = m2; S = S2; } return ok; };
       const n0 = extra().length; if (n0 && !drop(D.recipes.filter(r => !own(r)).map(r => r.id), 2 * n0)) for (let k = 0, ex; k < 40 && (ex = extra()).length; k++) if (!drop([ex[0]], 2)) keep.add(ex[0]);
     }
+    // Çözücü, bir sıvı yan ürünü denk getirmek için Somersloop'lu makineyi yarım, normal makineyi de açık bırakabilir; böyle bir satır tek hızla kurulamaz. Sıvı veren tarifte Somersloop'lu makine bir azaltılıp yeniden çözülür (sınır dolu olur); katı veren tarifte makine doldurulur (rows'ta pl).
+    for (let k = 0; k < 4 && S.r.status === 'optimal'; k++) {
+      const cut = {}; model.rec.forEach((r, j) => { const pl = S.plain[j] || 0, n = (S.r.x[j] - pl) / clockOf(opts, r); if (pl > EPS && Math.abs(n - Math.round(n)) > 1e-6 && !solidOut(r)) cut[r.id] = { k: slotsOf(opts, r), n: Math.floor(n) }; });
+      if (!Object.keys(cut).length) break;
+      const o2 = Object.assign({}, opts, { sloops: Object.assign({}, opts.sloops, cut) }), m2 = buildModel(o2), S2 = solveModel(o2, m2); if (S2.r.status !== 'optimal') break; opts = o2; model = m2; S = S2;
+    }
     if (S.r.status !== 'optimal') return { ok: false, status: S.r.status, error: 'plan çözülemedi (' + S.r.status + '): hedef seçili tariflerle üretilemiyor' };
     const x = S.r.x, EXTR = {};
     const rows = [];
     model.rec.forEach((r, j) => {
       if (x[j] < EPS) return;
       const ck0 = clockOf(opts, r); let ck = ck0, st = MC.stack(x[j] / ck); // opts.clocks: tarif başına makine hızı (kullanıcı), yoksa global opts.clock
-      const am0 = ampOf(opts, r), pl = S.plain[j] || 0, am = pl > EPS ? { outMult: 1 + (am0.outMult - 1) * (x[j] - pl) / x[j], powerMult: 1 + (am0.powerMult - 1) * (x[j] - pl) / x[j] } : am0; // iki grubun ağırlıklı ortalaması
-      const slk = slotsOf(opts, r), sln = !slk ? 0 : pl > EPS ? Math.ceil((x[j] - pl) / ck0 - 1e-6) : null;
+      const slk = slotsOf(opts, r), pl0 = S.plain[j] || 0, sln = !slk ? 0 : pl0 > EPS ? Math.ceil((x[j] - pl0) / ck0 - 1e-6) : null;
+      // Somersloop'lu makineler önce dolar: çözücü, bir sıvı yan ürünü tam bitirmek için onları yarım bırakabilir. Girdi aynı kalır, katı ürünün küçük fazlası Depot'a ya da Sink'e gider (sıvı ürünün fazlası hattı tıkar, o kaydırılmaz).
+      const pl = pl0 > EPS && solidOut(r) ? Math.max(0, x[j] - sln * ck0) : pl0;
+      const am0 = ampOf(opts, r), am = pl > EPS ? { outMult: 1 + (am0.outMult - 1) * (x[j] - pl) / x[j], powerMult: 1 + (am0.powerMult - 1) * (x[j] - pl) / x[j] } : am0; // iki grubun ağırlıklı ortalaması
       const p = MC.recipePower(r), p100 = p.avg * opts.powerMult * am.powerMult;
-      const less = opts.objective === 'best' && !(opts.clocks || {})[r.id] && { top: MC.maxClock(r, slk, opts.clock), cost: n => (MC.WEIGHT[r.m] || 1) * n + mixOf(opts).p * p.max * opts.powerMult * am.powerMult * n * Math.pow(x[j] / n, D.machines[r.m].exp || MC.EXP_PROD) };
+      const less = opts.objective === 'best' && !(opts.clocks || {})[r.id] && { top: MC.maxClock(r, slk, opts.clock), cost: n => (MC.WEIGHT[r.m] || 1) * n + perMW(opts) * p.max * opts.powerMult * am.powerMult * n * Math.pow(x[j] / n, D.machines[r.m].exp || MC.EXP_PROD) };
       const ev = opts.evenClock && !(pl > EPS) ? MC.stackEven(x[j], ck, p100, D.machines[r.m].exp, less) : null; if (ev) { st = ev.stack; st.exact = x[j] / ck0; ck = ev.each; }
       let pw = null; // lastOver: tam makine + kesirli makine yerine, kesiri son makineye ekle (örn. 7 x %100 + 1 x %26 -> 6 x %100 + 1 x %126); Power Shard ister
       if (opts.lastOver && !ev && !(pl > EPS)) { const n = x[j] / ck, fl = Math.floor(n + 1e-9), f = n - fl, ex = D.machines[r.m].exp; if (f > 1e-9 && fl >= 1 && (1 + f) * ck <= 2.5 + 1e-9) { st = { exact: n, full: fl - 1, frac: 1 + f, machines: fl, clockLast: 1 + f }; pw = (fl - 1) * p100 * Math.pow(ck, ex == null ? MC.EXP_PROD : ex) + p100 * Math.pow((1 + f) * ck, ex == null ? MC.EXP_PROD : ex); } }
       const k = 60 / r.t;
       rows.push({ id: r.id, name: r.n, alt: !!r.alt, machine: r.m, machineName: D.machines[r.m].n, exact: x[j], stack: st,
         inputs: r.i.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),
-        outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] * am.outMult })), sloops: slk, sloopN: sln == null ? st.machines : sln, outMult: am.outMult, shards: MC.boost(r.m, 0, pw != null ? st.frac * ck : ck).shards,
+        outputs: r.o.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] * am.outMult })), sloops: slk, sloopN: sln == null ? st.machines : Math.min(sln, st.machines), outMult: am.outMult, shards: MC.boost(r.m, 0, pw != null ? st.frac * ck : ck).shards,
         clock: ck, powerMW: ev ? ev.powerMW : pw != null ? pw : pl > EPS ? MC.stackPowerClock(x[j] - pl, ck, p.avg * opts.powerMult * am0.powerMult, D.machines[r.m].exp) + MC.stackPowerClock(pl, ck, p.avg * opts.powerMult, D.machines[r.m].exp) : MC.stackPowerClock(x[j], ck, p100, D.machines[r.m].exp), powerVariable: p.variable, powerRange: [p.min * opts.powerMult * am.powerMult, p.max * opts.powerMult * am.powerMult] });
     });
     const raw = S.rawIds.map((i, j) => ({ item: i, name: nameOf(i), rate: x[S.nR + j] })).filter(o => o.rate > EPS).map(o => {
@@ -201,7 +210,7 @@
       powerMW: rows.reduce((s, r) => s + r.powerMW, 0) + raw.reduce((s, r) => s + r.powerMW, 0),
       rawCost: S.r.obj
     };
-    const out = { ok: true, opts, rows, raw, fromStock, surplus, totals, objectiveLabel: costLabel(opts.objective), status: V.weakest(D.meta.status, 'calculated'), pruned: pr.pruned,
+    const out = { ok: true, opts, rows, raw, fromStock, surplus, totals, objectiveLabel: costLabel(opts.aim || opts.objective), status: V.weakest(D.meta.status, 'calculated'), pruned: pr.pruned,
       meta: { gameVersion: D.meta.claimedGameVersion, dataStatus: D.meta.status, source: D.meta.source, objective: opts.objective, weights: Object.assign({}, WEIGHTS, opts.weights || {}) }, warnings: [] };
     if (opts.explain !== false) explain(out, model, S, opts);
     return out;

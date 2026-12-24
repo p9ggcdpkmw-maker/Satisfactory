@@ -1,6 +1,6 @@
 // Elle düzenlenmez: tools/hazir-plan.cjs üretir. Oyunda ölçülmedi, hesaplandı.
 (function (g) { const R = {
- "key": "[[[\"Desc_AluminumCasing_C\",4.5],[\"Desc_AluminumPlate_C\",30],[\"Desc_Cable_C\",23.6],[\"Desc_Cement_C\",32.4],[\"Desc_CircuitBoardHighSpeed_C\",1.3],[\"Desc_CircuitBoard_C\",0.275],[\"Desc_ComputerSuper_C\",2.75],[\"Desc_Computer_C\",2.75],[\"Desc_CoolingSystem_C\",3.5],[\"Desc_CopperSheet_C\",15],[\"Desc_CrystalOscillator_C\",1.475],[\"Desc_Fabric_C\",0.675],[\"Desc_FicsiteMesh_C\",4.25],[\"Desc_Filter_C\",0.25],[\"Desc_GoldIngot_C\",0.25],[\"Desc_HighSpeedConnector_C\",0.95],[\"Desc_HighSpeedWire_C\",15],[\"Desc_IronPlateReinforced_C\",6.5],[\"Desc_IronPlate_C\",65.275],[\"Desc_IronRod_C\",8.875],[\"Desc_IronScrew_C\",6.5],[\"Desc_ModularFrameFused_C\",3.75],[\"Desc_ModularFrameHeavy_C\",2.75],[\"Desc_ModularFrameLightweight_C\",4.25],[\"Desc_ModularFrame_C\",5.375],[\"Desc_MotorLightweight_C\",2.5],[\"Desc_Motor_C\",7.25],[\"Desc_Plastic_C\",14],[\"Desc_PolymerResin_C\",0.5],[\"Desc_QuantumOscillator_C\",0.5],[\"Desc_QuartzCrystal_C\",1.65],[\"Desc_Rotor_C\",2.75],[\"Desc_Rubber_C\",11.5],[\"Desc_SAMFluctuator_C\",5],[\"Desc_SAMIngot_C\",0.05],[\"Desc_Silica_C\",1.25],[\"Desc_SingularityCell_C\",0.25],[\"Desc_SpaceElevatorPart_10_C\",5],[\"Desc_SpaceElevatorPart_11_C\",1],[\"Desc_SpaceElevatorPart_12_C\",1.28],[\"Desc_SpaceElevatorPart_1_C\",5.25],[\"Desc_SpaceElevatorPart_2_C\",17.5],[\"Desc_SpaceElevatorPart_3_C\",0.5],[\"Desc_SpaceElevatorPart_4_C\",2.5],[\"Desc_SpaceElevatorPart_5_C\",0.5],[\"Desc_SpaceElevatorPart_6_C\",2.5],[\"Desc_SpaceElevatorPart_7_C\",2.5],[\"Desc_SpaceElevatorPart_8_C\",1.25],[\"Desc_SpaceElevatorPart_9_C\",5.5],[\"Desc_Stator_C\",0.1],[\"Desc_SteelPipe_C\",17.5],[\"Desc_SteelPlateReinforced_C\",7.5],[\"Desc_SteelPlate_C\",9.5],[\"Desc_TemporalProcessor_C\",0.5],[\"Desc_TimeCrystal_C\",2.75],[\"Desc_Wire_C\",43.6]],93,\"best\",{},false,null,{},[],{},2.5,{},{},{\"purity\":\"pure\",\"clock\":1},1,true,false,0.2,\"peak\",null,null,null,100,1,\"auto\",\"32\",\"2.5\",\"2.5\"]",
+ "key": "[[[\"Desc_AluminumCasing_C\",4.5],[\"Desc_AluminumPlate_C\",30],[\"Desc_Cable_C\",23.6],[\"Desc_Cement_C\",32.4],[\"Desc_CircuitBoardHighSpeed_C\",1.3],[\"Desc_CircuitBoard_C\",0.275],[\"Desc_ComputerSuper_C\",2.75],[\"Desc_Computer_C\",2.75],[\"Desc_CoolingSystem_C\",3.5],[\"Desc_CopperSheet_C\",15],[\"Desc_CrystalOscillator_C\",1.475],[\"Desc_Fabric_C\",0.675],[\"Desc_FicsiteMesh_C\",4.25],[\"Desc_Filter_C\",0.25],[\"Desc_GoldIngot_C\",0.25],[\"Desc_HighSpeedConnector_C\",1.2],[\"Desc_HighSpeedWire_C\",15],[\"Desc_IronPlateReinforced_C\",6.5],[\"Desc_IronPlate_C\",65.275],[\"Desc_IronRod_C\",8.875],[\"Desc_IronScrew_C\",6.5],[\"Desc_ModularFrameFused_C\",3.75],[\"Desc_ModularFrameHeavy_C\",2.75],[\"Desc_ModularFrameLightweight_C\",4.25],[\"Desc_ModularFrame_C\",5.375],[\"Desc_MotorLightweight_C\",2.5],[\"Desc_Motor_C\",7.25],[\"Desc_Plastic_C\",14],[\"Desc_PolymerResin_C\",0.5],[\"Desc_QuantumOscillator_C\",0.5],[\"Desc_QuartzCrystal_C\",1.65],[\"Desc_Rotor_C\",2.75],[\"Desc_Rubber_C\",11.5],[\"Desc_SAMFluctuator_C\",5],[\"Desc_SAMIngot_C\",0.05],[\"Desc_Silica_C\",1.25],[\"Desc_SingularityCell_C\",0.25],[\"Desc_SpaceElevatorPart_10_C\",5],[\"Desc_SpaceElevatorPart_11_C\",1],[\"Desc_SpaceElevatorPart_12_C\",1.28],[\"Desc_SpaceElevatorPart_1_C\",5.25],[\"Desc_SpaceElevatorPart_2_C\",17.5],[\"Desc_SpaceElevatorPart_3_C\",0.5],[\"Desc_SpaceElevatorPart_4_C\",2.5],[\"Desc_SpaceElevatorPart_5_C\",0.5],[\"Desc_SpaceElevatorPart_6_C\",2.5],[\"Desc_SpaceElevatorPart_7_C\",2.5],[\"Desc_SpaceElevatorPart_8_C\",1.25],[\"Desc_SpaceElevatorPart_9_C\",5.5],[\"Desc_Stator_C\",0.1],[\"Desc_SteelPipe_C\",17.5],[\"Desc_SteelPlateReinforced_C\",7.5],[\"Desc_SteelPlate_C\",9.5],[\"Desc_TemporalProcessor_C\",0.5],[\"Desc_TimeCrystal_C\",2.75],[\"Desc_Wire_C\",43.6]],93,\"best\",{},false,null,{},[],{},2.5,{},{},{\"purity\":\"pure\",\"clock\":1},1,true,false,0.2,\"peak\",null,null,null,100,1,\"auto\",\"32\",\"2.5\",\"2.5\"]",
  "aug": 1,
  "recipes": [
   "Recipe_Alternate_AILimiter_Plastic_C",
@@ -419,7 +419,7 @@
      "biomes": [
       "Spire Coast"
      ],
-     "dPct": 119.00803510431257,
+     "dPct": 119.29481609917794,
      "water": 0.82
     },
     {
@@ -427,7 +427,7 @@
      "biomes": [
       "Titan Forest"
      ],
-     "dPct": 134.60773703801908,
+     "dPct": 134.77128808948967,
      "water": 0.45
     },
     {
@@ -436,7 +436,7 @@
       "Lake Forest",
       "Titan Forest"
      ],
-     "dPct": 143.45646040514248,
+     "dPct": 143.668369090275,
      "water": 0.57
     }
    ],
@@ -447,7 +447,7 @@
       "Lake Forest",
       "Titan Forest"
      ],
-     "dPct": 101.64893394336727,
+     "dPct": 101.8281794588388,
      "water": 0.57
     },
     {
@@ -455,7 +455,7 @@
      "biomes": [
       "Titan Forest"
      ],
-     "dPct": 102.97552111709471,
+     "dPct": 106.40298333790574,
      "water": 0.45
     },
     {
@@ -463,7 +463,7 @@
      "biomes": [
       "Spire Coast"
      ],
-     "dPct": 156.79266853924676,
+     "dPct": 157.1031477123541,
      "water": 0.82
     }
    ],
@@ -474,7 +474,7 @@
       "Dune Desert",
       "Titan Forest"
      ],
-     "dPct": 17.534693186634897,
+     "dPct": 17.66812345675255,
      "water": 0.35
     },
     {
@@ -483,7 +483,7 @@
       "Swamp",
       "Titan Forest"
      ],
-     "dPct": 33.36320116153297,
+     "dPct": 33.48149661516287,
      "water": 0.46
     },
     {
@@ -491,7 +491,7 @@
      "biomes": [
       "Dune Desert"
      ],
-     "dPct": 48.058108140936206,
+     "dPct": 48.215825174499116,
      "water": 0.54
     }
    ],
@@ -501,7 +501,7 @@
      "biomes": [
       "Western Beaches"
      ],
-     "dPct": 14.710439337705306,
+     "dPct": 14.781835524234088,
      "water": 0.2
     },
     {
@@ -509,7 +509,7 @@
      "biomes": [
       "Rocky Desert"
      ],
-     "dPct": 25.100513411443814,
+     "dPct": 25.15598064299973,
      "water": 0.18
     },
     {
@@ -517,7 +517,7 @@
      "biomes": [
       "Grass Fields"
      ],
-     "dPct": 50.358669468742164,
+     "dPct": 50.53433240442018,
      "water": 0.79
     }
    ]
@@ -529,25 +529,25 @@
    {
     "K": 2,
     "factories": 3,
-    "km": 68059.2,
+    "km": 68054.6,
     "maxMachines": 270
    },
    {
     "K": 3,
     "factories": 4,
-    "km": 60499.6,
+    "km": 60504.2,
     "maxMachines": 134
    },
    {
     "K": 4,
     "factories": 5,
-    "km": 55127.5,
+    "km": 55133.4,
     "maxMachines": 95
    },
    {
     "K": 5,
     "factories": 4,
-    "km": 51528.8,
+    "km": 51532.4,
     "maxMachines": 103
    }
   ],
@@ -568,7 +568,7 @@
    ]
   ],
   "aug": 1,
-  "powerMW": 26623,
+  "powerMW": 26645,
   "targets": [
    {
     "item": "Desc_IronPlate_C",
@@ -739,12 +739,12 @@
     "rate": 1.25
    },
    {
-    "item": "Desc_SpaceElevatorPart_11_C",
-    "rate": 1
+    "item": "Desc_HighSpeedConnector_C",
+    "rate": 1.2
    },
    {
-    "item": "Desc_HighSpeedConnector_C",
-    "rate": 0.9500000000000001
+    "item": "Desc_SpaceElevatorPart_11_C",
+    "rate": 1
    },
    {
     "item": "Desc_Fabric_C",

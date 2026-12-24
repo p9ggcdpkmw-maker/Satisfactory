@@ -81,3 +81,7 @@ test('düğüm listesi: gerçek koordinat+saflık, kurulu düğüm hariç; uzak 
   assert.ok(r2.modules.modules.flatMap(m => m.extractors || []).flatMap(e => e.nodeList || []).every(n => !used.has(n.i)));
   assert.ok(r.modules.modules.filter(m => m.water).every(m => typeof m.water.farFromWater === 'boolean'));
 });
+test("save'in haritasında hiç düğümü olmayan ham madde: yerleşim adını söyleyerek durur, uydurma yer vermez", () => {
+  const W = require('../shared/core/world.js'), iron = W.nodes.filter(n => n.res === 'Desc_OreIron_C').map(n => n.i);
+  try { W.setNodes(Object.fromEntries(iron.map(i => [i, ['Desc_Stone_C', 'pure']])), null); assert.throws(() => S.layout(plan, { maxFactories: 4 }), /Iron Ore düğümü yok/); } finally { W.setNodes(null, null); }
+});

@@ -116,7 +116,7 @@ test('paketleme: Packager/Unpackager fabrikanın makine, güç ve malzemesine gi
   const nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList]));
   const fs = Ch.build(c.plan, { nodes, waterMaxKm: 0.001 }).factories.filter(f => f.waterPack);
   assert.ok(fs.length > 0, 'uzak su eşiğiyle en az bir fabrikada paketleme');
-  fs.forEach(f => { const n = f.packSteps.reduce((a, x) => a + x.count, 0), base = f.steps.reduce((a, s) => a + s.count, 0) + f.miners.reduce((a, m) => a + m.count, 0) + (f.sink ? f.sink.count : 0); assert.equal(n, f.waterPack.packagers + f.waterPack.unpackagers); assert.equal(f.machines, base + n); assert.ok(f.powerMW >= n * d.machines.Build_Packager_C.mw); assert.ok(f.materials.Desc_Plastic_C >= 10 * n); });
+  fs.forEach(f => { const n = f.packSteps.reduce((a, x) => a + x.count, 0), base = f.steps.reduce((a, s) => a + s.count, 0) + f.miners.reduce((a, m) => a + m.count + (m.press || 0), 0) + (f.sink ? f.sink.count : 0); assert.equal(n, f.waterPack.packagers + f.waterPack.unpackagers); assert.equal(f.machines, base + n); assert.ok(f.powerMW >= n * d.machines.Build_Packager_C.mw); assert.ok(f.materials.Desc_Plastic_C >= 10 * n); });
 });
 test('paketleyici hızı: %200 paketleyici sayısını azaltır', () => {
   const F = require('../shared/core/freedom.js'), Ch = require('../shared/core/chain.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; st.maxFactories = 3; const c = F.compute(st);
@@ -151,7 +151,7 @@ test('merkez yeri: arazi karolarından en düz yer seçilir (pürüz, düğüm m
   const man = CH.build(c.plan, { hub: true, nodes, posOverride: { A: { x: 1000, y: 2000 } } }).factories[0]; assert.deepEqual(man.pos, { x: 1000, y: 2000 });
 });
 test('merkez + uydu: azot kullanan tarifler kuyunun yanında, gaz taşınmaz; en fazla fabrika sınırı uyduyu merkeze katar', () => {
-  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), st = F.blank(); st.targets = [{ item: 'Desc_CoolingSystem_C', rate: 6 }, { item: 'Desc_Plastic_C', rate: 60 }];
+  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), st = F.blank(); st.fuelInPlan = false; st.targets = [{ item: 'Desc_CoolingSystem_C', rate: 6 }, { item: 'Desc_Plastic_C', rate: 60 }];
   const c = F.compute(st), N = 'Desc_NitrogenGas_C', on = CH.build(c.plan, { hub: true }), one = CH.build(c.plan, { hub: true, maxFactories: 1 }), cnt = x => x.factories.reduce((a, f) => a + f.steps.length, 0);
   const n2 = on.factories.find(f => f.miners.some(m => m.item === N)); assert.ok(n2 && !n2.hub && n2.steps.length >= 1); assert.ok(!on.links.some(l => l.item === N), 'azot fabrikalar arası taşınmamalı');
   assert.equal(one.factories.length, 2); assert.equal(cnt(one), cnt(on));
@@ -229,11 +229,10 @@ test('tüm haritada yer seçimi: kurulu düğüm ve bina atlanır, elle yer koru
   const s = a.factories.map(f => f.site.sizeM), d = Math.max(Math.abs(P.pos[0].x - P.pos[1].x), Math.abs(P.pos[0].y - P.pos[1].y)) / 100; assert.ok(d >= Math.min(...s));
   c.plan.raw.filter(r => P.nodes[r.item]).forEach(r => assert.ok(P.short[r.item] < 1e-6, r.item));
   const far = CH.build(c.plan, { ...o, posOverride: { A: { x: P.pos[0].x > 0 ? -200000 : 300000, y: 0 } } }); assert.deepEqual(far.placement.pos[0], far.factories[0].pos); assert.ok(far.placement.cost > P.cost);
-  try { W.setBlocked(ids(P)); const b = CH.build(c.plan, o).placement; assert.ok(ids(b).every(i => !ids(P).includes(i)), 'kullanılan düğüm yeniden önerilmez'); assert.ok(b.cost >= P.cost - 1e-6, 'ikinci en iyi seçim'); } finally { W.setBlocked([]); }
+  try { W.setBlocked(ids(P)); const b = CH.build(c.plan, o).placement; assert.ok(ids(b).every(i => !ids(P).includes(i)), 'kullanılan düğüm yeniden önerilmez'); } finally { W.setBlocked([]); }
+  // Ceza karşılaştırması temel ağırlıklarla (quick): 9 durumluk dayanıklı seçim temel ağırlıkta en ucuzunu seçmek zorunda değil.
+  const q = CH.build(c.plan, { ...o, quick: true }).placement; try { W.setBlocked(ids(q)); assert.ok(CH.build(c.plan, { ...o, quick: true }).placement.cost >= q.cost - 1e-6, 'ikinci en iyi seçim'); } finally { W.setBlocked([]); }
   const occ = Array.from({ length: 20 }, () => P.pos[0]), n = CH.build(c.plan, { ...o, occupied: occ }).placement; assert.ok(Math.hypot(n.pos[0].x - P.pos[0].x, n.pos[0].y - P.pos[0].y) > 0, 'kurulu binanın üstüne gelmez');
-});
-test('save düğüm saflığı ayarı: hepsi saf ise bütün düğümler saf sayılır, geri alınınca eski hali döner', () => {
-  const W = require('../shared/core/world.js'), was = W.nodes.map(n => n.purity); assert.equal(W.setPurity('NPS_AllPure'), 'pure'); assert.ok(W.nodes.filter(n => n.type === 'node').every(n => n.purity === 'pure')); W.setPurity(null); assert.deepEqual(W.nodes.map(n => n.purity), was);
 });
 test('köprü: düz zeminde ayak yok, çukurda boşluk kadar; eğim sınırı aşılmaz', () => {
   const { bridge } = require('../shared/core/infra.js'); assert.ok(bridge([5, 5, 5, 5], 100).every(g => g === 0)); assert.deepEqual(bridge([100, 0, 100], 100), [0, 85, 0]);
@@ -274,4 +273,11 @@ test('santral yakıtı artan sayılmaz; reçineden kumaş gibi suyu olan katı a
   const c = F.compute(Object.assign(F.blank(), { objective: 'best', clock: 2.5, genClock: 2.5, coalMax: 4, locks: { Desc_Fabric_C: FAB.id }, targets: [{ item: 'Desc_Fabric_C', rate: 10 }, { item: 'Desc_Plastic_C', rate: 200 }, { item: 'Desc_IronPlate_C', rate: 200 }] })), ch = Ch.build(c.plan, { hub: true, fuel: c.fuel, fuels: c.fuels });
   assert.ok(c.fuels.length > 0); c.fuels.forEach(x => { const f = ch.factories.find(q => q.letter === ch.grid.plants.find(p => p.fuel === x.fuel).factory), sd = f.sends.find(q => q.item === x.fuel); assert.ok(Math.abs(sd.burn - x.rate) < 1e-6 && sd.left < 1e-3 * x.rate, x.fuel); assert.ok(!f.sink || f.sink.byProducts.every(b => b.item !== x.fuel)); });
   const fab = ch.factories.find(f => f.steps.some(s => s.id === FAB.id)); assert.ok(fab.hub); ch.factories.filter(f => !f.hub && !f.steps.some(s => s.water > 0)).forEach(f => assert.ok(!f.miners.some(m => m.item === W)));
+});
+test('su çıkarıcısı fabrika başına kendi hızında; güç çarpanı madenci, su, Sink ve altyapıyı da çarpar', () => {
+  const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), D = require('../shared/data/gamedata.js'), W = 'Desc_Water_C', P = D.machines.Build_WaterPump_C;
+  const s = Object.assign(F.blank(), { targets: [{ item: 'Desc_AluminumPlate_C', rate: 90 }, { item: 'Desc_Plastic_C', rate: 200 }, { item: 'Desc_Motor_C', rate: 30 }], clock: 2.5, evenClock: true, minerClocks: { [W]: 2.5 } }), p = F.compute(s).plan;
+  const run = powerMult => CH.build(Object.assign({}, p, { opts: Object.assign({}, p.opts, { powerMult }) }), { hub: true, place: true, quick: true, minerClock: 1, minerClocks: { [W]: 2.5 }, depotItems: s.targets.map(t => t.item) }), a = run(1), b = run(2), wat = x => x.factories.flatMap(f => f.miners.filter(m => m.item === W)), n = wat(a); assert.ok(n.length > 1, 'suyu birden çok fabrika kullanır');
+  n.forEach(m => { const ck = m.rate / m.count / 120; assert.ok(ck <= 2.5 + 1e-9 && m.count === Math.ceil(m.rate / 300 - 1e-9)); assert.equal(m.shards, m.count * Math.max(0, Math.ceil((ck - 1) / 0.5 - 1e-9))); assert.ok(Math.abs(m.powerMW - m.count * P.mw * Math.pow(ck, P.exp || 1.321929)) < 1e-6); });
+  const sum = x => [x.factories.flatMap(f => f.miners).reduce((t, m) => t + m.powerMW, 0), x.factories.reduce((t, f) => t + (f.sink ? f.sink.powerMW : 0), 0), x.infra.mw]; sum(a).forEach((v, i) => assert.ok(Math.abs(sum(b)[i] - 2 * v) < 1e-6 * (1 + v), i + ': ' + v + ' ' + sum(b)[i]));
 });

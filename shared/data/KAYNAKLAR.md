@@ -7,6 +7,8 @@
 
 Çapraz denetim 1 (kullanıcının Docs raporu; tek tek doğrulama değildir): kullanıcının kendi `Docs.json` dosyasından çıkan rapor (`docs/faz1/DOCS-JSON-RAPOR.md`) ile 291 makine tarifi, 109 alternatif şematik, 42 milestone, Miner Mk.1/2/3, jeneratör MW ve yakıt oranları, güç üsleri, bant/boru hızları uyuşuyor (`tests/gamedata.test.js`). Kullanıcının save dosyasındaki 626'ya yakın düğüm sayıları ve 118 fracking uydusu raporla tutarlı.
 
+Kaynakta eksik olup kullanıcının Docs dosyasından (1.2.5.3) elle eklenenler (`build-data.cjs`): MAM araştırmaları `Research_Caterium_5_2_C` ve `Research_Alien_PortalPotty_C`. Alien DNA Capsule'ün Sink puanı (1.000, ayrı DNA sayacı) satisfactory.wiki.gg'den, status manual.
+
 Yeniden üretim: `tools/gamedata/fetch-sources.sh && node tools/gamedata/build-data.cjs`. Ham oyun dosyası repoya girmez.
 Eski motorlarla fark: `node tools/gamedata/compare-shared.cjs --list`.
 Lisans notu: türev sayılar (oranlar, güç) olgu verisidir; rockfactory MIT telifi ve wiki (CC BY-SA) atfı README'de.

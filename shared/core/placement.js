@@ -15,15 +15,12 @@
   const usable = (e, blocked) => W.nodes.filter(n => n.res === e.item && n.type === (e.extractor === 'Build_FrackingExtractor_C' ? 'frackingSatellite' : 'node') && !W.isBlocked(n.i));
   // En kısa bağlantı ağının boyu (km); elektrik kuleleri için (infra.js).
   function mst(pts) { const d = pts.map(p => km(p, pts[0])), on = pts.map((_, i) => i === 0); let t = 0; for (let n = 1; n < pts.length; n++) { let b = -1; for (let i = 0; i < pts.length; i++) if (!on[i] && (b < 0 || d[i] < d[b])) b = i; on[b] = true; t += d[b]; for (let i = 0; i < pts.length; i++) if (!on[i]) d[i] = Math.min(d[i], km(pts[i], pts[b])); } return t; }
-  function pick(e, nodes, p, clk0, belt, K) {
+  // Madenci hızı kullanıcının seçtiği üst sınırdır (Gelişmiş ayarlar ya da karttaki kutu): plan daha hızlısına geçmez, düğüm yetmezse eksik açıkça kalır.
+  function pick(e, nodes, p, clk, belt, K) {
     const base = D.machines[e.extractor].ex.perMin, s = nodes.map(n => ({ n, m: W.MULT[n.purity], d: km(n, p) })); s.forEach(x => { x.k = x.d + K.purityKm / x.m; }); s.sort((a, b) => a.k - b.k);
-    let best = null;
-    for (const clk of [...new Set([clk0, 1.5, 2, 2.5])]) {
-      if (clk < clk0) continue; let rem = e.rate, cost = 0, n = 0, haul = 0;
-      for (const x of s) { if (rem <= 1e-9) break; const t = Math.min(rem, x.m * base * clk, belt), c = t / (x.m * base), h = hat(e.item, t, K); rem -= t; n++; haul += h * x.d; cost += h * x.k + K.shard * Math.max(0, Math.ceil((c - 1) / 0.5 - 1e-9)); }
-      cost += hat(e.item, Math.max(0, rem), K) * 100 + K.node * n; if (!best || cost < best.cost - 1e-9) best = { cost, haul, n, clk, short: rem };
-    }
-    best.order = s.slice(0, best.n).map(x => x.n); return best;
+    let rem = e.rate, cost = 0, n = 0, haul = 0;
+    for (const x of s) { if (rem <= 1e-9) break; const t = Math.min(rem, x.m * base * clk, belt), c = t / (x.m * base), h = hat(e.item, t, K); rem -= t; n++; haul += h * x.d; cost += h * x.k + K.shard * Math.max(0, Math.ceil((c - 1) / 0.5 - 1e-9)); }
+    return { cost: cost + hat(e.item, Math.max(0, rem), K) * 100 + K.node * n, haul, n, clk, short: rem, order: s.slice(0, n).map(x => x.n) };
   }
   // facs: [{ letter, raws: [plan.raw satırı], water (m³/dk), sizeM, fixed: {x,y}|null }], flows: [{ f, t, item, rate }], o: { minerClock, minerClocks, occupied: [{x,y}], areas: [{x,y,sizeM}] } // areas: başka planın fabrikaları, üstlerine hiç gelinmez
   // Dönüş: { pos: [{x,y}], nodes: {eşya: nodeList}, info: [...], cost } ya da aday yoksa null. Durum: estimated.

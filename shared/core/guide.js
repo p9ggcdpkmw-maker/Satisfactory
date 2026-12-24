@@ -12,13 +12,21 @@
   }
   // Kilit açılışı: tarif/bina için en düşük Milestone Tier (Tutorial/Custom = 0). Tier'ı olmayanlar (MAM, Hard Drive alternatifi) ayrı etiketlenir.
   const UNL = {}; D.schematics.forEach(sc => sc.rec.forEach(r => {
-    const t = sc.t === 'Milestone' && sc.tier != null ? sc.tier : (sc.t === 'Tutorial' || sc.t === 'Custom') ? 0 : null, o = UNL[r] || (UNL[r] = { tier: null, kind: null });
+    const t = sc.tier != null && /^(Milestone|Custom)$/.test(sc.t) ? sc.tier : (sc.t === 'Tutorial' || sc.t === 'Custom') ? 0 : null, o = UNL[r] || (UNL[r] = { tier: null, kind: null });
     if (t != null) { if (o.tier == null || t < o.tier) { o.tier = t; o.sch = sc.id; o.schN = sc.n; } } else if (!o.kind) { o.kindSch = sc.id; o.kind = sc.t === 'MAM' ? 'MAM' : sc.t === 'HardDrive' || sc.t === 'Alternate' ? 'Hard Drive/alternatif' : sc.t; };
   }));
+  D.schematics.forEach(sc => { if (sc.t === 'MAM') sc.rec.forEach(r => { const o = UNL[r], x = o.sch && D.schematics.find(y => y.id === o.sch); if (x && x.t === 'Custom' && o.tier > 0) Object.assign(o, { tier: null, kind: 'MAM', kindSch: sc.id }); }); }); // MAM'da araştırılmadıysa sonraki bir Milestone kendiliğinden verir (Caterium Ingot): asıl yol MAM'dır
   const BR = { Build_SmelterMk1_C: 'Recipe_SmelterBasicMk1_C', Build_FoundryMk1_C: 'Recipe_SmelterMk1_C' }; // oyun dosyasında bu ikisinin yapım tarifi adı kaymış; öbür binaların hepsi kurala uyar (ham dosyayla denetlendi)
   const unlockOf = id => UNL[id] || { tier: null, kind: 'bilinmiyor' }, bRec = b => BR[b] || 'Recipe_' + b.replace(/^Build_/, '');
-  // Hard Drive alternatifinin en erken açılışı (türetilir, oyunda doğrulanmadı): tarifin makinesi ve her girdisinin standart tarifi açılmış olmalı
-  // (wiki: Electric Motor "Hard Drive taraması, Tier 8 Nuclear Power sonrası"; Rigor Motor "MAM Quartz + Tier 4" ile uyuşuyor). Dönüş {tier, mam, ok}; ok=false: girdisi hiçbir yerde açılmıyor.
+  // Tarifin en erken Tier'ı, oyun dosyasındaki açılış kurallarının kapanışı (oyunda ölçülmedi): Milestone ve Tier'lı Custom kendi Tier'ı, Tutorial 0; MAM en az 1 (MAM'ı Tier 1 açar) ve araştırmanın istediği eşyalar yapılabilir olmalı;
+  // Hard Drive alternatifi en az 1 ve önkoşul araştırmaları bitmiş olmalı. Eşya, bir tarifi, o tarifin makinesi ve bütün girdileri açıkken yapılabilir; hiçbir tarifin vermediği eşya (ham madde, Hard Drive, canlı artığı) toplanır.
+  let OPEN = null; const recipeTier = id => { if (OPEN) return OPEN[id]; OPEN = {}; const st = {}, it = {}, RAWS = ((g.SFCore && g.SFCore.planner) || require('./planner.js')).RAW, made = new Set(D.recipes.flatMap(r => r.o.map(o => o[0]))), alt = new Set(D.recipes.filter(r => r.alt).map(r => r.id)), at = (o, k) => (k in o ? o[k] : 99), has = i => (RAWS[i] || !made.has(i) ? 0 : at(it, i));
+    for (let ch = true; ch;) { ch = false; const put = (o, k, v) => { if (v < at(o, k)) { o[k] = v; ch = true; } };
+      D.schematics.forEach(s => { const d = Math.max(s.rec.some(r => alt.has(r)) ? 1 : 0, ...s.dep.map(x => at(st, x))), v = s.t === 'Milestone' || s.t === 'Custom' ? Math.max(d, s.tier || 0) : s.t === 'Tutorial' ? 0 : s.t === 'MAM' ? Math.max(1, d, ...s.cost.map(c => has(c[0]))) : s.t === 'Alternate' ? d : 99; put(st, s.id, v); s.rec.forEach(r => put(OPEN, r, v)); });
+      D.recipes.forEach(r => { const v = Math.max(at(OPEN, r.id), at(OPEN, bRec(r.m)), ...r.i.map(([i]) => has(i))); r.o.forEach(([i]) => put(it, i, v)); }); }
+    return OPEN[id]; };
+  // Hard Drive alternatifinin en erken açılışı (türetilir, oyunda doğrulanmadı): önkoşul araştırmaları bitmiş, tarifin makinesi ve her girdisinin standart tarifi açılmış olmalı
+  // (wiki: Electric Motor "Hard Drive taraması, Tier 8 Nuclear Power sonrası"; Rigor Motor "MAM Quartz + Tier 4" ile uyuşuyor). Dönüş {tier, mam, ok}; ok=false: hiçbir yerde açılmıyor.
   // Tarifin en erken yolu: Milestone (Tier), Docs'ta 'Custom' ama Tier'lı (Schematic_7-1-1 gibi Tier milestone'u), Tutorial/Custom (0) ya da MAM araştırması (MAM Tier 1'den erişilir, ayrıca işaretlenir).
   // Hard Drive alternatifleri hariç. Tier daha düşükse o yol seçilir (eşitse MAM olmayan).
   const route = {}; D.schematics.forEach(sc => { if (sc.t === 'Alternate' || sc.t === 'HardDrive') return;
@@ -28,9 +36,9 @@
   const ALT = {}, altTier = id => {
     if (ALT[id]) return ALT[id];
     const r = D.recipes.find(x => x.id === id); if (!r) return (ALT[id] = { tier: null, mam: false, ok: false });
-    const RAWS = ((g.SFCore && g.SFCore.planner) || require('./planner.js')).RAW, mr = route[bRec(r.m)]; let tier = 0, mam = false, ok = true;
-    r.i.forEach(([i]) => { if (RAWS[i]) return; const x = stdRoute[i]; if (x) { tier = Math.max(tier, x.tier); mam = mam || x.mam; } else ok = false; });
-    // tier = Hard Drive taramasının görünme eşiği (girdilerin açılışı; wiki kuralıyla uyuşuyor), buildTier = makine de açık olunca gerçekten kurulabilir
+    const RAWS = ((g.SFCore && g.SFCore.planner) || require('./planner.js')).RAW, mr = route[bRec(r.m)], own = recipeTier(id), ok = own < 99; let tier = ok ? own : 0, mam = false;
+    r.i.forEach(([i]) => { const x = !RAWS[i] && stdRoute[i]; if (x) { tier = Math.max(tier, x.tier); mam = mam || x.mam; } });
+    // tier = Hard Drive taramasının görünme eşiği (önkoşul araştırmaları ve girdilerin açılışı; wiki kuralıyla uyuşuyor), buildTier = makine de açık olunca gerçekten kurulabilir
     return (ALT[id] = { tier, mam, ok, buildTier: Math.max(tier, mr ? mr.tier : 0) });
   };
   // Binanın kurulabildiği en erken Tier: yapım malzemelerinin standart tarifleri açık olmalı (MAM araştırması gereken bina için; türetilir, oyunda doğrulanmadı).
@@ -118,7 +126,7 @@
   // Koordinatlar haritadan ölçülür (cm/100); oyunun kendi koordinat göstergesiyle birebir doğrulanmadı, "estimated".
   const pct = x => String(Math.ceil(x * 1e6 - 1e-3) / 1e4).replace('.', ','), mt = v => Math.round(v / 100); // hız 4 ondalığa (oyunun kabul ettiği en ince ayar) yukarı yuvarlanır: girilen hız ihtiyacın altında kalmaz, komşu hattın malını da yemez
   // Oyunda girilecek makine hızı: n makine, full tanesi tam hızda (c), varsa sonuncusu last × c
-  const clockText = (n, full, last, c) => (n <= 1 ? `%${pct((full ? 1 : last) * c)}` : full >= n ? `%${pct(c)}` : `${full} × %${pct(c)}` + (last > 0.005 ? ` + 1 × %${pct(last * c)}` : ''));
+  const clockText = (n, full, last, c) => { const at = x => '%' + pct(Math.max(0.01, x)); return n <= 1 ? at((full ? 1 : last) * c) : full >= n ? at(c) : `${full} × ${at(c)} + 1 × ${at(last * c)}`; }; // oyunda en az hız %1; son makinenin fazlası taşan yola gider
   function installList(m, g, nm) {
     nm = nm || (x => x); const pl = m.placement, lines = [];
     (m.extractors || []).forEach(e => { if (e.item === 'Desc_Water_C') return; (e.nodeList || []).forEach(n => lines.push({ kind: 'madenci', text: `${e.extractorName} × 1 · ${nm(e.item)} · düğüm x ${mt(n.x)} m, y ${mt(n.y)} m, z ${mt(n.z)} m (${n.purity}) · saat %${pct(n.clock)}` })); if (!(e.nodeList || []).length) lines.push({ kind: 'madenci', text: `${e.extractorName} × ${e.stack ? e.stack.machines : '?'} · ${nm(e.item)} (düğüm konumu yok)` }); });
@@ -127,7 +135,7 @@
     const conn = (a, dirIn) => a.map(s => `${nm(s.item)} ${Math.round(s.rate * 10) / 10}/dk ${dirIn ? '← ' + s.fromLabel : '→ ' + s.toLabel}: ${s.mode}${s.km != null ? ', ' + s.km + ' km' : ''}`);
     return { pos: pl ? { x: mt(pl.x), y: mt(pl.y), cell: pl.cell } : null, lines, ins: conn(g.ins || [], true), outs: conn(g.outs || [], false) };
   }
-  const api = { setNames, pct, clockText, installList, build, direction, unlockOf, bRec, altTier, buildTier, rawTier };
+  const api = { setNames, pct, clockText, installList, build, direction, unlockOf, bRec, recipeTier, altTier, buildTier, rawTier };
   g.SFCore = g.SFCore || {}; g.SFCore.guide = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

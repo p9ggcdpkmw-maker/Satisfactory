@@ -88,3 +88,12 @@ test('arazi ızgarası: zemin yüksekliği düğümlerin gerçek z\'sini tutar; 
   const s = W.flatSpot(0, 0, { radiusM: 3000, sizeM: 400 }), q = W.roughness(0, 0, 400); assert.ok(s.roughM < q.roughM / 2); assert.ok(q.slopePct > W.roughness(s.x, s.y, 400).slopePct);
   assert.equal(W.roughness(-320000, 370000, 400), null, 'okyanusta arazi yok');
 });
+test("save'in haritası: düğüm türü ve saflığı kayıttan gelir; arama, kıtlık ve plan anahtarı ona uyar; geri alınınca varsayılan harita aynen döner", () => {
+  const was = JSON.stringify(W.nodes), key = W.blockKey(), iron = W.nodes.filter(n => n.type === 'node' && n.res === 'Desc_OreIron_C'), a = iron.find(n => n.purity !== 'impure').i, bx = W.nodes.filter(n => n.res === 'Desc_OreBauxite_C').map(n => n.i);
+  try {
+    W.setNodes(null, 'NPS_AllPure'); assert.ok(W.nodes.every(n => n.purity === 'pure' || n.type === 'geyser')); assert.ok(W.nodes.some(n => n.type === 'geyser' && n.purity !== 'pure'), 'geyser saflığı ayardan etkilenmez'); assert.notEqual(W.blockKey(), key);
+    W.setNodes({ [a]: ['Desc_OreGold_C', 'impure'] }, 'NPS_AllRandom'); assert.deepEqual([W.nodes[a].res, W.nodes[a].purity], ['Desc_OreGold_C', 'impure']); assert.deepEqual(W.changed(), { res: 1, purity: 1 }); assert.ok(W.search('caterium impure').nodes.includes(a)); assert.notEqual(W.blockKey(), key);
+    W.setNodes(Object.fromEntries(bx.map(i => [i, ['Desc_OreIron_C', 'pure']])), null); const o = W.scarcity().find(x => x.res === 'Desc_OreBauxite_C'); assert.ok(o.missing && o.weight === 1000, 'hiç düğümü kalmayan kaynak listede kalır ve çok pahalıdır');
+  } finally { W.setNodes(null, null); }
+  assert.equal(JSON.stringify(W.nodes), was); assert.equal(W.blockKey(), key); assert.deepEqual(W.changed(), { res: 0, purity: 0 });
+});

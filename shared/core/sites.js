@@ -33,6 +33,7 @@
     const cells = {}, best = {};
     rawSet.forEach(r => {
       let cs = W.sites(r, { clock: 2.5 }); if (region) { const inR = cs.filter(c => W.dist(c, region) <= region.km * 1000); if (inR.length) cs = inR; }
+      if (!cs.length) throw new Error('Haritada boşta ' + D.items[r].n + ' düğümü yok; bu hedefler onsuz üretilemiyor');
       cs.slice(0, 8).forEach(c => { const o = cells[c.label] || (cells[c.label] = { ...c, caps: {} }); o.caps[r] = c.capacityPerMin; }); best[r] = cells[cs[0].label]; // caps taşıyan hücre nesnesi
     });
     const rawW = {}; edges.forEach(e => { if (e.a.k === 'raw') rawW[e.a.id] = (rawW[e.a.id] || 0) + e.w * e.f; });
@@ -94,8 +95,8 @@
   // shortcut: su yüksekliği veride yok, uzaklık eşiği (waterMaxKm, varsayılan 2 km, kullanıcı tercihi) kullanılır; yükseklik verisi gelince fark (<=10 m düz boru) ölçütüne geç.
   // Kaynak kuyusu (azot): hız ve güç, kuyu başına bir Resource Well Pressurizer'dadır ve kuyunun bütün çıkarıcılarına birden uygulanır; çıkarıcı güç istemez (wiki).
   // list'teki uyduları kuyuya göre gruplar, her kuyuya aynı miktarı veren tek hız yazar.
-  const PRESS = D.machines.Build_FrackingSmasher_C, wellsOf = (item, list) => {
-    const cores = W.nodes.filter(n => n.type === 'frackingCore' && n.res === item), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), by = {};
+  const PRESS = D.machines.Build_FrackingSmasher_C, wellsOf = list => {
+    const cores = W.nodes.filter(n => n.type === 'frackingCore'), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), by = {};
     list.forEach(n => { const c = cores.reduce((a, b) => (far(b, n) < far(a, n) ? b : a)); (by[c.i] = by[c.i] || []).push(n); });
     return Object.values(by).map(ns => { const cap = ns.reduce((a, n) => a + MULT[n.purity], 0), clock = ns.reduce((a, n) => a + MULT[n.purity] * n.clock, 0) / cap; ns.forEach(n => { n.clock = clock; }); return { n: ns.length, clock, powerMW: PRESS.mw * Math.pow(clock, PRESS.exp), shards: Math.max(0, Math.ceil((clock - 1) / 0.5 - 1e-9)) }; });
   };
@@ -115,7 +116,7 @@
     const clk = Math.max(clockMax || 1, Math.min(2.5, e.rate / cap100)), served = Math.min(e.rate, capNow(2.5));
     let rem = served, n = 0, power = 0, shards = 0; const list = [];
     for (const x of nodes) { if (rem <= 1e-9) break; const take = Math.min(rem, nodeCap(x, clk)), c = take / (x * base); rem -= take; const nd = real[n]; list.push({ i: nd.i, x: nd.x, y: nd.y, z: nd.z, purity: nd.purity, clock: c, far: far.get(nd) || 0 }); n++; power += m.mw * Math.pow(c, m.exp || 1.321929); if (c > 1 + 1e-9) shards += Math.ceil((c - 1) / 0.5 - 1e-9); }
-    const wells = e.extractor === 'Build_FrackingExtractor_C' ? wellsOf(e.item, list) : []; if (wells.length) { power = wells.reduce((a, w) => a + w.powerMW, 0); shards = wells.reduce((a, w) => a + w.shards, 0); }
+    const wells = e.extractor === 'Build_FrackingExtractor_C' ? wellsOf(list) : []; if (wells.length) { power = wells.reduce((a, w) => a + w.powerMW, 0); shards = wells.reduce((a, w) => a + w.shards, 0); }
     return { count: n, press: wells.length, power, shards, short: Math.max(0, e.rate - served), lateCap, clock: clk, nodes: info.purity, list };
   }
   // çözümden modül nesneleri (modules.split ile aynı biçim) ve bağlantılar

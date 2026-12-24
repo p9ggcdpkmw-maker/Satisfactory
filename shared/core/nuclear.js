@@ -15,7 +15,7 @@
     const gen = D.machines[GEN], gc = state.genClock || 1, n = Math.max(1, Math.floor(o.plants || 1)), fu = fuel('u'), fp = fuel('p'), ff = fuel('f'), fic = o.mode === 'ficsonium';
     const Ru = n * fu.perMin * gc, Wst = Ru * PER_ROD.u, tgt = r => { const Pw = r * PER_ROD.p, fr = Pw / 2, plants = Math.ceil(n + (fic ? r / (fp.perMin * gc) + fr / (ff.perMin * gc) : 0) - 1e-9), t = [{ item: ROD.u, rate: Ru }, { item: ROD.p, rate: r }]; if (fic) t.push({ item: ROD.f, rate: fr });
       const water = (n + (fic ? r / (fp.perMin * gc) + fr / (ff.perMin * gc) : 0)) * fu.water * gc; t.push({ item: WATER, rate: water }); return { t, Pw, fr, water, plants }; };
-    const run = r => { W.setClaimed(o.claimed || []); try { return run0(r); } finally { W.setClaimed([]); } }, run0 = r => { const x = tgt(r), st = Object.assign({}, state, { targets: x.t, have: Object.assign({}, state.have, { [WASTE.u]: Wst }, fic ? { [WASTE.p]: x.Pw } : {}), fuelInPlan: false, maxFactories: 1, depotExtra: {}, sizing: null }); return { x, res: F.compute(st), r }; };
+    const run = r => { W.setClaimed(o.claimed || []); try { return run0(r); } finally { W.setClaimed([]); } }, run0 = r => { const x = tgt(r), st = Object.assign({}, state, { targets: x.t, have: Object.assign({}, state.have, { [WASTE.u]: Wst }, fic ? { [WASTE.p]: x.Pw } : {}), fuelInPlan: false, maxFactories: 1, depotExtra: {}, sizing: null, exact: true }); return { x, res: F.compute(st), r }; };
     let r = Wst / 200, last = null, conv = false; // standart tarifte 200 atık / Plütonyum çubuğu
     for (let k = 0; k < 8; k++) {
       const c = run(r); if (!c.res.ok) { r *= 0.7; continue; }

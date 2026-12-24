@@ -103,3 +103,7 @@ test("enerji takvimi: Yakıt Santrali Rocket Fuel açılana dek düz Yakıtla sa
   rows.forEach(r => { const f = opt(r, 'Build_GeneratorFuel_C'), k = opt(r, 'Build_GeneratorCoal_C'); if (f) { n++; assert.ok(Math.abs(f.fuelPerMin - f.count * 2.5 * per(r.tier < open ? 'Desc_LiquidFuel_C' : 'Desc_RocketFuel_C')) < 1e-6, 'Tier ' + r.tier); assert.equal(f.shards, f.count * 3); } if (k) { assert.equal(k.clock, 2.5); assert.equal(k.shards, k.count * 3); } assert.notEqual(r.pick && r.pick.id, 'Build_GeneratorNuclear_C'); });
   assert.ok(n > 0);
 });
+test('recipeTier: MAM, sonradan kendiliğinden gelen Milestone ve Hard Drive önkoşulu ham açılış kurallarından', () => {
+  // Caterium Ingot MAM'dan Tier 1'de gelir (oyun Tier'ı gelince de verir); Quickwire Stator'ın önkoşul araştırması Tier 4, Heat Exchanger ve Oil-Based Diamonds makinesi ve girdisiyle açılır.
+  assert.deepEqual(['Recipe_IngotCaterium_C', 'Recipe_Alternate_Stator_C', 'Recipe_Alternate_HeatSink_1_C', 'Recipe_Alternate_Diamond_OilBased_C'].map(G.recipeTier), [1, 4, 8, 9]);
+});
