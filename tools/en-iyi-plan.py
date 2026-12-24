@@ -2,7 +2,7 @@
 """En az binalı oyun sonu planını arar; sonuç tools/hazir-plan.cjs ile shared/data/hazir-plan.js dosyasına gömülür.
 
   pip install highspy numpy
-  python3 tools/en-iyi-plan.py <çıktı> <dakika> [önceki çıktı.pkl ...]     (başlangıç verilmezse gömülü plandan başlar)
+  python3 tools/en-iyi-plan.py <çıktı> <dakika> [önceki çıktı.pkl ...]     (gömülü plandan başlar; 30 dakika yeterli: çekirdek başına 10 dakikalık tavlamalar)
   NODE_PATH=$(npm root -g) node tools/hazir-plan.cjs <çıktı>.json <güç artırıcı adedi>
 
 Amaç: bina sayısı (Quantum Encoder, Particle Accelerator ve Converter motorun WEIGHT katsayısıyla) + üretim hattı başına 2. Alternatif tarif, güç ve ham madde yalnız eşitlik bozar.
@@ -311,7 +311,7 @@ def report(N, ob, v):
 
 
 if __name__ == '__main__':
-    name, T = sys.argv[1], float(sys.argv[2]) * 60; P = os.cpu_count() or 1; pool = Pool(P); t0 = time.time(); seed = int(t0) % 1000003; rnd = random.Random(seed); el = []; SEC = min(150.0, T / 3)
+    name, T = sys.argv[1], float(sys.argv[2]) * 60; P = os.cpu_count() or 1; pool = Pool(P); t0 = time.time(); seed = int(t0) % 1000003; rnd = random.Random(seed); el = []; SEC = min(600.0, T / 3)
     def add(N, ob, v):  # benzer tarif kümelerinden yalnız en iyisi tutulur
         if v is None: return
         r = recs(v); near = [e for e in el if len(recs(e[2]) ^ r) <= 4]

@@ -11,3 +11,4 @@ Docs.json
 *.pak
 node_modules/
 .cache/
+__pycache__/
