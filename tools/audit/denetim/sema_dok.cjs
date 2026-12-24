@@ -1,0 +1,13 @@
+// Yapım şemasındaki her işi tek tek açar, ekranda yazanı JSON'a döker. node sema_dok.cjs <çıktı> [ek] [js]
+const http=require('http'),fs=require('fs'),path=require('path'),{chromium}=require('playwright');const ROOT='/home/user/Satisfactory';
+(async()=>{const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jpg':'image/jpeg','.png':'image/png'};const srv=http.createServer((q,r)=>{const p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(!p.startsWith(ROOT)||!fs.existsSync(p)||fs.statSync(p).isDirectory()){r.statusCode=404;return r.end()}r.setHeader('Content-Type',T[path.extname(p)]||'application/octet-stream');fs.createReadStream(p).pipe(r)});await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+const b=await chromium.launch(),pg=await b.newPage({viewport:{width:1920,height:1000}});const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.setDefaultTimeout(90000);await pg.goto(`http://127.0.0.1:${srv.address().port}/planner/index.html${process.argv[3]==='ek'?'?plan=ek':''}`);await pg.waitForSelector('.mcard',{state:'attached'});
+if(process.argv[4]&&process.argv[4]!=='-'){await pg.evaluate(process.argv[4]);await pg.waitForTimeout(2500)}
+await pg.evaluate(()=>{[...document.querySelectorAll('#tabs button')].find(b=>b.textContent.includes('Yapım')).click()});await pg.waitForSelector('.jobs button');
+const facs=await pg.evaluate(()=>[...document.querySelectorAll('.vt button')].map(b=>b.dataset.hat));const out=[];
+for(const f of facs.length?facs:['']){ if(f)await pg.evaluate(h=>document.querySelector(`.vt button[data-hat="${h}"]`).click(),f);await pg.waitForTimeout(60);
+ const jobs=await pg.evaluate(()=>[...document.querySelectorAll('.jobs button')].map(b=>({h:b.dataset.hat,t:b.innerText.replace(/\n/g,' | ')}))),tiers=await pg.evaluate(()=>[...document.querySelectorAll('.jobs .jt')].map(b=>b.innerText));
+ out.push({fac:f,tiers,list:jobs.map(j=>j.t)});
+ for(const j of jobs){await pg.evaluate(h=>document.querySelector(`.jobs button[data-hat="${h}"]`).click(),j.h);
+  out[out.length-1].jobs=(out[out.length-1].jobs||[]).concat(await pg.evaluate(()=>{const s=document.querySelector('section.hat');s.querySelectorAll('details').forEach(d=>d.open=true);return{id:s.dataset.line,head:s.querySelector('.hh h4').innerText,p:[...s.querySelectorAll(':scope > p')].map(x=>x.innerText),notes:[...s.querySelectorAll(':scope > .pre')].map(x=>x.innerText),edges:JSON.parse(s.querySelector('.gin').dataset.edges),box:[...s.querySelectorAll('.gn')].map(g=>({id:g.dataset.nid,key:g.dataset.key,t:g.innerText}))}}));}}
+fs.writeFileSync(process.argv[2],JSON.stringify(out));console.log(out.map(f=>f.fac+' '+f.jobs.length).join(', '),'hata',errs);await b.close();srv.close()})().catch(e=>{console.error(e);process.exit(1)});

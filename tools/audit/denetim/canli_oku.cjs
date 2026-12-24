@@ -1,0 +1,5 @@
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),R=process.argv[2];
+const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jpg':'image/jpeg','.png':'image/png','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp'};
+const s=http.createServer((q,r)=>{const p=path.join(R,decodeURIComponent(q.url.split('?')[0]));fs.readFile(p,(e,b)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':T[path.extname(p)]||'application/octet-stream'});r.end(b);});}).listen(8124,async()=>{
+const b=await chromium.launch(),p=await (await b.newContext({viewport:{width:1920,height:1080}})).newPage();await p.goto('http://localhost:8124/planner/index.html');for(let n=0;n<3;){await p.waitForTimeout(400);n=await p.evaluate(()=>!document.querySelector('#busyNote')&&document.querySelectorAll('.mcard').length>5)?n+1:0;}
+console.log((await p.locator('.sumstrip').innerText()).replace(/\s+/g,' '));await b.close();s.close();});

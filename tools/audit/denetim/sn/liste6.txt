@@ -1,0 +1,16 @@
+r_rastgele1|ana|document.querySelector('[data-savemode="ignore"]').click()|1|rastgele1||
+r_rastgele2|ana|document.querySelector('[data-savemode="keep"]').click()|1|rastgele2||
+r_rastgele3|ana|document.querySelector('[data-savemode="ignore"]').click()|1|rastgele3||
+r_rastgele4|ana|document.querySelector('[data-savemode="keep"]').click()|1|rastgele4||
+r_rastgele5|ana||1|rastgele5||
+r_rastgele6|ana||1|rastgele6||
+r_rastgele7|ana||1|rastgele7||
+r_rastgele8|ana||1|rastgele8||
+r_bozuk|ana||1|bozuk||
+r_boksitsiz|ana||1|boksitsiz||
+r_rastgele1-ek|ek|||rastgele1|ignore|
+r_rastgele3-ek|ek|||rastgele3|ignore|
+r_rastgele4-ek|ek|||rastgele4|keep|
+r_rastgele5-ek|ek|||rastgele5|ignore|
+r_varsayilan-carpan|ana||1|varsayilan||{"power":2,"parts":1,"elevator":2}
+r_varsayilan-ek|ek|||varsayilan|ignore|{"power":2,"parts":1,"elevator":2}

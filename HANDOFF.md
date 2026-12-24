@@ -11,9 +11,9 @@ Son güncelleme: 24 Aralık 2026 (oyun sonu planı ve ek fabrika koda gömüldü
 - Gas Filter tek yerde: Tier 7 Milestone Hazmat Suit 50 Gas Filter istediği için ana planda kalır; ondan yapılan Iodine-Infused Filter da ana plana alındı (`endgame.sizing`, ikisi de birer stack / 200 dk). Ana plan 57 hedef, 208 bina (137 + 8 + 5 + 57 + 1) olarak yeniden gömüldü. Ek fabrikanın yeni çözümü 113 makine + 1 Sink = 114 (önce 117), Mycelia toplamak gerekmez; ikisinin toplamı 324'ten 322'ye iner.
 - `planner.js`: "kesiri son makineye ekle" seçeneği bant ve boru sınırını aşmaz.
 **Kalan (sırayla):**
-1. Ek planı yeniden göm: `python3 tools/ek-plan.py <çıktı.json>`, sonra `NODE_PATH=$(npm root -g) node tools/hazir-plan.cjs <çıktı.json> --ek`.
+1. (Bitti: ek plan yeni ana plana göre gömüldü, 99 satır, 113 makine + 1 Sink.)
 2. `npm test` (38 dosya), sonra tek başına `NODE_PATH=$(npm root -g) npm run test:ui`. Bu ikincide yeni "Sink ayrı iş değil" denetimi henüz hiç koşulmadı.
-3. Denetimler (`tools/audit/`) iki sayfada; ayar, save ve rastgele harita senaryoları.
+3. Denetimler (`tools/audit/denetim/`, kullanımı README'sinde) iki sayfada; ayar, save ve rastgele harita senaryoları.
 4. Bu dosyadaki sayıları düzelt (bina, hedef, ek fabrika, "Gas Filter iki yerde" maddesi), `main`'e gönder, canlı sayfaya bak, kullanıcıya cevap ver.
 
 ## Oturum başlangıcı ve kurallar
