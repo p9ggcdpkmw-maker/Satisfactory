@@ -39,7 +39,7 @@ for p in (sys.argv[1:] or ['ana','ek']):
     txt={(x['fac'].split(':')[0],j):' '.join(jb['p']) for x in sema for j,jb in enumerate(x['jobs'])}
     for l,j,t,n,r,it,src in late:
         m=re.search(r'Sonradan bağlanır: (.*?)\. (?:Büyük|$)',txt[l,j-1]); w=m[1] if m else ''
-        if not any(f'({q}. iş)' in w or a!=l for a,q,tt,n2 in src): bad(p,l,j,r,it,'gecikme sayfada yazmıyor',w,src)
+        if not any(f' {q}. iş)' in w or a!=l for a,q,tt,n2 in src): bad(p,l,j,r,it,'gecikme sayfada yazmıyor',w,src)
     print(p,'girdisi sonra gelen adım:',len(late))
     for x in late: print('  ',x)
 print('hata',err)

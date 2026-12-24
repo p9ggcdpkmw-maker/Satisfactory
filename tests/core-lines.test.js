@@ -5,6 +5,7 @@ globalThis.SFReady = A;
 const c = F.compute(Object.assign(F.blank(), { objective: 'best', clock: 2.5, genClock: 2.5, minerClock: 2.5, evenClock: true, allOpen: true, targets: A.check.targets, depotExtra: A.check.depotExtra, aug: A.aug, sloops: A.sloops, maxFactories: A.autoFac.K }), { site: A.site });
 const ch = CH.build(c.plan, { place: true, hub: true, maxFactories: c.state.maxFactories, minerClock: 2.5, nm: i => D.items[i].n, fuel: c.fuel, fuels: c.fuels, aug: c.aug, depotItems: c.state.targets.map(t => t.item), nodes: Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])) });
 const fs = ch.factories, pl = ch.grid.plants, S = LN.stages(fs, pl), step = item => fs.flatMap(f => f.steps.filter(s => s.out[0].item === item).map(s => f.letter + s.n)), mk = { targets: Object.fromEntries(c.state.targets.map(t => [t.item, t.rate])) }, R = LN.ramp(fs, S, pl, mk);
+const tiersOf = f => [...new Set(S.byFac[f.letter].map(j => j.tier))].map(t => S.byFac[f.letter].filter(j => j.tier === t).map(j => j.id));
 
 test('sıra: yakıt, azot kuyusundan önce kurulmaz; kömür ve suyu, santralinden sonraya kalmaz', () => {
   const well = G.unlockOf(G.bRec('Build_FrackingSmasher_C')).tier; assert.equal(well, 8);
@@ -45,8 +46,16 @@ test('geri dönen sıvı: Aluminum Scrap\'in suyu tek bir Alumina Solution giri�
 });
 test('işlerin akışı: her girdi tam karşılanır, su çıkarıcısı (santraller dahil) çıkardığından fazlasını dağıtmaz', () => {
   const W = 'Desc_Water_C', near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-3 * (1 + Math.abs(b)), `${m}: ${a} / ${b}`);
-  fs.forEach(f => { const js = S.byFac[f.letter]; f.steps.forEach(s => [...s.in, ...(s.water > 0 ? [{ item: W, rate: s.water }] : [])].forEach(x => near(js.flatMap(j => j.flow).filter(e => e.b === 's' + s.n && e.item === x.item).reduce((a, e) => a + e.rate, 0), x.rate, f.letter + s.n + ' ' + x.item)));
-    f.miners.forEach((m, k) => { const j = js.find(q => q.miners.includes(k)), out = j.flow.filter(e => e.a === 'm' + k).concat(j.outs.filter(o => o.item === m.item && o.n == null)).reduce((a, e) => a + e.rate, 0), sd = f.sends.find(q => q.item === m.item), burn = m.item === W ? pl.filter(p => p.factory === f.letter).reduce((a, p) => a + (p.water || 0), 0) : sd ? sd.burn : 0; if (!sd || !sd.to.length) near(out + burn, m.rate, f.letter + ' ' + m.item); }); });
+  // merged: her Tier'ın işleri tek parçada; akış yine tutmalı
+  const merged = Object.fromEntries(fs.map(f => [f.letter, tiersOf(f).map(ids => S.join(f.letter, ids))])); [S.byFac, merged].forEach(J => fs.forEach(f => { const js = J[f.letter]; f.steps.forEach(s => [...s.in, ...(s.water > 0 ? [{ item: W, rate: s.water }] : [])].forEach(x => near(js.flatMap(j => j.flow).filter(e => e.b === 's' + s.n && e.item === x.item).reduce((a, e) => a + e.rate, 0), x.rate, f.letter + s.n + ' ' + x.item)));
+    f.miners.forEach((m, k) => { const j = js.find(q => q.miners.includes(k)), out = j.flow.filter(e => e.a === 'm' + k).concat(j.outs.filter(o => o.item === m.item && o.n == null)).reduce((a, e) => a + e.rate, 0), sd = f.sends.find(q => q.item === m.item), burn = m.item === W ? pl.filter(p => p.factory === f.letter).reduce((a, p) => a + (p.water || 0), 0) : sd ? sd.burn : 0; if (!sd || !sd.to.length) near(out + burn, m.rate, f.letter + ' ' + m.item); }); }));
+});
+test('tek şemada birleşen işler: bütün kutuları içinde, giriş ve çıkış yalnız öbür işlerle; seçilmeyenler aynı kalır', () => {
+  const key = x => (typeof x === 'object' ? x.n || 'g' + x.k : 'm' + x), near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6 * (1 + Math.abs(b)), m), sum = (a, h) => a.filter(h).reduce((x, y) => x + y.rate, 0);
+  fs.forEach(f => { const all = S.byFac[f.letter], first = all.slice(0, 4).map(j => j.id); [...tiersOf(f), first, [all[0].id, all[all.length - 1].id], all.map(j => j.id)].filter(ids => new Set(ids).size > 1).forEach(ids => { const l = S.join(f.letter, ids), js = all.filter(j => ids.includes(j.id));
+    ['steps', 'miners', 'plants'].forEach(k => assert.deepEqual(l[k].map(key).sort(), js.flatMap(j => j[k]).map(key).sort(), l.id + ' ' + k)); assert.equal(l.machines, js.reduce((a, j) => a + j.machines, 0));
+    [['ins', 'from'], ['outs', 'to']].forEach(([k, at]) => { const out = js.flatMap(j => j[k]).filter(x => !ids.includes(x[at])); assert.ok(l[k].every(x => !x[at] || (!ids.includes(x[at]) && all.some(j => j.id === x[at])))); out.forEach(x => near(sum(l[k], y => y.item === x.item && y[at] === x[at]), sum(out, y => y.item === x.item && y[at] === x[at]), l.id + ' ' + k + ' ' + x.item)); assert.equal(new Set(l[k].map(x => x.item + x[at])).size, new Set(out.map(x => x.item + x[at])).size); }); }); });
+  assert.equal(JSON.stringify(LN.stages(fs, pl).byFac), JSON.stringify(S.byFac)); assert.ok(S.join('A', tiersOf(fs[0])[1]).flow.length > 0);
 });
 test('kendi kendine başlamayan döngü: Recycled Rubber ve Recycled Plastic; tohum ham maddeden yapılabilir', () => {
   const aid = fs.flatMap(f => f.steps.filter(s => s.id === 'Recipe_ResidualRubber_C').map(s => f.letter + s.n)), ring = step('Desc_Rubber_C').concat(step('Desc_Plastic_C')).filter(k => !aid.includes(k)).sort(); assert.equal(aid.length, 1); // atık Polymer Resin'den Rubber yapan makine döngünün dışında

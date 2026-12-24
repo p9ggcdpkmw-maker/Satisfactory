@@ -55,7 +55,7 @@ for f in d:
                 for e in E:
                     if e['b']==b['id'] and e['it'] not in inn: err.append((L,b['id'],'fazladan giriş',nm(e['it'])))
                 for i,v in out.items():
-                    line=[x for x in t.split('\n') if x.startswith('→ '+nm(i)+':')]; txt=line[0].split(':',1)[1] if line else ''
+                    line=[x for x in t.split('\n') if x.startswith('→ '+nm(i)+':')]; txt=re.sub(r' ?\(Tier \d+, \d+\. iş\)','',line[0].split(':',1)[1]) if line else ''
                     parts=[num(x) for x in re.findall(r'(?<![A-Za-z0-9.])(\d[\d.]*(?:,\d+)?)(?= \(|,(?: |$)|$)',txt.strip())]
                     e2=sum(e['rate'] for e in E if e['a']==b['id'] and e['it']==i and e['b']!='k0') # Sink oku, yazıdaki Depot/Sink payının devamıdır
                     ek0=[e['rate'] for e in E if e['a']==b['id'] and e['it']==i and e['b']=='k0']

@@ -21,7 +21,9 @@
   // tierOf(adım) verilirse hatlar Tier'a göre de bölünür (id 'celik:5'): her parça tek seferde kurulan iştir.
   // own(ham madde) -> { tier } verirse o madenci kendi işine ('maden:3') ayrılır: kömür santralinin yakıtı ve suyu, aynı fabrikanın makinelerini beklemeden kurulur. { step } verirse madenci o adımın işinde durur.
   // back (loops) verilirse geri dönen sıvı yalnız bağlandığı girişe gider ve o kadarı taze sıvıdan düşülür (ins[].back, outs[].n: veren adım).
-  function split(f, tierOf, own, back) {
+  // join: bu id'ler tek parça olur (id 'secim'): seçilen işleri tek şemada gösterir.
+  const empty = () => ({ title: null, steps: [], miners: [], ins: [], outs: [], flow: [], machines: 0, powerMW: 0 });
+  function split(f, tierOf, own, back, join) {
     const needs = s => [...s.in, ...(s.water > EPS ? [{ item: WATER, name: 'Water', rate: s.water }] : [])], single = f.steps.length <= SMALL, of = {};
     const makers = (it, self) => f.steps.filter(s => s !== self && s.out.some(o => o.item === it));
     f.steps.forEach(s => { of['s' + s.n] = single ? 'tek' : OF[(s.out[0] || {}).item]; });
@@ -29,7 +31,8 @@
     if (tierOf) f.steps.forEach(s => { of['s' + s.n] += ':' + tierOf(s); }); const tOf = id => +(id.split(':')[1] || 0);
     // Madenci, ham maddesini en çok kullanan hatta durur (Tier'lı bölmede önce en erken Tier); öbür hatlar oradan alır.
     f.miners.forEach((m, k) => { const w = own && own(m.item); if (w) { of['m' + k] = w.step ? of['s' + w.step] : 'maden:' + w.tier; return; } const u = {}; f.steps.forEach(s => needs(s).forEach(x => { if (x.item === m.item) u[of['s' + s.n]] = (u[of['s' + s.n]] || 0) + x.rate; })); of['m' + k] = (Object.entries(u).sort((a, b) => tOf(a[0]) - tOf(b[0]) || b[1] - a[1])[0] || [single ? 'tek' : OF[m.item] || 'diger'])[0]; });
-    const L = {}, line = id => L[id] || (L[id] = { id, title: TITLES[id.split(':')[0]] || null, steps: [], miners: [], ins: [], outs: [], flow: [], machines: 0, powerMW: 0 });
+    if (join) Object.keys(of).forEach(k => { if (join.includes(of[k])) of[k] = 'secim'; });
+    const L = {}, line = id => L[id] || (L[id] = Object.assign(empty(), { id, title: TITLES[id.split(':')[0]] || null }));
     f.miners.forEach((m, k) => { const l = line(of['m' + k]); l.miners.push(k); l.machines += m.count; l.powerMW += m.powerMW || 0; });
     f.steps.forEach(s => { const l = line(of['s' + s.n]); l.steps.push(s); l.machines += s.count; l.powerMW += s.powerMW; });
     const put = (a, key, o) => { const e = a.find(x => x.key === key); if (e) e.rate += o.rate; else a.push(Object.assign({ key }, o)); };
@@ -48,6 +51,7 @@
   // Dönen: tier['A5'] = Fab A #5'in en erken Tier'ı; byFac.A = Tier'lı split() parçaları sırayla. Aynı Tier'da, girdisi o Tier'daki başka hattan gelen hat sonra. Madenci Mk'sı sayılmaz (Mk.1 ile başlanabilir);
   // kuyu, petrol ve su çıkarıcısı sayılır: azot isteyen adım, azot kuyusu açılmadan (Tier 8) kurulamaz.
   // plants (chain grid.plants) verilirse her santral, yakıtını veren işin içindedir (iş.plants: [{ p, k, t }], k = fabrikasındaki sırası): kömür, suyu ve kömür santrali tek iştir. Yakıtı o Tier'da o fabrikada çıkmıyorsa kendi işi olur ('guc:8').
+  // join('A', ['demir:5', 'celik:5']) = bu işler tek parçada: aralarındaki akış flow'dadır, ins ve outs yalnız öbür işlerle.
   // main = asıl (en güçlü) santral, mainTier = Tier'ı, fuel = yakıt zincirindeki adımlar ve ham maddeler, build = yapım malzemesini o Tier'da veren adımlar. İkisi de Tier'ında en öne gelir; onlarla aynı işte ya da daha önce duran öbür adımlar (wait) santral çalışınca açılır. back = loops().
   const guide = () => g.SFCore && g.SFCore.guide || require('./guide.js'), DATA = () => g.SFData || require('../data/gamedata.js'), openAt = id => { const t = guide().unlockOf(guide().bRec(id)).tier; return t == null ? 99 : t; }, openTier = id => (/^Build_MinerMk/.test(id || '') ? 0 : guide().recipeTier(guide().bRec(id || '')) || 0), PURITY = { impure: 0.5, normal: 1, pure: 2 };
   const sum = (a, f) => a.reduce((x, y) => x + f(y), 0), plantMW = p => p.count * p.clock * DATA().machines[p.gen].gen.mw, solid = i => (DATA().items[i] || {}).f === 'Solid';
@@ -73,15 +77,16 @@
     facs.forEach(f => fuel.raws.forEach(i => { const s = mainTier > 0 && dig[i] === mainTier && f.steps.find(x => fuel.steps.has(f.letter + x.n) && tier[f.letter + x.n] === mainTier && x.in.some(y => y.item === i)); if (s) own[f.letter + '|' + i] = { step: s.n }; }));
     const back = loops(facs, tier), burns = p => (p.start || p).fuel, set = (plants || []).map(p => ({ p, t: plantTier(p, facs, tier) }));
     const powName = a => { const n = [...new Set(a.filter(x => x.p.fuel).map(x => DATA().items[burns(x.p)].n.replace(/ \(.*\)$/, '')))], aug = a.some(x => !x.p.fuel); return '⚡ ' + (n.length ? n.join(' ve ') + ' santrali' + (aug ? ' ve güç artırıcı' : '') : 'Güç artırıcı'); };
-    const byFac = {}, wait = new Set(); facs.forEach(f => { const key = s => f.letter + s.n, left = split(f, s => tier[key(s)], i => own[f.letter + '|' + i] || own[i === WATER ? f.letter + i : i], back.filter(b => b.letter === f.letter)).map(l => Object.assign(l, { tier: +(l.id.split(':')[1] || 0), title: l.title || f.name, plants: [] })), out = byFac[f.letter] = [];
-      const gives = (l, i) => l.miners.some(k => f.miners[k].item === i) || l.steps.some(s => s.out.some(o => o.item === i)), own1 = t => left.find(l => l.id === 'guc:' + t) || left[left.push({ id: 'guc:' + t, tier: t, title: null, steps: [], miners: [], ins: [], outs: [], flow: [], machines: 0, powerMW: 0, plants: [] }) - 1];
+    const byFac = {}, cut = {}, wait = new Set(); facs.forEach(f => { const key = s => f.letter + s.n; cut[f.letter] = ids => split(f, s => tier[key(s)], i => own[f.letter + '|' + i] || own[i === WATER ? f.letter + i : i], back.filter(b => b.letter === f.letter), ids); const left = cut[f.letter]().map(l => Object.assign(l, { tier: +(l.id.split(':')[1] || 0), title: l.title || f.name, plants: [] })), out = byFac[f.letter] = [];
+      const gives = (l, i) => l.miners.some(k => f.miners[k].item === i) || l.steps.some(s => s.out.some(o => o.item === i)), own1 = t => left.find(l => l.id === 'guc:' + t) || left[left.push(Object.assign(empty(), { id: 'guc:' + t, tier: t, plants: [] })) - 1];
       set.filter(x => x.p.factory === f.letter).map((x, k) => Object.assign({ k }, x)).sort((a, b) => !a.p.fuel - !b.p.fuel).forEach(x => { (left.find(l => l.tier === x.t && (x.p.fuel ? gives(l, burns(x.p)) : l.plants.length)) || own1(x.t)).plants.push(x); });
       left.sort((a, b) => a.tier - b.tier).forEach(l => { const n = powName(l.plants); if (l.plants.length) l.title = !l.steps.some(s => !fuel.steps.has(key(s))) ? n : n + ', ' + l.title; else if (/^maden:/.test(l.id)) l.title = l.miners.map(k => f.miners[k].name.replace(/ \(.*\)$/, '')).join(' ve '); });
       const lead = l => l.plants.length || /^maden:/.test(l.id) || (main && l.tier === mainTier && (l.steps.some(s => fuel.steps.has(key(s)) || build.has(key(s))) || l.miners.some(k => fuel.raws.has(f.miners[k].item) && dig[f.miners[k].item] === mainTier)));
       const needs = (x, y) => x.ins.some(i => !i.back && i.from === y.id) || x.plants.some(q => (q.p.fuel ? [burns(q.p)] : []).concat(cost(q.p)).some(i => gives(y, i)));
       while (left.length) { const t = left[0].tier, n = left.map(x => x.tier > t ? Infinity : left.filter(y => y !== x && y.tier === t && needs(x, y)).length - (lead(x) ? 1e3 : 0)); out.push(left.splice(n.indexOf(Math.min(...n)), 1)[0]); }
       const end = out.findIndex(l => l.plants.some(x => x.p === main)); out.forEach((l, k) => { if (main && l.tier === mainTier && (k <= end || (end < 0 && lead(l)))) l.steps.forEach(s => { if (!fuel.steps.has(key(s)) && !build.has(key(s))) wait.add(key(s)); }); }); });
-    return { tier, byFac, main, mainTier, fuel, build, wait, back };
+    const join = (letter, ids) => Object.assign(cut[letter](ids).find(l => l.id === 'secim') || empty(), { id: ids.join('+'), ids, plants: byFac[letter].filter(j => ids.includes(j.id)).flatMap(j => j.plants) });
+    return { tier, byFac, join, main, mainTier, fuel, build, wait, back };
   }
   // Güç sırası. Asıl santral geç açılır; yakıt zinciri kurulana dek yalnız küçük santraller (kömür) vardır. Ondan önce kurulan her adım yalnız o günkü işe (kendi Depot payı + kurulu adımların girdisi) yetecek adet ve hızda kurulursa küçük santraller yeter.
   // o: { targets: { eşya: /dk }, peak: adım -> tepe/ortalama güç, installed: kayıttaki santral gücü (MW), extra: tren ve pompa gibi ek yük (MW), pump: onun asıl santralden önce de çalışan payı (Tier 3'ten itibaren), minerClock: en yüksek madenci hızı }
