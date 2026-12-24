@@ -46,8 +46,8 @@
 
   // ---- hesap ----
   // Tren, durak ve paketleme gücü santral ve makine ekler; Somersloop'lu tarif bir makine büyürse sınır aşılabilir. Otomatik takılanlardan en az kazandıran sökülür, kullanıcının seçtikleri kalır.
-  const trimSloops = (c, extraMW, lock) => { const bud = state.sloopBud != null ? state.sloopBud : C.shards.CAP.sloops; if (lock || C.shards.sloopsUsed(c.plan) <= bud) return c;
-    const a = C.ops.sloopAuto(state, bud, { plan: c.plan, fixed: state.sloopUser, local: true, seed: state.sloops, run: sl => F.compute(Object.assign({}, state, { extraMW, sloops: sl }), { site: c.site }) });
+  const trimSloops = (c, extraMW, lock) => { const bud = state.sloopBud != null ? state.sloopBud : C.shards.CAP.sloops; if (C.shards.sloopsUsed(c.plan) <= bud) return c;
+    const a = C.ops.sloopAuto(state, bud, { plan: c.plan, fixed: state.sloopUser, local: true, seed: state.sloops, run: sl => F.compute(Object.assign({}, state, lock, { extraMW, sloops: sl }), { site: c.site }) });
     if (!a.ok || !a.result.modules || a.used > bud) return c; state.sloops = a.sloops; return a.result; };
   let freshSites = false; // true: fabrika yerleri baştan aranır (plan kurma, "en iyisini yeniden ara"); değilse tarifler aynı kaldıkça yerler sabittir
   function recalc(note) {
@@ -62,7 +62,7 @@
       // Planın görmediği güç (su paketleme + madencilerin gerçek düğüm saatleri + Sink + trenler ve duraklar) varsa santralleri bir kez daha boyutla
       const extra = ch => (state.powerBasis === 'avg' ? ch.infra.mw : ch.infra.peakMW) + ch.factories.reduce((a, f) => a + (f.packSteps || []).reduce((s, x) => s + x.powerMW, 0) + f.miners.reduce((s, m) => s + (m.powerMW || 0), 0) + (f.sink ? f.sink.powerMW : 0), 0) - cur.plan.raw.reduce((a, r) => a + (r.powerMW || 0), 0);
       cur = c; for (let k = 0, used = 0; k < 4; k++) { // ilk tur hızlı yer seçimi; sonra son yerleşimin gücü santrallere sığana dek (yeni santral yeni yakıt akışı demek)
-        const mw = extra(buildChain(undefined, k === 0)); if (k && mw <= used + 1) break; used = Math.max(mw, 0) * 1.03; /* %3 pay: her tur ~5 sn, çoğu plan tek düzeltmede oturur */ const c2 = F.compute(Object.assign({}, state, { extraMW: used }, lk && !lockMiss ? { forbid: (state.forbid || []).concat(D.recipes.map(r => r.id).filter(id => !lk.has(id))) } : {}), { site: c.site }); if (!c2.ok) break; c = trimSloops(c2, used, lk && !lockMiss); c.state = state; cur = c; }
+        const mw = extra(buildChain(undefined, k === 0)); if (k && mw <= used + 1) break; used = Math.max(mw, 0) * 1.03; /* %3 pay: her tur ~5 sn, çoğu plan tek düzeltmede oturur */ const lock = lk && !lockMiss ? { forbid: (state.forbid || []).concat(D.recipes.map(r => r.id).filter(id => !lk.has(id))) } : {}, c2 = F.compute(Object.assign({}, state, { extraMW: used }, lock), { site: c.site }); if (!c2.ok) break; c = trimSloops(c2, used, lock); c.state = state; cur = c; }
       if (c.site) state.sitePin = { sig: c.site.sig, labels: c.site.labels, alts: c.site.alts }; // sayfa yeniden açılınca da yer aranmaz
       relabel(c.plan); cur = c; syncNodes(); lastAnalysis = new Date(); persist();
     } catch (e) { warn.innerHTML = `<div class="err">Hesaplanamadı: ${esc(e.message)}. Önceki geçerli plan korunuyor.</div>`; }
@@ -474,7 +474,7 @@
     const sl = sloopSel(s.id), ck = (state.clocks || {})[s.id] || 0, open = Array.isArray(state.unlockedAlt) ? new Set(state.unlockedAlt) : null, ids = esc(s.id);
     const am = k => { const b = C.machine.boost(rec.m, k); return `çıktı ×${b.outMult}, aynı çıktı için girdi ve makine ~1/${b.outMult}, güç/makine ×${f1(b.powerMult)}`; };
     return `<details class="stepctl"><summary class="muted">ayarlar</summary>
-      ${tg ? `<label>Hedef hız <button type="button" data-tstep="${esc(main)}" data-dir="-1" aria-label="azalt">−</button><input type="number" min="0" step="any" data-trate="${esc(main)}" value="${f1(Math.round(tg.rate * 10) / 10)}" style="width:5.5em"><button type="button" data-tstep="${esc(main)}" data-dir="1" aria-label="artır">+</button>/dk</label> ` : ''}
+      ${tg ? `<label>Hedef hız <button type="button" data-tstep="${esc(main)}" data-dir="-1" aria-label="azalt">−</button><input type="number" min="0" step="any" data-trate="${esc(main)}" value="${+tg.rate.toFixed(2)}" style="width:5.5em"><button type="button" data-tstep="${esc(main)}" data-dir="1" aria-label="artır">+</button>/dk</label> ` : ''}
       ${alts.length > 1 ? `<label>Tarif <select data-lock="${esc(main)}"><option value="">otomatik</option>${alts.map(r => `<option value="${esc(r.id)}"${state.locks[main] === r.id ? ' selected' : ''}>${esc(r.n.replace(/^Alternate: /, 'Alt: '))}${r.alt && open && !open.has(r.id) ? ' (Hard Drive gerekir)' : ''}</option>`).join('')}</select></label> ` : ''}
       <label>Makine hızı <select data-clk="${ids}">${[0, 1, 1.5, 2, 2.5].map(k => `<option value="${k}"${k === ck ? ' selected' : ''}>${k ? '%' + k * 100 : 'genel'}</option>`).join('')}</select></label>
       ${slots ? `<label>Somersloop <select data-sloopr="${ids}"><option value=""${sl === '' ? ' selected' : ''}>otomatik</option>${Array.from({ length: slots + 1 }, (_, k) => `<option value="${k}"${sl === String(k) ? ' selected' : ''}>${k ? 'tak ' + k + '/' + slots : 'takma'}</option>`).join('')}</select></label> <span class="muted">${esc(am(slots))}</span> ` : ''}
