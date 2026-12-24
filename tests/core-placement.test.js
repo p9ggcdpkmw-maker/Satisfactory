@@ -32,6 +32,11 @@ test('pathCost: bant kademesi hıza göre, 2 m parça, paralel hat', () => {
   assert.equal(c.lines, 1); assert.equal(c.pieces, 500); assert.equal(c.items.Desc_IronPlateReinforced_C, 500);
   const p = L.pathCost('Desc_IronPlate_C', 2500, 1000); assert.equal(p.lines, 3); // Mk6 1200/dk -> 3 hat
 });
+test('boru en çok %95 dolar: büyük kademe, paralel hat ve tek makinenin borusu; bantta pay yok', () => {
+  const L = require('../shared/core/logistics.js'), M = require('../shared/core/machine.js'), D = require('../shared/data/gamedata.js'), of = (i, v) => { const c = L.pathCost(i, v, 1000); return c.tier.slice(-1) + 'x' + c.lines; };
+  assert.deepEqual([285, 286, 570, 571, 1787.5].map(v => of('Desc_Water_C', v)), ['1x1', '2x1', '2x1', '2x2', '2x4']); assert.deepEqual([1200, 1201].map(v => of('Desc_IronPlate_C', v)), ['6x1', '6x2']);
+  D.recipes.filter(r => D.machines[r.m]).forEach(r => { for (let k = 0; k <= (D.machines[r.m].sloops || 0); k++) { const c = M.maxClock(r, k, 2.5), f = k ? 1 + k / D.machines[r.m].sloops : 1; [...r.i.map(x => [x, 1]), ...r.o.map(x => [x, f])].forEach(([[i, a], q]) => assert.ok(a * 60 / r.t * c * q <= (D.items[i].f === 'Solid' ? 1200 : 570) + 1e-6, r.n + ' ' + k)); } });
+});
 test('tek hücre yetmeyen modül için ek hücreler önerilir', () => {
   const P = require('../shared/core/planner.js'), M = require('../shared/core/modules.js');
   const p = P.plan({ targets: [{ item: id('Heavy Modular Frame'), rate: 600 }], explain: false }), r = M.split(p, {});

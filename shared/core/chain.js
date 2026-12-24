@@ -101,8 +101,8 @@
       }).filter(s => s.to.length || s.burn > EPS || s.depot > EPS || s.overToSink > EPS || s.left > EPS || s.line).sort((a, b) => (b.to.length > 0) - (a.to.length > 0) || b.made - a.made);
       const ins = fl.filter(x => x.t === i && x.f !== i).map(x => ({ item: x.item, name: nm(x.item), from: x.f, letter: letter(x.f), rate: x.rate })).sort((a, b) => a.from - b.from);
       // Fabrika içi bölme: gelen akış kaç banta (sıvıda boruya) bölünür, her hat kaç tüketici makineyi besler. Durum: calculated.
-      ins.forEach(x => { const fl = D.items[x.item] && (D.items[x.item].f === 'Liquid' || D.items[x.item].f === 'Gas'), cap = (fl ? LG.pipes() : LG.belts()).slice(-1)[0], cons = sum(steps.filter(s => s.in.some(i => i.item === x.item)), s => s.count);
-        if (cap && cons > 0) { const lines = Math.max(1, Math.ceil(x.rate / cap.perMin - 1e-9)); x.feed = { fluid: !!fl, lines, machines: cons, perLine: Math.ceil(cons / lines) }; } });
+      ins.forEach(x => { const fl = D.items[x.item] && (D.items[x.item].f === 'Liquid' || D.items[x.item].f === 'Gas'), cons = sum(steps.filter(s => s.in.some(i => i.item === x.item)), s => s.count);
+        if (cons > 0) { const lines = LG.linesFor(!!fl, x.rate); x.feed = { fluid: !!fl, lines, machines: cons, perLine: Math.ceil(cons / lines) }; } });
       // Fabrikanın ortak Sink'i, yalnız akıtılmazsa makine durduran bir şey varsa kurulur: depolanmayan fazla ya da ikinci ürünü de olan tarifin Depot'a giden ürünü. Tek ürünlü makine Depot dolunca yalnız zincir kadar çalışır, Sink istemez.
       // Kurulduysa Depot'tan taşanlar da aynı bantta buraya gelir (hepsi taşsa bile yeter); boştayken güç çekmez, burada tam gücü sayılır.
       const pair = new Set(steps.filter(s => s.out.length > 1).flatMap(s => s.out.map(x => x.item))); if (!sends.some(s => s.sink && (s.overToSink > EPS || s.depot > EPS && pair.has(s.item)))) sends.forEach(s => { s.sink = null; });
@@ -124,9 +124,8 @@
     const pos = cen.map((c, i) => (o.posOverride && o.posOverride[letter(i)]) || (PL && PL.pos[i]) || c || (() => { const nb = fl.filter(x => (x.f === i || x.t === i) && x.f !== x.t).map(x => cen[x.f === i ? x.t : x.f]).filter(Boolean); return nb.length ? { x: sum(nb, n => n.x) / nb.length, y: sum(nb, n => n.y) / nb.length } : null; })());
     // Paketleme gereği (aşağıda makineye çevrilir): alan hesabı da kullandığı için ayrı fonksiyon.
     const packOf = w => w && (w.verdict === 'yuksek' || (w.distM || 0) / 1000 > 2 * (o.waterMaxKm || 2)) ? { packagers: Math.ceil(w.perMin / (60 * (o.packClock || 1)) - 1e-9), unpackagers: Math.ceil(w.perMin / (120 * (o.packClock || 1)) - 1e-9), perMin: w.perMin, why: w.verdict === 'yuksek' ? 'yükseklik farkı >55 m' : 'su çok uzak (> 2 x ' + (o.waterMaxKm || 2) + ' km)', status: 'estimated' } : null;
-    const waterOf = f => (f.miners.find(m => m.item === WATER) || { rate: 0 }).rate, // sudan gelen miktar = çıkarıcıların verdiği
-       pipeMax = Math.max(...LG.pipes().map(x => x.perMin), 1);
-    const liftOf = (f, p) => { const use = waterOf(f); return use > 0 && p ? Object.assign({ perMin: use, pipes: Math.ceil(use / pipeMax - 1e-9) }, W.waterLift(p.x, p.y, { perMin: use })) : null; };
+    const waterOf = f => (f.miners.find(m => m.item === WATER) || { rate: 0 }).rate; // sudan gelen miktar = çıkarıcıların verdiği
+    const liftOf = (f, p) => { const use = waterOf(f); return use > 0 && p ? Object.assign({ perMin: use, pipes: LG.linesFor(true, use) }, W.waterLift(p.x, p.y, { perMin: use })) : null; };
     const areaAt = (f, p) => { const wp = packOf(liftOf(f, p)); return areaOf([...f.steps.map(s => [s.machineId, s.count]), ...grid.plants.filter(x => x.factory === f.letter).map(x => [x.gen, x.count]), ...(wp ? [['Build_Packager_C', wp.packagers + wp.unpackagers]] : [])]); };
     // Merkez/uydu yeri: düğüm merkezi çevresinde (merkez 3 km, uydu 1,5 km) fabrikanın kendi alanı kadar kare için en uygun yer. Taşıma ve su kararından ÖNCE seçilir; elle verilen yer değişmez. Yer değişince paketleme (ve alan) değişebildiği için iki tur.
     out.forEach((f, i) => { if (!o.hub || !pos[i]) return; const manual = o.posOverride && o.posOverride[letter(i)], p0 = pos[i];

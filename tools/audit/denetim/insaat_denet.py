@@ -19,7 +19,8 @@ liq={k for k,x in C.items() if x.get('mForm') in('RF_LIQUID','RF_GAS')}
 bl=sorted([(float(C[k]['mSpeed'])/2,k) for k in C if re.match(r'Build_ConveyorBeltMk\d_C$',k)]); pl=[(300,'Build_Pipeline_C'),(600,'Build_PipelineMK2_C')]
 stk={'SS_ONE':1,'SS_SMALL':50,'SS_MEDIUM':100,'SS_BIG':200,'SS_HUGE':500}
 def path(it,rate,m,lines=None):
-    t=pl if it in liq else bl; q=next((x for x in t if x[0]>=rate-1e-9),t[-1]); n=lines or max(1,math.ceil(rate/q[0]-1e-9)); return {i:a*math.ceil(m/2)*n for i,a in cost(q[1])}
+    t=pl if it in liq else bl; k=.95 if it in liq else 1; q=next((x for x in t if x[0]*k>=rate-1e-6),t[-1]); n=lines or max(1,math.ceil(rate/q[0]/k-1e-9)); # boru en çok %95 dolar
+    return {i:a*math.ceil(m/2)*n for i,a in cost(q[1])}
 nm={}
 for k,x in C.items():
     if re.match(r'(Desc_|BP_)',k) and x.get('mDisplayName') and x.get('mForm'): nm.setdefault(x['mDisplayName'],k)

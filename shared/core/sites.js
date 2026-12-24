@@ -102,7 +102,7 @@
   };
   // Tam dolu bant ya da boru en küçük aksamada eksik verir: bir düğümün çıkışı en çok %95 doldurur, kalanı başka düğümden gelir. Düğümler öyle yetmiyorsa sonuna kadar dolar.
   // capAt(sınır): düğümlerin o sınırla toplam verimi
-  const FILL = 0.95, lineTop = (item, need, capAt) => { const full = Math.max(...((D.items[item] || {}).f === 'Solid' ? L.belts() : L.pipes()).map(b => b.perMin)); return capAt(FILL * full) < need - 1e-9 ? full : FILL * full; };
+  const FILL = (g.SFCore && g.SFCore.machine || require('./machine.js')).FILL, lineTop = (item, need, capAt) => { const full = Math.max(...((D.items[item] || {}).f === 'Solid' ? L.belts() : L.pipes()).map(b => b.perMin)); return capAt(FILL * full) < need - 1e-9 ? full : FILL * full; };
   function nodeAlloc(e, info, clockMax, order) { // order: hazır sıralı düğüm listesi (placement.js); verilirse hücreye bakılmaz
     const m = D.machines[e.extractor], base = m && m.ex && m.ex.perMin;
     if (!info || !base || !e.rate) return null;

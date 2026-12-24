@@ -2,6 +2,12 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const F = require('../shared/core/freedom.js'), N = require('../shared/core/nuclear.js'), W = require('../shared/core/world.js');
 const heavy = () => { const st = F.blank(); st.targets = [{ item: 'Desc_ComputerSuper_C', rate: 40 }]; return st; }; // 3 GW üstü plan
 const gens = c => (c.fuels || []).map(f => f.gen);
+// golden/oyun-guc.json: [makine, saat hızı, üretim çarpanı, MW]. Bir oyuncu kaydında çalışan 762 makineden (95'inin hızı değiştirilmiş, 5'inde Somersloop var) oyunun kendi yazdığı değerler; aynı satırlar birleştirildi.
+test('güç formülü: oyunun kayda yazdığı güçle aynı', () => {
+  const M = require('../shared/core/machine.js'), D = require('../shared/data/gamedata.js').machines, rows = require('./golden/oyun-guc.json');
+  rows.forEach(([id, clock, boost, mw]) => { const m = D[id], calc = M.stackPowerClock(clock, clock, m.mw, m.exp) * (boost > 1 ? M.boost(id, m.sloops * (boost - 1)).powerMult : 1); assert.ok(Math.abs(calc / mw - 1) < 1e-5, `${id} %${clock * 100} ×${boost}: oyun ${mw}, hesap ${calc}`); });
+  assert.ok(rows.length > 60 && rows.some(r => r[2] > 1) && rows.some(r => r[1] > 2));
+});
 test('güç: varsayılan yedek %20 ve pik esaslı boyutlandırma', () => { const st = F.blank(); assert.equal(st.reserve, 0.2); assert.equal(st.powerBasis, 'peak'); });
 test('güç: sıra Kömür (yalnız Tier 1-2 payı) -> Yakıt -> Uranyum; kaynak yetmeden sonraki aşamaya geçilmez', () => {
   const c = F.compute(heavy()); assert.equal(gens(c)[0], 'Build_GeneratorCoal_C');

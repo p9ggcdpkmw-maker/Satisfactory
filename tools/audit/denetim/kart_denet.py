@@ -63,9 +63,12 @@ for f in d:
                     steps[(L,b['id'])].setdefault('say',{})[i]=(v,e2,parts,txt)
                     if abs(sum(parts)+e2-v)>max(.004*v,.11*max(1,len(parts))): err.append((L,j['head'],b['id'],r['mDisplayName'],'çıkış',nm(i),'üretilen',round(v,3),'oklar',round(e2,3),'yazan',txt))
         for e in E:
+            if (b0:=re.match(r'^([\d.,]+) \(başta\)$',e['lab'])): # asıl yakıt gelene dek: kesikli ok, hattı yazılmaz
+                if abs(num(b0[1])-e['rate'])>.051: err.append((L,j['head'],'başlangıç yakıtı',e['lab'],e['rate']))
+                continue
             m=re.match(r'^([\d.,]+) · (?:(\d+)×)?(Boru )?Mk\.(\d)( ↩)?$',e['lab'])
             if not m: err.append((L,j['head'],'etiket',e['lab'])); continue
-            cap={'1':300,'2':600}[m[4]] if m[3] else {'1':60,'2':120,'3':270,'4':480,'5':780,'6':1200}[m[4]]
+            cap={'1':285,'2':570}[m[4]] if m[3] else {'1':60,'2':120,'3':270,'4':480,'5':780,'6':1200}[m[4]]
             if bool(m[3])!=fluid(e['it']): err.append((L,j['head'],'boru/bant',e['lab'],nm(e['it'])))
             if e['rate']>cap*int(m[2] or 1)+1e-6: err.append((L,j['head'],'kapasite',e['lab'],e['rate']))
             if abs(num(m[1])-e['rate'])>.051: err.append((L,j['head'],'etiket sayısı',e['lab'],e['rate']))

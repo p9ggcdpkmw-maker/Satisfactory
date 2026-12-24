@@ -14,6 +14,7 @@
   "Recipe_Alternate_CrystalOscillator_C",
   "Recipe_Alternate_Diamond_OilBased_C",
   "Recipe_Alternate_ElectricMotor_C",
+  "Recipe_Alternate_ElectromagneticControlRod_1_C",
   "Recipe_Alternate_HeatSink_1_C",
   "Recipe_Alternate_HighSpeedConnector_C",
   "Recipe_Alternate_HighSpeedWiring_C",
@@ -31,7 +32,6 @@
   "Recipe_Alternate_RocketFuel_Nitro_C",
   "Recipe_Alternate_RubberConcrete_C",
   "Recipe_Alternate_Screw_2_C",
-  "Recipe_Alternate_Stator_C",
   "Recipe_Alternate_SteamedCopperSheet_C",
   "Recipe_Alternate_SteelBeam_Aluminum_C",
   "Recipe_Alternate_SteelPipe_Iron_C",
@@ -44,7 +44,6 @@
   "Recipe_Cable_C",
   "Recipe_CopperDust_C",
   "Recipe_DarkMatter_C",
-  "Recipe_ElectromagneticControlRod_C",
   "Recipe_EncasedIndustrialBeam_C",
   "Recipe_FicsiteIngot_AL_C",
   "Recipe_FicsiteMesh_C",
@@ -71,6 +70,7 @@
   "Recipe_SpaceElevatorPart_7_C",
   "Recipe_SpaceElevatorPart_8_C",
   "Recipe_SpaceElevatorPart_9_C",
+  "Recipe_Stator_C",
   "Recipe_SuperpositionOscillator_C",
   "Recipe_TemporalProcessor_C",
   "Recipe_TimeCrystal_C"
@@ -78,29 +78,29 @@
  "sloops": {
   "Recipe_Alternate_BoltedFrame_C": 2,
   "Recipe_Alternate_CircuitBoard_1_C": 2,
-  "Recipe_Alternate_CoatedIronPlate_C": 1,
   "Recipe_Alternate_Computer_2_C": 2,
-  "Recipe_Alternate_CopperAlloyIngot_C": {
-   "k": 1,
-   "n": 4
-  },
   "Recipe_Alternate_ElectricMotor_C": 2,
-  "Recipe_Alternate_ModularFrameHeavy_C": 4,
+  "Recipe_Alternate_ModularFrameHeavy_C": 3,
   "Recipe_Alternate_OCSupercomputer_C": 2,
-  "Recipe_Alternate_Plastic_1_C": 2,
+  "Recipe_Alternate_Plastic_1_C": 1,
   "Recipe_Alternate_RadioControlSystem_C": 4,
   "Recipe_Alternate_RecycledRubber_C": {
    "k": 2,
    "n": 1
   },
-  "Recipe_Alternate_RocketFuel_Nitro_C": 4,
+  "Recipe_Alternate_RocketFuel_Nitro_C": {
+   "k": 2,
+   "n": 1
+  },
   "Recipe_Alternate_SteelPipe_Iron_C": 1,
-  "Recipe_Alternate_TurboMotor_1_C": 3,
+  "Recipe_Alternate_TurboMotor_1_C": 4,
   "Recipe_AluminumCasing_C": 1,
-  "Recipe_CopperDust_C": 1,
+  "Recipe_CopperDust_C": {
+   "k": 1,
+   "n": 5
+  },
   "Recipe_DarkMatter_C": 1,
-  "Recipe_ElectromagneticControlRod_C": 1,
-  "Recipe_EncasedIndustrialBeam_C": 1,
+  "Recipe_EncasedIndustrialBeam_C": 2,
   "Recipe_FicsiteMesh_C": 1,
   "Recipe_FusedModularFrame_C": 4,
   "Recipe_PressureConversionCube_C": 2,
@@ -110,35 +110,36 @@
   },
   "Recipe_SingularityCell_C": 4,
   "Recipe_SpaceElevatorPart_11_C": 4,
-  "Recipe_SpaceElevatorPart_12_C": 2,
+  "Recipe_SpaceElevatorPart_12_C": 3,
   "Recipe_SpaceElevatorPart_2_C": 2,
   "Recipe_SpaceElevatorPart_5_C": 4,
   "Recipe_SpaceElevatorPart_6_C": 1,
   "Recipe_SpaceElevatorPart_7_C": 2,
   "Recipe_SpaceElevatorPart_8_C": 4,
   "Recipe_SuperpositionOscillator_C": 3,
-  "Recipe_AluminumScrap_C": 1,
-  "Recipe_Alternate_AILimiter_Plastic_C": 1,
-  "Recipe_Alternate_HeatSink_1_C": 1,
-  "Recipe_ResidualRubber_C": 1,
-  "Recipe_IngotCaterium_C": {
+  "Recipe_Alternate_ElectromagneticControlRod_1_C": 2,
+  "Recipe_Alternate_PlasticSmartPlating_C": 1,
+  "Recipe_Alternate_ReinforcedIronPlate_1_C": 1,
+  "Recipe_Alternate_HeatSink_1_C": 2,
+  "Recipe_AluminaSolution_C": 1,
+  "Recipe_Alternate_Screw_2_C": {
    "k": 1,
    "n": 1
   },
   "Recipe_Alternate_CopperRotor_C": 1,
-  "Recipe_SpaceElevatorPart_10_C": 2,
+  "Recipe_SpaceElevatorPart_10_C": 1,
   "Recipe_Alternate_SteelBeam_Aluminum_C": {
    "k": 1,
    "n": 1
   },
-  "Recipe_Alternate_Screw_2_C": {
-   "k": 1,
-   "n": 1
-  }
+  "Recipe_Alternate_Quickwire_C": 1,
+  "Recipe_Alternate_Wire_2_C": 1,
+  "Recipe_Alternate_AILimiter_Plastic_C": 1,
+  "Recipe_Alternate_RubberConcrete_C": 1,
+  "Recipe_Alternate_CoatedIronPlate_C": 1,
+  "Recipe_TemporalProcessor_C": 1
  },
- "clocks": {
-  "Recipe_SpaceElevatorPart_9_C": 1.0251
- },
+ "clocks": {},
  "least": {
   "Recipe_ResidualRubber_C": 2.5
  },
@@ -160,9 +161,9 @@
   {
    "id": "Recipe_SpaceElevatorPart_12_C",
    "item": "Desc_SpaceElevatorPart_12_C",
-   "slots": 2,
+   "slots": 3,
    "machines": 1,
-   "sloops": 2
+   "sloops": 3
   },
   {
    "id": "Recipe_SpaceElevatorPart_7_C",
@@ -174,9 +175,9 @@
   {
    "id": "Recipe_SpaceElevatorPart_10_C",
    "item": "Desc_SpaceElevatorPart_10_C",
-   "slots": 2,
+   "slots": 1,
    "machines": 1,
-   "sloops": 2
+   "sloops": 1
   },
   {
    "id": "Recipe_PressureConversionCube_C",
@@ -186,11 +187,18 @@
    "sloops": 4
   },
   {
+   "id": "Recipe_TemporalProcessor_C",
+   "item": "Desc_TemporalProcessor_C",
+   "slots": 1,
+   "machines": 1,
+   "sloops": 1
+  },
+  {
    "id": "Recipe_Alternate_TurboMotor_1_C",
    "item": "Desc_MotorLightweight_C",
-   "slots": 3,
+   "slots": 4,
    "machines": 1,
-   "sloops": 3
+   "sloops": 4
   },
   {
    "id": "Recipe_SingularityCell_C",
@@ -244,9 +252,9 @@
   {
    "id": "Recipe_Alternate_ModularFrameHeavy_C",
    "item": "Desc_ModularFrameHeavy_C",
-   "slots": 4,
+   "slots": 3,
    "machines": 1,
-   "sloops": 4
+   "sloops": 3
   },
   {
    "id": "Recipe_Alternate_Computer_2_C",
@@ -258,16 +266,16 @@
   {
    "id": "Recipe_Alternate_HeatSink_1_C",
    "item": "Desc_AluminumPlateReinforced_C",
-   "slots": 1,
+   "slots": 2,
    "machines": 1,
-   "sloops": 1
+   "sloops": 2
   },
   {
-   "id": "Recipe_ElectromagneticControlRod_C",
+   "id": "Recipe_Alternate_ElectromagneticControlRod_1_C",
    "item": "Desc_ElectromagneticControlRod_C",
-   "slots": 1,
+   "slots": 2,
    "machines": 1,
-   "sloops": 1
+   "sloops": 2
   },
   {
    "id": "Recipe_DarkMatter_C",
@@ -314,6 +322,13 @@
   {
    "id": "Recipe_EncasedIndustrialBeam_C",
    "item": "Desc_SteelPlateReinforced_C",
+   "slots": 2,
+   "machines": 1,
+   "sloops": 2
+  },
+  {
+   "id": "Recipe_Alternate_PlasticSmartPlating_C",
+   "item": "Desc_SpaceElevatorPart_1_C",
    "slots": 1,
    "machines": 1,
    "sloops": 1
@@ -335,9 +350,9 @@
   {
    "id": "Recipe_Alternate_RocketFuel_Nitro_C",
    "item": "Desc_RocketFuel_C",
-   "slots": 4,
+   "slots": 2,
    "machines": 1,
-   "sloops": 4
+   "sloops": 2
   },
   {
    "id": "Recipe_Alternate_CopperRotor_C",
@@ -354,11 +369,18 @@
    "sloops": 3
   },
   {
+   "id": "Recipe_Alternate_ReinforcedIronPlate_1_C",
+   "item": "Desc_IronPlateReinforced_C",
+   "slots": 1,
+   "machines": 1,
+   "sloops": 1
+  },
+  {
    "id": "Recipe_Alternate_Plastic_1_C",
    "item": "Desc_Plastic_C",
-   "slots": 2,
+   "slots": 1,
    "machines": 1,
-   "sloops": 2
+   "sloops": 1
   },
   {
    "id": "Recipe_CopperDust_C",
@@ -375,32 +397,11 @@
    "sloops": 1
   },
   {
-   "id": "Recipe_ResidualRubber_C",
-   "item": "Desc_Rubber_C",
-   "slots": 1,
-   "machines": 1,
-   "sloops": 1
-  },
-  {
    "id": "Recipe_Alternate_RecycledRubber_C",
    "item": "Desc_Rubber_C",
    "slots": 2,
    "machines": 1,
    "sloops": 2
-  },
-  {
-   "id": "Recipe_IngotCaterium_C",
-   "item": "Desc_GoldIngot_C",
-   "slots": 1,
-   "machines": 1,
-   "sloops": 1
-  },
-  {
-   "id": "Recipe_AluminumScrap_C",
-   "item": "Desc_AluminumScrap_C",
-   "slots": 1,
-   "machines": 1,
-   "sloops": 1
   },
   {
    "id": "Recipe_Alternate_SteelPipe_Iron_C",
@@ -410,11 +411,32 @@
    "sloops": 1
   },
   {
-   "id": "Recipe_Alternate_CopperAlloyIngot_C",
-   "item": "Desc_CopperIngot_C",
+   "id": "Recipe_AluminaSolution_C",
+   "item": "Desc_AluminaSolution_C",
    "slots": 1,
-   "machines": 4,
-   "sloops": 4
+   "machines": 1,
+   "sloops": 1
+  },
+  {
+   "id": "Recipe_Alternate_Quickwire_C",
+   "item": "Desc_HighSpeedWire_C",
+   "slots": 1,
+   "machines": 1,
+   "sloops": 1
+  },
+  {
+   "id": "Recipe_Alternate_RubberConcrete_C",
+   "item": "Desc_Cement_C",
+   "slots": 1,
+   "machines": 1,
+   "sloops": 1
+  },
+  {
+   "id": "Recipe_Alternate_Wire_2_C",
+   "item": "Desc_Wire_C",
+   "slots": 1,
+   "machines": 1,
+   "sloops": 1
   },
   {
    "id": "Recipe_Alternate_CoatedIronPlate_C",
@@ -433,88 +455,56 @@
  ],
  "used": 93,
  "site": {
-  "sig": "[[\"Recipe_Alternate_AILimiter_Plastic_C\",\"Recipe_Alternate_BoltedFrame_C\",\"Recipe_Alternate_CircuitBoard_1_C\",\"Recipe_Alternate_CoatedIronPlate_C\",\"Recipe_Alternate_Computer_2_C\",\"Recipe_Alternate_CoolingDevice_C\",\"Recipe_Alternate_CopperAlloyIngot_C\",\"Recipe_Alternate_CopperRotor_C\",\"Recipe_Alternate_CrystalOscillator_C\",\"Recipe_Alternate_Diamond_OilBased_C\",\"Recipe_Alternate_ElectricMotor_C\",\"Recipe_Alternate_HeatSink_1_C\",\"Recipe_Alternate_HighSpeedConnector_C\",\"Recipe_Alternate_HighSpeedWiring_C\",\"Recipe_Alternate_IngotIron_C\",\"Recipe_Alternate_ModularFrameHeavy_C\",\"Recipe_Alternate_OCSupercomputer_C\",\"Recipe_Alternate_PlasticSmartPlating_C\",\"Recipe_Alternate_Plastic_1_C\",\"Recipe_Alternate_PolyesterFabric_C\",\"Recipe_Alternate_Quartz_Fused_C\",\"Recipe_Alternate_Quickwire_C\",\"Recipe_Alternate_RadioControlSystem_C\",\"Recipe_Alternate_RecycledRubber_C\",\"Recipe_Alternate_ReinforcedIronPlate_1_C\",\"Recipe_Alternate_RocketFuel_Nitro_C\",\"Recipe_Alternate_RubberConcrete_C\",\"Recipe_Alternate_Screw_2_C\",\"Recipe_Alternate_Stator_C\",\"Recipe_Alternate_SteamedCopperSheet_C\",\"Recipe_Alternate_SteelBeam_Aluminum_C\",\"Recipe_Alternate_SteelPipe_Iron_C\",\"Recipe_Alternate_TurboMotor_1_C\",\"Recipe_Alternate_Wire_2_C\",\"Recipe_AluminaSolution_C\",\"Recipe_AluminumCasing_C\",\"Recipe_AluminumScrap_C\",\"Recipe_AluminumSheet_C\",\"Recipe_Cable_C\",\"Recipe_CopperDust_C\",\"Recipe_DarkMatter_C\",\"Recipe_ElectromagneticControlRod_C\",\"Recipe_EncasedIndustrialBeam_C\",\"Recipe_FicsiteIngot_AL_C\",\"Recipe_FicsiteMesh_C\",\"Recipe_FilterGasMask_C\",\"Recipe_FilterHazmat_C\",\"Recipe_FusedModularFrame_C\",\"Recipe_IngotCaterium_C\",\"Recipe_IngotSAM_C\",\"Recipe_IronRod_C\",\"Recipe_LiquidFuel_C\",\"Recipe_PressureConversionCube_C\",\"Recipe_PureAluminumIngot_C\",\"Recipe_QuantumEnergy_C\",\"Recipe_ResidualPlastic_C\",\"Recipe_ResidualRubber_C\",\"Recipe_SAMFluctuator_C\",\"Recipe_SingularityCell_C\",\"Recipe_SpaceElevatorPart_10_C\",\"Recipe_SpaceElevatorPart_11_C\",\"Recipe_SpaceElevatorPart_12_C\",\"Recipe_SpaceElevatorPart_2_C\",\"Recipe_SpaceElevatorPart_4_C\",\"Recipe_SpaceElevatorPart_5_C\",\"Recipe_SpaceElevatorPart_6_C\",\"Recipe_SpaceElevatorPart_7_C\",\"Recipe_SpaceElevatorPart_8_C\",\"Recipe_SpaceElevatorPart_9_C\",\"Recipe_SuperpositionOscillator_C\",\"Recipe_TemporalProcessor_C\",\"Recipe_TimeCrystal_C\"],[\"Desc_Coal_C\",\"Desc_LiquidOil_C\",\"Desc_NitrogenGas_C\",\"Desc_OreBauxite_C\",\"Desc_OreCopper_C\",\"Desc_OreGold_C\",\"Desc_OreIron_C\",\"Desc_RawQuartz_C\",\"Desc_SAM_C\",\"Desc_Stone_C\",\"Desc_Sulfur_C\"],5,[],null,1.5,null,false,\",0,0,7,7\"]",
+  "sig": "[[\"Recipe_Alternate_AILimiter_Plastic_C\",\"Recipe_Alternate_BoltedFrame_C\",\"Recipe_Alternate_CircuitBoard_1_C\",\"Recipe_Alternate_CoatedIronPlate_C\",\"Recipe_Alternate_Computer_2_C\",\"Recipe_Alternate_CoolingDevice_C\",\"Recipe_Alternate_CopperAlloyIngot_C\",\"Recipe_Alternate_CopperRotor_C\",\"Recipe_Alternate_CrystalOscillator_C\",\"Recipe_Alternate_Diamond_OilBased_C\",\"Recipe_Alternate_ElectricMotor_C\",\"Recipe_Alternate_ElectromagneticControlRod_1_C\",\"Recipe_Alternate_HeatSink_1_C\",\"Recipe_Alternate_HighSpeedConnector_C\",\"Recipe_Alternate_HighSpeedWiring_C\",\"Recipe_Alternate_IngotIron_C\",\"Recipe_Alternate_ModularFrameHeavy_C\",\"Recipe_Alternate_OCSupercomputer_C\",\"Recipe_Alternate_PlasticSmartPlating_C\",\"Recipe_Alternate_Plastic_1_C\",\"Recipe_Alternate_PolyesterFabric_C\",\"Recipe_Alternate_Quartz_Fused_C\",\"Recipe_Alternate_Quickwire_C\",\"Recipe_Alternate_RadioControlSystem_C\",\"Recipe_Alternate_RecycledRubber_C\",\"Recipe_Alternate_ReinforcedIronPlate_1_C\",\"Recipe_Alternate_RocketFuel_Nitro_C\",\"Recipe_Alternate_RubberConcrete_C\",\"Recipe_Alternate_Screw_2_C\",\"Recipe_Alternate_SteamedCopperSheet_C\",\"Recipe_Alternate_SteelBeam_Aluminum_C\",\"Recipe_Alternate_SteelPipe_Iron_C\",\"Recipe_Alternate_TurboMotor_1_C\",\"Recipe_Alternate_Wire_2_C\",\"Recipe_AluminaSolution_C\",\"Recipe_AluminumCasing_C\",\"Recipe_AluminumScrap_C\",\"Recipe_AluminumSheet_C\",\"Recipe_Cable_C\",\"Recipe_CopperDust_C\",\"Recipe_DarkMatter_C\",\"Recipe_EncasedIndustrialBeam_C\",\"Recipe_FicsiteIngot_AL_C\",\"Recipe_FicsiteMesh_C\",\"Recipe_FilterGasMask_C\",\"Recipe_FilterHazmat_C\",\"Recipe_FusedModularFrame_C\",\"Recipe_IngotCaterium_C\",\"Recipe_IngotSAM_C\",\"Recipe_IronRod_C\",\"Recipe_LiquidFuel_C\",\"Recipe_PressureConversionCube_C\",\"Recipe_PureAluminumIngot_C\",\"Recipe_QuantumEnergy_C\",\"Recipe_ResidualRubber_C\",\"Recipe_SAMFluctuator_C\",\"Recipe_SingularityCell_C\",\"Recipe_SpaceElevatorPart_10_C\",\"Recipe_SpaceElevatorPart_11_C\",\"Recipe_SpaceElevatorPart_12_C\",\"Recipe_SpaceElevatorPart_2_C\",\"Recipe_SpaceElevatorPart_4_C\",\"Recipe_SpaceElevatorPart_5_C\",\"Recipe_SpaceElevatorPart_6_C\",\"Recipe_SpaceElevatorPart_7_C\",\"Recipe_SpaceElevatorPart_8_C\",\"Recipe_SpaceElevatorPart_9_C\",\"Recipe_Stator_C\",\"Recipe_SuperpositionOscillator_C\",\"Recipe_TemporalProcessor_C\",\"Recipe_TimeCrystal_C\"],[\"Desc_Coal_C\",\"Desc_LiquidOil_C\",\"Desc_NitrogenGas_C\",\"Desc_OreBauxite_C\",\"Desc_OreCopper_C\",\"Desc_OreGold_C\",\"Desc_OreIron_C\",\"Desc_RawQuartz_C\",\"Desc_SAM_C\",\"Desc_Stone_C\",\"Desc_Sulfur_C\"],2,[],null,1.5,null,false,\",0,0,7,7\"]",
   "labels": [
    "X4Y3",
-   "X3Y2",
-   "X4Y2",
-   "X2Y3"
+   "X3Y2"
   ],
   "alts": {
    "X4Y3": [
     {
-     "cell": "X5Y1",
-     "biomes": [
-      "Abyss Cliffs"
-     ],
-     "dPct": 11.668711576769851,
-     "water": 0.71
-    },
-    {
-     "cell": "X5Y2",
-     "biomes": [
-      "Swamp",
-      "Titan Forest"
-     ],
-     "dPct": 25.199361210547178,
-     "water": 0.46
-    },
-    {
      "cell": "X3Y3",
      "biomes": [
       "Lake Forest",
       "Titan Forest"
      ],
-     "dPct": 51.7749381263366,
+     "dPct": 70.84251638528806,
      "water": 0.57
+    },
+    {
+     "cell": "X4Y2",
+     "biomes": [
+      "Titan Forest"
+     ],
+     "dPct": 82.39306192828518,
+     "water": 0.45
+    },
+    {
+     "cell": "X3Y4",
+     "biomes": [
+      "Spire Coast"
+     ],
+     "dPct": 93.95206222180698,
+     "water": 0.82
     }
    ],
    "X3Y2": [
     {
-     "cell": "X3Y3",
+     "cell": "X4Y2",
      "biomes": [
-      "Lake Forest",
       "Titan Forest"
      ],
-     "dPct": 15.92759251517748,
-     "water": 0.57
+     "dPct": 2.2790341461315977,
+     "water": 0.45
     },
-    {
-     "cell": "X5Y3",
-     "biomes": [
-      "Dune Desert",
-      "Titan Forest"
-     ],
-     "dPct": 35.773492593852026,
-     "water": 0.35
-    },
-    {
-     "cell": "X6Y4",
-     "biomes": [
-      "Dune Desert"
-     ],
-     "dPct": 47.5520667713196,
-     "water": 0.54
-    }
-   ],
-   "X4Y2": [
     {
      "cell": "X5Y2",
      "biomes": [
       "Swamp",
       "Titan Forest"
      ],
-     "dPct": 19.135206117915658,
+     "dPct": 26.970615615553406,
      "water": 0.46
-    },
-    {
-     "cell": "X5Y3",
-     "biomes": [
-      "Dune Desert",
-      "Titan Forest"
-     ],
-     "dPct": 24.037343455073156,
-     "water": 0.35
     },
     {
      "cell": "X3Y3",
@@ -522,63 +512,38 @@
       "Lake Forest",
       "Titan Forest"
      ],
-     "dPct": 29.08000876261836,
+     "dPct": 59.875357262465265,
      "water": 0.57
-    }
-   ],
-   "X2Y3": [
-    {
-     "cell": "X5Y2",
-     "biomes": [
-      "Swamp",
-      "Titan Forest"
-     ],
-     "dPct": 6.703278722799144,
-     "water": 0.46
-    },
-    {
-     "cell": "X5Y1",
-     "biomes": [
-      "Abyss Cliffs"
-     ],
-     "dPct": 14.249686294344777,
-     "water": 0.71
-    },
-    {
-     "cell": "X2Y4",
-     "biomes": [],
-     "dPct": 15.607995063959045,
-     "water": 0.52
     }
    ]
   }
  },
  "autoFac": {
-  "K": 5,
+  "K": 2,
   "tried": [
    {
     "K": 2,
-    "factories": 3,
-    "km": 65138.8,
-    "maxMachines": 199
+    "factories": 5,
+    "km": 66103.8,
+    "maxMachines": 197
    },
    {
     "K": 3,
     "factories": 2,
-    "km": 62305.7,
-    "maxMachines": 148
+    "km": 69866.2,
+    "maxMachines": 168
    },
    {
     "K": 4,
-    "factories": 4,
-    "km": 50893.2,
-    "maxMachines": 108
+    "factories": 6,
+    "km": 66436,
+    "maxMachines": 153
    },
    {
     "K": 5,
-    "factories": 4,
-    "km": 46612.2,
-    "maxMachines": 91
+    "factories": 8,
+    "km": 78246.2,
+    "maxMachines": 103
    }
   ],
   "limit": 300
@@ -586,7 +551,7 @@
  "map": ",0,0,7,7|300",
  "check": {
   "rows": 71,
-  "machines": 134,
+  "machines": 133,
   "plants": [
    [
     "Build_GeneratorCoal_C",
@@ -598,11 +563,11 @@
    ],
    [
     "Build_GeneratorFuel_C",
-    57
+    58
    ]
   ],
   "aug": 1,
-  "powerMW": 26635,
+  "powerMW": 27023,
   "targets": [
    {
     "item": "Desc_IronPlate_C",

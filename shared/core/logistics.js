@@ -3,6 +3,7 @@
 // Yanaşma/yükleme süreleri wiki.gg'den (kamyon istasyonda 8 sn, tren ~27,08 sn; kullanıcı kararı 22 Aralık: wiki değerleri kullanılsın); gerçek yol/raylar bilinmez: araç sonuçları TAHMİN (status:'estimated') ve yalnızca karşılaştırma içindir.
 (function (g) {
   const D = g.SFData || require('../data/gamedata.js');
+  const FILL = (g.SFCore && g.SFCore.machine || require('./machine.js')).FILL;
   const ST = g.SFStacks || (function () { try { return require('../data/stacks.js'); } catch (e) { return null; } })();
   const VEH = {
     truck: { name: 'Kamyon', slots: 48, kmh: 89, loadSec: 8, fluidM3: 3200, src: 'wiki.gg Truck' },
@@ -16,13 +17,17 @@
   const belts = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'belt' && (!cap || m.perMin <= cap.beltPerMin)).map(([id, m]) => ({ id, name: m.n, perMin: m.perMin * derate })).sort((a, b) => a.perMin - b.perMin);
   const pipes = () => Object.entries(D.machines).filter(([, m]) => m.kind === 'pipe' && /Pipeline/.test(m.n) && (!cap || m.perMin <= cap.pipePerMin)).map(([id, m]) => ({ id, name: m.n, perMin: m.perMin })).sort((a, b) => a.perMin - b.perMin);
 
+  // Boru en çok %95 dolar (machine.js FILL). tierFor: akışa tek başına yeten en küçük bant ya da boru, yoksa undefined; linesFor: en hızlısından kaç paralel hat gerekir.
+  const topOf = fluid => (fluid ? pipes() : belts()).slice(-1)[0].perMin * (fluid ? FILL : 1);
+  const tierFor = (fluid, rate) => (fluid ? pipes() : belts()).find(x => x.perMin * (fluid ? FILL : 1) >= rate - 1e-6), linesFor = (fluid, rate) => Math.max(1, Math.ceil(rate / topOf(fluid) - 1e-9));
+
   // Bant/boru yol malzemesi. Parça uzunluğu 2 m (Docs mMeshLength 200 cm; bant Mk1 tarifi 1 Iron Plate = 1 parça). Yeterli en küçük kademe seçilir, hız aşılırsa paralel hat.
   // Dönüş: {tier, lines, pieces, items:{eşya: adet}, perKm: km başına toplam malzeme adedi}. Yükselticiler (asansör), direk ve destekler dahil DEĞİL. Durum: calculated.
   const PIECE_M = 2;
   function pathCost(item, rate, distanceM) {
     const it = D.items[item], fluid = it && (it.f === 'Liquid' || it.f === 'Gas'), tiers = fluid ? pipes() : belts();
     if (!tiers.length) return null;
-    const t = tiers.find(x => x.perMin >= rate) || tiers[tiers.length - 1], lines = Math.max(1, Math.ceil(rate / t.perMin - 1e-9)), pieces = Math.ceil((distanceM || 0) / PIECE_M) * lines, items = {};
+    const one = tierFor(fluid, rate), t = one || tiers[tiers.length - 1], lines = one ? 1 : linesFor(fluid, rate), pieces = Math.ceil((distanceM || 0) / PIECE_M) * lines, items = {};
     D.machines[t.id].cost.forEach(([i, n]) => (items[i] = n * pieces));
     return { tier: t.name, lines, pieces, items, perKm: D.machines[t.id].cost.reduce((a, [, n]) => a + n, 0) * lines * 1000 / PIECE_M, status: 'calculated' };
   }
@@ -30,8 +35,8 @@
   function options(link) {
     const it = D.items[link.item], fluid = it && (it.f === 'Liquid' || it.f === 'Gas'), d = link.distanceM, out = [];
     if (fluid) {
-      const p = pipes().find(x => x.perMin >= link.rate);
-      out.push({ mode: 'boru', feasible: !!p, detail: p ? `${p.name} (${p.perMin} m³/dk)` : `tek boru yetmez, en çok ${pipes().slice(-1)[0].perMin} m³/dk; paralel boru gerekir`, count: p ? 1 : Math.ceil(link.rate / pipes().slice(-1)[0].perMin), cost: pathCost(link.item, link.rate, d), status: 'calculated' });
+      const p = tierFor(true, link.rate);
+      out.push({ mode: 'boru', feasible: !!p, detail: p ? `${p.name} (${p.perMin} m³/dk)` : `tek boru yetmez, en çok ${Math.round(topOf(true))} m³/dk; paralel boru gerekir`, count: p ? 1 : linesFor(true, link.rate), cost: pathCost(link.item, link.rate, d), status: 'calculated' });
     } else {
       const b = belts().find(x => x.perMin >= link.rate);
       out.push({ mode: 'bant', belt: b ? b.id : null, feasible: !!b, detail: b ? `${b.name} (${b.perMin}/dk)` : `tek bant yetmez, en çok ${belts().slice(-1)[0].perMin}/dk`, count: b ? 1 : Math.ceil(link.rate / belts().slice(-1)[0].perMin), cost: pathCost(link.item, link.rate, d), status: 'calculated' });
@@ -91,7 +96,7 @@
     edges.forEach(e => { const n = lines.filter(l => path(l.a, l.b).some(p => (p[0] === e.a && p[1] === e.b) || (p[0] === e.b && p[1] === e.a))).reduce((s, l) => s + l.trains / l.roundTripSec, 0); e.everySec = n ? 1 / n : null; });
     return { edges, lines, margin: pay - 1, railM: edges.reduce((s, e) => s + e.m, 0), separateM: Object.values(by).reduce((s, l) => s + dist(l[0].from, l[0].to), 0), trains: lines.reduce((s, l) => s + l.trains, 0), status: 'estimated' };
   }
-  const api = { railNet, split, setCap: c => { cap = c && c.beltPerMin > 0 && c.pipePerMin > 0 ? c : null; }, setDerate: f => { derate = f > 0 && f <= 1 ? f : 1; }, VEH, options, recommend, stackOf, belts, pipes, pathCost };
+  const api = { railNet, split, setCap: c => { cap = c && c.beltPerMin > 0 && c.pipePerMin > 0 ? c : null; }, setDerate: f => { derate = f > 0 && f <= 1 ? f : 1; }, VEH, options, recommend, stackOf, belts, pipes, tierFor, linesFor, pathCost };
   g.SFCore = g.SFCore || {}; g.SFCore.logistics = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

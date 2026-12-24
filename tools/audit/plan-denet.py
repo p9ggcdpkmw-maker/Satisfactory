@@ -28,6 +28,7 @@ for r in P['rows']:
             for s, L in ((-1, amt(q['mIngredients'])), (fm, amt(q['mProduct']))):
                 for i, a in L:
                     per = a / (1000 if fluid(i) else 1) * 60 / d * y * abs(s); add(i, per if s > 0 else -per); worst = max(worst, (per / (600 if fluid(i) else 1200), nm(r['m']) + ': ' + nm(i)))
+                    if fluid(i) and per > 570.001: err.append(('boru %95 sınırı', nm(r['m']), nm(i), per))
     if abs(tot - x) > 1e-6: err.append(('toplam hız', r['id'], tot, x))
     slo += k * kn
 if worst[0] > 1 + 1e-6: err.append(('giriş/çıkış sınırı', worst))

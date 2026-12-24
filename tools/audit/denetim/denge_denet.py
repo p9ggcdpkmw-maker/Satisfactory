@@ -35,17 +35,17 @@ for p in (sys.argv[1:] or ['ana','ek']):
     for l in L:
         t=l['transport']; o=next(x for x in t['options'] if x['mode']==t['pick']); k=o.get('belt') or None
         if t['pick'] not in('bant','boru'): continue
-        cap=(belt[k] if k else {'Pipeline Mk.1 (300 m³/dk)':300,'Pipeline Mk.2 (600 m³/dk)':600}.get(o['detail'],600 if 'tek boru yetmez' in o['detail'] else 1200 if 'tek bant yetmez' in o['detail'] else None))
+        cap=(belt[k] if k else {'Pipeline Mk.1 (300 m³/dk)':285,'Pipeline Mk.2 (600 m³/dk)':570}.get(o['detail'],570 if 'tek boru yetmez' in o['detail'] else 1200 if 'tek bant yetmez' in o['detail'] else None))
         if cap is None: bad(p,'kapasite okunamadı',l['item'],o['detail']); continue
         if l['rate']>cap*o['count']+1e-6: bad(p,'bağlantı kapasitesi',l['item'],l['rate'],cap,o['count'])
         if (l['item'] in liq)!=(t['pick']=='boru'): bad(p,'sıvı/katı taşıma',l['item'],t['pick'])
     for f in d['factories']:
         for r in f['rawIn'] or []:
-            if r['item'] in liq: lim=600*r['count']
+            if r['item'] in liq: lim=570*r['count']
             else: lim=1200*r['count']
             for s in r['stations']:
                 if s['pick'] not in('bant','boru'): continue
-                lim=(600 if r['item'] in liq else 1200)*s['count']
+                lim=(570 if r['item'] in liq else 1200)*s['count']
                 if s['rate']>lim+1e-6: bad(p,'hammadde bandı',r['item'],s['rate'],s['count'])
             if abs(sum(s['rate'] for s in r['stations'])-r['rate'])>.01: bad(p,'istasyon toplamı',r['item'])
 print('hata',err)

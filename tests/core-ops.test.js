@@ -118,6 +118,14 @@ test('sloopAuto: her sayıda değer sırasından kötü değil, sayı arttıkça
   const id = a.steps[0].id, cheap = base.rows.filter(r => r.machine === 'Build_ConstructorMk1_C').sort((x, y) => y.stack.machines - x.stack.machines)[0].id, u = O.sloopAuto(st, 10, { fixed: { [cheap]: { k: 1, n: 2 }, [id]: 0 } }).result.plan.rows;
   assert.equal(u.find(r => r.id === cheap).sloopN, 2); assert.equal(u.find(r => r.id === id).sloops, 0); assert.ok(u.reduce((q, r) => q + r.sloops * r.sloopN, 0) <= 10);
 });
+test('Somersloop araması: hızlı hesap öğrendiği çözümü birebir verir, aynı dağıtım ikinci kez baştan çözülmez', () => {
+  const SL = require('../shared/core/sloops.js'), D = require('../shared/data/gamedata.js'), id = n => Object.keys(D.items).find(i => D.items[i].n === n); let seed = 5, learnt = 0; const rnd = n => (seed = (seed * 16807) % 2147483647) % n;
+  // Superposition Oscillator'ın Dark Matter Residue artığı tam tüketilmek zorunda: Dark Matter Crystal'ı düz ve Somersloop'lu makineler birlikte yapar
+  [{ 'Superposition Oscillator': 2 }, { 'Superposition Oscillator': 2, 'AI Expansion Server': 1 }].forEach(o => { const st = F.blank(); st.targets = Object.entries(o).map(([n, rate]) => ({ item: id(n), rate })); const M = SL.model(F.compute(st).plan), rows = M.rows.filter(r => r.slots);
+    for (let i = 0; i < 100; i++) { const sl = {}; rows.forEach(r => { if (!rnd(3)) sl[r.id] = { k: 1 + rnd(r.slots), n: rnd(4) ? 1 + rnd(3) : SL.ALL }; }); const full = M.stat.full, a = M.quick(sl); if (!a || M.stat.full === full) continue;
+      const b = M.quick(sl); learnt++; assert.equal(M.stat.full, full + 1); assert.ok(Math.abs(a.M - b.M) < 1e-6 && Math.abs(a.P - b.P) < 1e-3 && a.used === b.used, `makine ${a.M} / ${b.M}, güç ${a.P} / ${b.P}`); } });
+  assert.ok(learnt > 3);
+});
 test('sloopAuto local: plan büyüyüp sınırı aşınca otomatik takılanlar sökülür, sayı olarak verilen başlangıç (bütün makineler) kabul edilir', () => {
   const SH = require('../shared/core/shards.js'), st = Object.assign(F.blank(), { objective: 'best', clock: 2.5, evenClock: true, fuelInPlan: false, targets: [{ item: 'Desc_ComputerSuper_C', rate: 30 }] });
   const all = {}; F.compute(st).plan.rows.forEach(r => { all[r.id] = 1; }); const D = require('../shared/data/gamedata.js'); Object.keys(all).forEach(i => { if (!D.machines[D.recipes.find(r => r.id === i).m].sloops) delete all[i]; });

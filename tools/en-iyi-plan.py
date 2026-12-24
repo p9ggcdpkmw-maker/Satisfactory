@@ -31,7 +31,7 @@ for t in M['targets']: WANT[t['item']] = WANT.get(t['item'], 0) + t['rate']
 WANT['Desc_Coal_C'] = WANT.get('Desc_Coal_C', 0) + 15 * TOP * COAL; WANT['Desc_Water_C'] = WANT.get('Desc_Water_C', 0) + 45 * TOP * COAL
 CC = [(f['fuel'], f['rate'] * TOP) for f in M['coal'] if f['fuel'] == 'Desc_CompactedCoal_C']  # Rocket Fuel'in yan ürününü yakan kömür santrali: o kadar az Coal çıkar
 SOLID = {i: v['f'] == 'Solid' and v['s'] > 0 for i, v in M['items'].items()}  # Sink'e gidebilen eşya; öteki (sıvı, gaz, puansız) fazla kalamaz
-belt = lambda i: 1200.0 if M['items'][i]['f'] == 'Solid' else 600.0
+belt = lambda i: 1200.0 if M['items'][i]['f'] == 'Solid' else 570.0  # sıvı: shared/core/machine.js port (Mk.2 borunun %95'i)
 
 
 def useful():

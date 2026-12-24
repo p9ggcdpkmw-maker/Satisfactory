@@ -25,25 +25,36 @@
       on.forEach((r, q) => { tot[rows.indexOf(r)] += s.x[n0 + q]; }); rows.forEach((r, j) => { const k = K(sl[r.id]); v.M += r.wt * mach(tot[j] / r.c[k]); v.P += s.x[j] * r.mw[k]; }); raw.forEach((e, j) => { const x = s.x[nR + j]; v.M += mach(x * e.mach); v.P += x * e.mw; v.Q += x * e.w; });
       on.forEach((r, q) => { const x = s.x[n0 + q], k = K(sl[r.id]), c = Math.ceil(x / r.c[k] - 1e-6); v.P += x * r.mw[k] * r.up[k]; if (c > 0) { v.used += c * k; v.use[r.id] = { k, n: c }; } });
       // Tabanı "toplam makine" değişkenlerine çevir (Somersloop'lu sütun kendi satırına, bolluklar yerinde; makine sınırı satırlarının bolluğu düşer)
-      const mm = m + on.length, bs = new Set(); s.basis.forEach(j => { if (j < n0) bs.add(j); else if (j < n) bs.add(rows.indexOf(on[j - n0])); else { const z = (j - n) % mm; if (z < m) bs.add(n0 + z + (j - n >= mm ? m : 0)); } }); v.basis = [...bs]; return v;
+      const mm = m + on.length, bs = new Set(), has = new Set(s.basis); s.basis.forEach(j => { if (j < n0) bs.add(j); else if (j >= n) { const z = (j - n) % mm; if (z < m) bs.add(n0 + z + (j - n >= mm ? m : 0)); } });
+      // sp: "önce Somersloop'lu makineler çalışır" kuralına uymayan tarifler. mix: sınır dolmadan düz ve Somersloop'lu makine birlikte (yan ürün dengesi); full: sınır dolu, düz makine yok (kalanını başka tarif yapar); off: takılsa da kullanılmaz.
+      v.sp = []; on.forEach((r, q) => { const j = rows.indexOf(r), k = K(sl[r.id]), room = has.has(n + m + q) || has.has(n + mm + m + q), t = !has.has(n0 + q) ? 'off' : has.has(j) === room ? (room ? 'mix' : 'full') : ''; if (t) v.sp.push({ j, k, t }); else bs.add(j); });
+      v.basis = [...bs]; return v;
     }
-    const v0 = run({}), pool = [], learn = v => { const f = v && v.basis.length === m && fastRun(v.basis); if (f) { pool.unshift(f); if (pool.length > 12) pool.pop(); } }; learn(v0);
+    const v0 = run({}), pool = [], learn = v => { const f = v && v.basis.length + v.sp.filter(q => q.t === 'mix').length === m && fastRun(v.basis, v.sp); if (f) { pool.unshift(f); if (pool.length > 12) pool.pop(); } }; learn(v0);
     const U = !v0 || bal ? mix : { m: 1 / 3 / v0.M, p: 1 / 3 / v0.P, q: v0.Q > 0 ? 1 / 3 / v0.Q : 0 }, unit = v => U.m * v.M + U.p * v.P + U.q * v.Q, s0 = v0 ? unit(v0) : 1, rel = v => unit(v) / s0; // birim ölçü; skor = Somersloop'suz plana oran
     // Hızlı hesap: çözümün tabanı değişmedikçe akış x = x0 - Σ s·f·V doğrusaldır (s: Somersloop'lu makine, f: ek çıktı, V: birim ek çıktının akışa etkisi). Taban bozulursa null: tam çözüm gerekir.
-    function fastRun(basis) {
-      const W = m + 1 + nR, T = Array.from({ length: m }, () => new Float64Array(W)), A = Array.from({ length: m }, () => new Array(n0).fill(0)); rows.forEach((r, j) => put(A, j, r, 1)); raw.forEach((e, j) => { A[e.i][nR + j] = 1; });
-      for (let i = 0; i < m; i++) { for (let c = 0; c < m; c++) { const j = basis[c]; T[i][c] = j < n0 ? A[i][j] : j < n0 + m ? (j - n0 === i ? -1 : 0) : (j - n0 - m === i ? 1 : 0); } }
-      const R = Array.from({ length: m }, () => new Float64Array(1 + nR)); want.forEach((v, i) => { R[i][0] = v; }); rows.forEach((r, j) => r.out.forEach(([i, a]) => { R[i][1 + j] += a; }));
+    function fastRun(basis, sp) {
+      const nB = basis.length, own = sp.filter(q => q.t !== 'off').map(q => { const r = rows[q.j], col = new Float64Array(m); r.in.forEach(([i, a]) => { col[i] -= a; }); r.out.forEach(([i, a]) => { col[i] += a * (1 + q.k / r.slots); }); return { r, j: q.j, k: q.k, col, full: q.t === 'full' }; }), mix = own.filter(q => !q.full), full = own.filter(q => q.full), skip = new Set(sp.map(q => q.j));
+      const nC = 1 + nR + full.length, T = Array.from({ length: m }, () => new Float64Array(m)), A = Array.from({ length: m }, () => new Array(n0).fill(0)); rows.forEach((r, j) => put(A, j, r, 1)); raw.forEach((e, j) => { A[e.i][nR + j] = 1; });
+      for (let i = 0; i < m; i++) { for (let c = 0; c < m; c++) { const j = basis[c]; T[i][c] = c >= nB ? mix[c - nB].col[i] : j < n0 ? A[i][j] : j < n0 + m ? (j - n0 === i ? -1 : 0) : (j - n0 - m === i ? 1 : 0); } }
+      const R = Array.from({ length: m }, () => new Float64Array(nC)); want.forEach((v, i) => { R[i][0] = v; }); rows.forEach((r, j) => r.out.forEach(([i, a]) => { R[i][1 + j] += a; })); full.forEach((q, z) => q.col.forEach((a, i) => { R[i][1 + nR + z] = a; }));
       for (let c = 0; c < m; c++) { let p = c; for (let i = c + 1; i < m; i++) if (Math.abs(T[i][c]) > Math.abs(T[p][c])) p = i; if (Math.abs(T[p][c]) < 1e-11) return null; [T[c], T[p]] = [T[p], T[c]]; [R[c], R[p]] = [R[p], R[c]];
-        const d = T[c][c]; for (let k = c; k < m; k++) T[c][k] /= d; for (let k = 0; k <= nR; k++) R[c][k] /= d;
-        for (let i = 0; i < m; i++) { const f = T[i][c]; if (i !== c && f !== 0) { for (let k = c; k < m; k++) T[i][k] -= f * T[c][k]; for (let k = 0; k <= nR; k++) R[i][k] -= f * R[c][k]; } } }
-      const pos = new Int32Array(n0).fill(-1); for (let c = 0; c < m; c++) if (basis[c] < n0) pos[basis[c]] = c; const num = {}; rows.forEach((r, j) => { num[r.id] = j; });
+        const d = T[c][c]; for (let k = c; k < m; k++) T[c][k] /= d; for (let k = 0; k < nC; k++) R[c][k] /= d;
+        for (let i = 0; i < m; i++) { const f = T[i][c]; if (i !== c && f !== 0) { for (let k = c; k < m; k++) T[i][k] -= f * T[c][k]; for (let k = 0; k < nC; k++) R[i][k] -= f * R[c][k]; } } }
+      const pos = new Int32Array(n0).fill(-1); for (let c = 0; c < nB; c++) if (basis[c] < n0) pos[basis[c]] = c; const num = {}; rows.forEach((r, j) => { num[r.id] = j; });
+      const lin = R.map(row => { const ix = []; for (let j = 0; j < nR; j++) if (Math.abs(row[1 + j]) > 1e-12) ix.push(j); return { ix: Int32Array.from(ix), v: Float64Array.from(ix, j => row[1 + j]) }; }), lim = (sl, q) => sl[q.r.id].n * q.r.c[q.k];
       return sl => {
-        const on = Object.keys(sl).filter(i => num[i] != null && K(sl[i]) && pos[num[i]] >= 0).map(i => { const j = num[i], r = rows[j], k = sl[i].k; return { j, r, k, f: k / r.slots, cap: sl[i].n * r.c[k], at: R[pos[j]], s: 0 }; }); let it = 0, d = 1;
-        for (; it < 200 && d > 1e-10; it++) { d = 0; for (const a of on) { let x = a.at[0]; for (const b of on) if (b !== a) x -= b.s * b.f * a.at[1 + b.j]; const s = Math.min(a.cap, Math.max(0, x / (1 + a.f * a.at[1 + a.j]))); d = Math.max(d, Math.abs(s - a.s)); a.s = s; } } if (d > 1e-7) return null;
-        const v = { M: 0, P: 0, Q: 0, used: 0, use: {} }, ks = {}; on.forEach(a => { ks[a.j] = a.k; });
-        for (let c = 0; c < m; c++) { let x = R[c][0]; for (const a of on) x -= a.s * a.f * R[c][1 + a.j]; if (x < -1e-6) return null; const j = basis[c]; if (j < nR) { const r = rows[j], k = ks[j] || 0; v.M += r.wt * mach(x / r.c[k]); v.P += x * r.mw[k]; } else if (j < n0) { const e = raw[j - nR]; v.M += mach(x * e.mach); v.P += x * e.mw; v.Q += x * e.w; } }
-        for (const a of on) { v.P += a.s * a.r.mw[a.k] * (a.r.up[a.k] - 1); const c = Math.ceil(a.s / a.r.c[a.k] - 1e-6); if (c > 0) { v.used += c * a.k; v.use[a.r.id] = { k: a.k, n: c }; } } return v; };
+        if (own.some(q => K(sl[q.r.id]) !== q.k)) return null; // bu taban o tariflerde aynı yuva sayısı için geçerli
+        const x0 = Float64Array.from(R, row => row[0]), g = new Float64Array(nR); full.forEach((q, z) => { const s = lim(sl, q); for (let c = 0; c < m; c++) x0[c] -= s * R[c][1 + nR + z]; }); // g: tarif başına ek çıktı (s·f)
+        const flow = c => { const l = lin[c], ix = l.ix, w = l.v; let x = x0[c]; for (let z = 0; z < ix.length; z++) x -= g[ix[z]] * w[z]; return x; };
+        // Az tarife bağlı olan (son ürüne yakın) önce hesaplanır: çoğu dağıtım 2-3 turda oturur
+        const on = Object.keys(sl).filter(i => num[i] != null && K(sl[i]) && pos[num[i]] >= 0 && !skip.has(num[i])).map(i => { const j = num[i], r = rows[j], k = sl[i].k; return { j, r, k, f: k / r.slots, cap: sl[i].n * r.c[k], c: pos[j], v: R[pos[j]][1 + j], s: 0 }; }).sort((p, q) => lin[p.c].ix.length - lin[q.c].ix.length);
+        let d = 1; for (let it = 0; it < 200 && d > 1e-10; it++) { d = 0; for (const a of on) { const s = Math.min(a.cap, Math.max(0, (flow(a.c) + g[a.j] * a.v) / (1 + a.f * a.v))); d = Math.max(d, Math.abs(s - a.s)); a.s = s; g[a.j] = s * a.f; } } if (d > 1e-7) return null;
+        const v = { M: 0, P: 0, Q: 0, used: 0, use: {} }, add = {}, take = (r, k, s) => { const c = Math.ceil(s / r.c[k] - 1e-6); if (c > 0) { v.used += c * k; v.use[r.id] = { k, n: c }; } }; // add: ayrı izlenen tariflerin Somersloop'lu makine hızı
+        for (let z = 0; z < mix.length; z++) { const x = flow(nB + z), q = mix[z]; if (x < -1e-6 || x > lim(sl, q) + 1e-6) return null; add[q.j] = x; }
+        for (let c = 0; c < nB; c++) { const x = flow(c); if (x < -1e-6) return null; const j = basis[c]; if (j < nR) { const r = rows[j], k = K(sl[r.id]); v.M += r.wt * mach((x + (add[j] || 0)) / r.c[k]); v.P += x * r.mw[k]; } else if (j < n0) { const e = raw[j - nR]; v.M += mach(x * e.mach); v.P += x * e.mw; v.Q += x * e.w; } }
+        full.forEach(q => { add[q.j] = lim(sl, q); v.M += q.r.wt * mach(add[q.j] / q.r.c[q.k]); }); own.forEach(q => { v.P += add[q.j] * q.r.mw[q.k] * q.r.up[q.k]; take(q.r, q.k, add[q.j]); });
+        for (const a of on) { v.P += a.s * a.r.mw[a.k] * (a.r.up[a.k] - 1); take(a.r, a.k, a.s); } return v; };
     }
     // Kuramsal alt sınır: makine ve Somersloop kesirli bölünebilse ulaşılacak skor (hiçbir dağıtım bunun altına inemez, aynı tariflerle)
     function bound(budget) {

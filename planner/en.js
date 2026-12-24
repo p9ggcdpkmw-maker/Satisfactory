@@ -195,7 +195,9 @@ aynı üretim @'suz ve § hızda § üretim makinesi isterdi, planda § var (mad
 §. @ yavaş değildir: tek @ § hızda dakikada § tane yapar. ⇒ §. @ is not slow: one @ at § makes § per minute.
 §. @'la §'ye çıkan makine § makinenin işini yapar: § makine kalır. ⇒ §. With @s at § one machine does the work of §: § machines remain.
 §. § @ zincirin son halkalarında çıktıyı iki katına çıkarır, altındaki her şey yarıya iner. Art arda üç halkada bu § kattır. ⇒ §. § @s double the output at the end of the chain, so everything below halves. Three links in a row make that § times.
-Karşılığı güçtür: ortalama § GW. Sayılar oyun dosyasındaki tariflerden hesaplandı, oyunda ölçülmedi. ⇒ The price is power: § GW on average. The numbers are calculated from the recipes in the game file, not measured in game.
+Karşılığı güçtür: ortalama § GW. ⇒ The price is power: § GW on average.
+Sayılar oyun dosyasındaki tariflerden hesaplandı, plan oyunda denenmedi. ⇒ The numbers are calculated from the recipes in the game file, the plan has not been tried in game.
+Güç formülü oyunla sınandı: oyunun bir kayda yazdığı § çalışan makinenin gücüyle aynı (§'inin hızı değiştirilmiş, §'inde @ var). ⇒ The power formula was tested against the game: it matches the power the game wrote for § running machines in a save (§ with a changed clock speed, § with a @).
 Hedef hız = oyunun istediği toplam adet ÷ süre. Süreyi sen seçersin ("⚙ Planı değiştir": bir stack kaç dakikada dolsun). "Planın ürettiği" = tüm makinelerin çıktısı − diğer makinelerin tüketimi + ham madde. Bu, planın kendi içinde tutarlılık kontrolüdür (hesaplandı), oyunda ölçülmedi. Fazlası Depot'a gider. ⇒ Target rate = total the game asks for ÷ time. You choose the time ("⚙ Change the plan": how many minutes to fill one stack). "Made by the plan" = output of all machines − use by other machines + raw material. This checks that the plan adds up (calculated), it was not measured in game. The surplus goes to the Depot.
 Hedef hız = oyunun istediği toplam adet ÷ süre. Süreyi @ hızı belirler (Gelişmiş ayarlar). "Planın ürettiği" = tüm makinelerin çıktısı − diğer makinelerin tüketimi + ham madde. Bu, planın kendi içinde tutarlılık kontrolüdür (hesaplandı), oyunda ölçülmedi. Fazlası Depot'a gider. ⇒ Target rate = total the game asks for ÷ time. The @ rate sets the time (question 2). "Made by the plan" = output of all machines − use by other machines + raw material. This checks that the plan adds up (calculated), it was not measured in game. The surplus goes to the Depot.
 §/§ hedef karşılanıyor, hiçbir eşyada tüketim üretimi aşmıyor ⇒ §/§ targets met, no item is used faster than it is made
@@ -298,8 +300,8 @@ Mk.§, normal düğüm, § saat = §/dk (etiketli taban; Docs: normal düğüm �
 (§ MW): hız ve § @ ona verilir, kuyudaki bütün çıkarıcılara uygulanır ⇒ (§ MW): it takes the clock speed and § @s, which apply to every extractor of the well
 § düğüm, hız § ⇒ § node{s}, clock §
 § düğüm, hız §, § @ ⇒ § node{s}, clock §, § @{s}
-§ çıkarıcı = § Mk.§ boru (§ m³/dk): § tam boru + § çıkarıcı ⇒ § extractors = § Mk.§ pipe{s} (§ m³/min): § full pipe{s} + § extractor{s}
-§ çıkarıcı = § Mk.§ boru (§ m³/dk): § tam boru. Ucu ucuna yeter: § boru çek, çıkarıcıların yanında birbirine bağla ⇒ § extractors = § Mk.§ pipes (§ m³/min): § full pipes. Only just enough: lay § pipes and join them next to the extractors
+Boru başına en çok § çıkarıcı bağla ⇒ Connect at most § extractor{s} per pipe
+Çıkarıcıları yan yana birbirine bağla, § boruyu aralarından çek: boru başına § m³/dk ⇒ Join the extractors side by side and run § pipes from between them: § m³/min per pipe
 @ yoksa: § hızda § santral yaklaşık aynı gücü verir ⇒ Without @s: at § speed, § generators give about the same power
 @ §/dk · su § m³/dk ⇒ @ §/min · water § m³/min
 Santral §/dk ⇒ Generators §/min
@@ -425,13 +427,9 @@ Depot dolunca durur: ⇒ Stops when the Depot is full:
 Depot boşalınca makine sürer; öbür eşyalar etkilenmez ⇒ The machine goes on once the Depot has room; other items are not affected
 Plütonyum atığı birikince plütonyum santrali de durur: kalan § MW, en yüksek ihtiyaç § MW ⇒ When plutonium waste piles up the plutonium plant stops too: § MW remain, the peak need is § MW
 Tam dolu hat: ⇒ Line at its limit:
-§ boru @ için ucu ucuna yeter (boru başına §/dk, sınır §) ⇒ § pipes are only just enough for @ (§/min per pipe, limit §)
 § bant @ için ucu ucuna yeter (bant başına §/dk, sınır §) ⇒ § belts are only just enough for @ (§/min per belt, limit §)
-§ boru çek, çıkarıcıların yanında birbirine bağla ⇒ Lay § pipes and join them next to the extractors
 § bant çek ⇒ Lay § belts
-@ bir boruda §/dk akar, en hızlı boru § taşır ⇒ @ flows at §/min in one pipe, the fastest pipe carries §
 @ bir bantta §/dk akar, en hızlı bant § taşır ⇒ @ moves at §/min on one belt, the fastest belt carries §
-Az akarsa santral gücü düşer; yakıt yüzde § az gelse bile güç yeter ⇒ With less flow the generators give less power; even with §% less fuel there is enough
 Az akarsa eksik Depot payından düşer: önce makineleri besle ⇒ With less flow the Depot gets less: feed the machines first
 Şalter atmadan geçiş ⇒ Switching over without blowing the fuse
 Önce bu hızlarla çalıştır: @ (#§) ⇒ First run at these speeds: @ (#§)
@@ -995,7 +993,6 @@ Fabrika J ⇒ Factory J
 Fabrika K ⇒ Factory K
 Fabrika L ⇒ Factory L
 § çıkarıcı = § Mk.§ boru (§ m³/dk) ⇒ § extractors = § Mk.§ pipe (§ m³/min)
-§ tam boru ⇒ § full pipe{s}
 § çıkarıcı ⇒ § extractor{s}
 Package @ (kaynakta) ⇒ Package @ (at the source)
 @ (fabrikada) ⇒ @ (at the factory)
