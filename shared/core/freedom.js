@@ -76,10 +76,10 @@
         const raw = coal ? 'Desc_Coal_C' : gid === 'Build_GeneratorFuel_C' ? 'Desc_LiquidOil_C' : null, per = raw === 'Desc_LiquidOil_C' ? f.perMin * oilRate(f.fuel) : f.perMin;
         const rawCap = manual || !raw || !per ? Infinity : Math.max(0, capOf(raw) - rawUse(raw)) / per * gen.gen.mw;
         // Kömür yalnız Tier 1-2 makinelerin güç payını besler (pay = o satırların MW'ı / toplam MW); sonrası Yakıt, o da yetmezse Uranyum
-        const coalShare = !manual && coal ? t12Share : 1; return { gid, gen, f, rawCap, coalShare, gc: bal && coal && !manual ? 1 : gc }; // kömür santralleri ilk Tier'larda kurulur, Power Shard istemez
+        const coalShare = !manual && coal ? t12Share : 1; return { gid, gen, f, rawCap, coalShare, gc };
       }).filter(Boolean);
-      // Kömür santrali en çok coalMax adet (kullanıcı kararı: ilk etap için 32), kalan güç Yakıttan. Yakıt santrali henüz açık değilse sınır uygulanmaz, yoksa güç açıkta kalır.
-      const coalS = stages.find(x => x.gid === 'Build_GeneratorCoal_C'); if (coalS && !manual && st.coalMax != null && stages.some(x => x !== coalS)) coalS.rawCap = Math.min(coalS.rawCap, st.coalMax * coalS.gen.gen.mw * coalS.gc);
+      // Kömür gücü en çok coalMax santralin %100 hızdaki gücü kadar (kullanıcı kararı: ilk etap için 32; hız arttıkça adet düşer, %250'de 13), kalan güç Yakıttan. Yakıt santrali henüz açık değilse sınır uygulanmaz, yoksa güç açıkta kalır.
+      const coalS = stages.find(x => x.gid === 'Build_GeneratorCoal_C'); if (coalS && !manual && st.coalMax != null && stages.some(x => x !== coalS)) coalS.rawCap = Math.min(coalS.rawCap, st.coalMax * coalS.gen.gen.mw);
       if (stages.length) {
         const alloc = need => { let left = need; const r = []; for (const sg of stages) { if (left <= 1e-9) break; const mw = Math.min(left, sg.rawCap, need * sg.coalShare); if (mw > 1e-9) { r.push({ sg, n: Math.max(1, Math.ceil(mw / (sg.gen.gen.mw * sg.gc) - 1e-9)), mw }); left -= mw; } } return { r, gap: Math.max(0, left) }; };
         const ext = al => { const e = []; al.r.forEach(({ sg, n }) => { e.push({ item: sg.f.fuel, rate: n * sg.f.perMin * sg.gc }); if (sg.f.water) e.push({ item: 'Desc_Water_C', rate: n * sg.f.water * sg.gc }); }); return e; };

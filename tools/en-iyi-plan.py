@@ -16,8 +16,8 @@ import numpy as np, highspy as H
 
 INF, ROOT = H.kHighsInf, os.path.dirname(os.path.abspath(__file__))
 M = json.loads(subprocess.run(['node', os.path.join(ROOT, 'en-iyi-plan-model.cjs')], capture_output=True, text=True, check=True).stdout)
-SLOOPS, LINE, ALT, MW, RAWQ, RESERVE, COAL, GEN, TOP = 104, 2.0, 0.05, 0.0002, 0.001, 1.2, 32, 1.01, 2.5  # TOP: en yüksek hız (%250); GEN: Fuel-Powered Generator katsayısı
-EXTRA_MW = 3100.0  # LP dışındaki tüketim: tren, durak, Depot, Pressurizer (sayfanın hesapladığı değere göre)
+SLOOPS, LINE, ALT, MW, RAWQ, RESERVE, COAL, GEN, TOP = 104, 2.0, 0.05, 0.0002, 0.001, 1.2, 13, 1.01, 2.5  # COAL: kömür santrali (sabit, hepsi TOP hızında); TOP: en yüksek hız (%250); GEN: Fuel-Powered Generator katsayısı
+EXTRA_MW = 540.0   # LP dışındaki tüketim: Pressurizer, uydu Sink'leri, gerçek düğüm hızları, varsa tren (sayfanın hesapladığı değere göre)
 MW_COST = 0.0026   # 1 MW'ın santral + yakıt hattı karşılığı (bina); yalnız LP yönlendirmesi ve makine hızı seçimi için
 # Seçilen düğümlerin %100 hızda ortalama verimi (/dk; saflık karışımı) ve çıkarıcı katsayısı
 NODE = dict(Desc_OreIron_C=366, Desc_OreCopper_C=314, Desc_Stone_C=328, Desc_Coal_C=322, Desc_OreGold_C=353, Desc_RawQuartz_C=360, Desc_Sulfur_C=360, Desc_OreBauxite_C=360, Desc_SAM_C=320, Desc_LiquidOil_C=168, Desc_Water_C=120, Desc_NitrogenGas_C=103)
@@ -26,7 +26,7 @@ RAWS = [e for e in M['raws'] if e['item'] in NODE]
 for e in RAWS: e['rate'] = NODE[e['item']]; e['w'] = MINER.get(e['item'], 1.07)
 WANT = {}
 for t in M['targets']: WANT[t['item']] = WANT.get(t['item'], 0) + t['rate']
-WANT['Desc_Coal_C'] = WANT.get('Desc_Coal_C', 0) + 15 * COAL; WANT['Desc_Water_C'] = WANT.get('Desc_Water_C', 0) + 45 * COAL
+WANT['Desc_Coal_C'] = WANT.get('Desc_Coal_C', 0) + 15 * TOP * COAL; WANT['Desc_Water_C'] = WANT.get('Desc_Water_C', 0) + 45 * TOP * COAL
 SOLID = {i: v['f'] == 'Solid' and v['s'] > 0 for i, v in M['items'].items()}  # Sink'e gidebilen eşya; öteki (sıvı, gaz, puansız) fazla kalamaz
 belt = lambda i: 1200.0 if M['items'][i]['f'] == 'Solid' else 600.0
 
@@ -91,7 +91,7 @@ class Mod:
                 continue
             if SOLID[i]: z = var(0, INF, 0, False, ('sur', i)); so.append((z, 1)); cs = cs + [(z, -1)]
             s.rows.append((WANT.get(i, 0), WANT.get(i, 0), cs))
-        s.rows.append((-INF, 0, so + [(s.sk, -1200)])); pw.append((s.sk, -30 * RESERVE)); s.rows.append((RESERVE * EXTRA_MW - (75 * COAL + 500 * N) * grid(N), INF, pw))
+        s.rows.append((-INF, 0, so + [(s.sk, -1200)])); pw.append((s.sk, -30 * RESERVE)); s.rows.append((RESERVE * EXTRA_MW - (75 * TOP * COAL + 500 * N) * grid(N), INF, pw))
         if sl: s.rows.append((-INF, budget(N), sl))
         for j, nm in enumerate(s.nm):
             if nm in fix: s.col[j][:2] = fix[nm]
@@ -183,7 +183,7 @@ class Anneal:
             k = n + slow; q = k * mb * (x / k) ** E; g = (W * (k - n) + MW_COST * RESERVE * pk * (q - p)) < -1e-9; n = np.where(g, k, n); p = np.where(g, q, p)
         xr = np.maximum(v[J:J + R], 0); ur = xr > 1e-6; nr = np.where(ur, np.ceil(xr / (s.rr * TOP) - 1e-6), 0); pr = np.where(ur, s.rmw * nr * (xr / np.maximum(nr, 1) / s.rr) ** s.rE, 0).sum()
         sur = v[J + R + G:J + R + G + m]; so = sur[s.solid].sum(); sk = math.ceil(so / 1200 - 1e-9) if so > 1e-6 else 0; bad = 3.0 * sur[~s.solid].sum() + 60 * v[J + R + G + m:].sum(); gx = grid(s.N)
-        need = max(0.0, (RESERVE * ((p * pk).sum() + pr + EXTRA_MW + 30 * sk) - (75 * COAL + 500 * s.N) * gx) / (250 * gx)); fg = math.ceil(need / TOP - 1e-9); over = max(0.0, float((n * s.K[u]).sum()) - budget(s.N)); s.last = dict(u=u, x=x, n=n, need=need, xr=xr, nr=nr, sk=sk, fg=fg)
+        need = max(0.0, (RESERVE * ((p * pk).sum() + pr + EXTRA_MW + 30 * sk) - (75 * TOP * COAL + 500 * s.N) * gx) / (250 * gx)); fg = math.ceil(need / TOP - 1e-9); over = max(0.0, float((n * s.K[u]).sum()) - budget(s.N)); s.last = dict(u=u, x=x, n=n, need=need, xr=xr, nr=nr, sk=sk, fg=fg)
         ids = [s.cols[j][0]['id'] for j in u]; dup = sum(s.F[j] for a, j in enumerate(u) if ids[a] in ids[:a])  # aynı tarifin iki düzeni tek hat sayılır
         return (W * n).sum() + s.F[u].sum() - dup + (s.rW * nr).sum() + LINE * ur.sum() + (s.rq * xr).sum() + MW * (p.sum() + pr) + GEN * fg + sk + s.N + bad + s.pen * over + 0.45 * (need - s.G0), over < 1e-9 and bad < 1e-3
 

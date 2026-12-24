@@ -47,16 +47,17 @@
     }
     return out;
   }
-  // Öneri kuralı (açıklanır): kısa mesafe → bant/boru; uzun mesafe ve yüksek hız → tren; düşük hız, çok uzun → drone; ortası → kamyon.
+  // Öneri kuralı (açıklanır): paralel hatlarla birlikte toplam boy FLOW_M'yi aşmıyorsa bant/boru (elektrik istemez; bir tren hattı iki istasyon, peronlar ve lokomotifle ~0,3 GW çeker); uzakta yüksek hız → tren; düşük hız, çok uzun → drone; ortası → kamyon.
+  // shortcut: FLOW_M varsayım (bant/boru döşeme emeği oyunda ölçülmedi).
+  const FLOW_M = 2500;
   function recommend(link) {
     const opts = options(link), d = link.distanceM, by = Object.fromEntries(opts.map(o => [o.mode, o]));
-    const flow = by.bant || by.boru;
+    const flow = by.bant || by.boru, m = flow.count * d;
     let pick, why;
-    if (flow.feasible && d <= 400) { pick = flow.mode; why = `Mesafe ${Math.round(d)} m (≤400 m) ve tek ${flow.mode} hızı yetiyor.`; }
+    if (m <= FLOW_M) { pick = flow.mode; why = `${flow.count > 1 ? flow.count + ' paralel ' + flow.mode : 'Tek ' + flow.mode}, ${Math.round(d)} m: elektrik istemez, istasyon gerekmez.`; }
     else if (!by.drone && !by.train.feasible) { pick = 'boru'; why = 'Sıvı: boru.'; }
     else if (by.drone && by.drone.count <= 2 && link.rate < 60 && d > 1500) { pick = 'drone'; why = `Düşük hız (${link.rate.toFixed(1)}/dk) ve uzun mesafe (${Math.round(d)} m): ${by.drone.count} drone yeter, ray/yol gerekmez.`; }
-    else if (link.rate >= 240 || d > 2500) { pick = 'train'; why = `Yüksek hız veya uzun mesafe: ${by.train.count} tren, yüksek taşıma kapasitesi.`; }
-    else if (flow.feasible && d <= 1200) { pick = flow.mode; why = `Mesafe ${Math.round(d)} m; ${flow.mode} hâlâ makul.`; }
+    else if (link.rate >= 240 || d > FLOW_M) { pick = 'train'; why = `Yüksek hız veya uzun mesafe: ${by.train.count} tren, yüksek taşıma kapasitesi.`; }
     else { pick = 'truck'; why = `Orta hız/mesafe: ${by.truck.count} kamyon, yalnızca yol gerekir.`; }
     return { pick, why, options: opts, status: pick === 'bant' || pick === 'boru' ? 'calculated' : 'estimated' };
   }

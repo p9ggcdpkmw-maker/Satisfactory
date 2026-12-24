@@ -1,28 +1,27 @@
 // Yer seçimi: fabrikaların yeri ve ham madde düğümleri tüm harita taranarak BİRLİKTE seçilir (bölge/hücre sınırı yok).
-// Aday: haritada 254 m aralıklı her nokta. Ceza birimi "vagon·km/dk": akış ÷ vagon kapasitesi x kuş uçuşu km.
-//  - ham madde: noktaya en ucuz gerçek düğümler (uzaklık + düşük saflık + Power Shard); kurulu düğümler (save, World.setBlocked) hiç aday olmaz
-//  - döşenecek hat: fabrika ile seçilen düğümleri bağlayan en kısa ağ (MST) x K.build
-//  - su: gereken boru adedi x km + pompa / çok yüksek ek cezası       - fabrikalar arası akış
+// Aday: haritada 254 m aralıklı her nokta. Ceza birimi "hat·km": döşenecek bant ve boru sayısı x kuş uçuşu km (bu uzaklıklarda taşıma bant ve borudur, logistics.recommend; boru K.pipe kat sayılır).
+//  - ham madde: noktaya en ucuz gerçek düğümler, düğüm başına bir hat (uzaklık + düşük saflık + Power Shard); kurulu düğümler (save, World.setBlocked) hiç aday olmaz
+//  - su: gereken boru adedi x km + pompa / çok yüksek ek cezası       - fabrikalar arası: eşya başına en az bir hat
 //  - arazi: pürüz, üstüne gelen düğüm, su yüzeyi                       - kayıttaki binaların ve öbür fabrikaların üstüne gelinmez
 // Ağırlıklar (K) varsayım olduğundan tek değere güvenilmez: ana dört ağırlık yarıya ve iki katına alınıp 9 durumda da çözülür, en kötü durumda en az kaybettiren yerleşim seçilir (o.quick: yalnız temel durum).
 // shortcut: ağırlıklar oyunda ölçülmedi.
 (function (g) {
   const C = g.SFCore || {}, D = g.SFData || require('../data/gamedata.js'), W = C.world || require('./world.js'), L = C.logistics || require('./logistics.js'), SI = C.sites || require('./sites.js');
-  const K = { roughM: 30, nodeKm: 0.1, seaKm: 5, pump: 0.5, high: 5, purityKm: 0.3, shard: 0.05, node: 0.05, build: 0.3, maxBuildings: 5 }; // roughM: bu kadar m yükseklik farkı = 1 km uzaklık; pump/high: boru başına km karşılığı; node: madenci başına; build: döşenecek her km hat
-  const SCEN = [K, ...['roughM', 'seaKm', 'build', 'high'].flatMap(k => [0.5, 2].map(m => Object.assign({}, K, { [k]: K[k] * m }, k === 'high' ? { pump: K.pump * m } : {})))];
+  const K = { roughM: 30, nodeKm: 0.1, seaKm: 5, pump: 0.5, high: 5, purityKm: 0.3, shard: 0.05, node: 0.05, pipe: 2, maxBuildings: 5 }; // roughM: bu kadar m yükseklik farkı = 1 km uzaklık; pump/high: boru başına km karşılığı; node: madenci başına; pipe: bir boru kaç banda bedel
+  const SCEN = [K, ...['roughM', 'seaKm', 'pipe', 'high'].flatMap(k => [0.5, 2].map(m => Object.assign({}, K, { [k]: K[k] * m }, k === 'high' ? { pump: K.pump * m } : {})))];
   const STEP = 25400, km = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) / 100000;
-  const wag = (item, rate) => { const it = D.items[item]; return rate / (it && it.f !== 'Solid' ? 2400 : 32 * L.stackOf(item)); };
+  const BELT = D.machines.Build_ConveyorBeltMk6_C.perMin, PIPE = D.machines.Build_PipelineMK2_C.perMin, hat = (item, rate, K) => { const it = D.items[item]; return it && it.f !== 'Solid' ? K.pipe * Math.ceil(rate / PIPE - 1e-9) : Math.ceil(rate / BELT - 1e-9); };
   // Çıkarıcının gerçekten kurulabildiği düğümler: madenci/petrol pompası yalnız "node", kuyu çıkarıcısı yalnız uydu. Petrol düğümü yetmezse eksik açıkça kalır.
   const usable = (e, blocked) => W.nodes.filter(n => n.res === e.item && n.type === (e.extractor === 'Build_FrackingExtractor_C' ? 'frackingSatellite' : 'node') && !W.isBlocked(n.i));
-  // En kısa bağlantı ağının boyu (km): kurulacak ray/bant gövdesinin kaba ölçüsü.
+  // En kısa bağlantı ağının boyu (km); elektrik kuleleri için (infra.js).
   function mst(pts) { const d = pts.map(p => km(p, pts[0])), on = pts.map((_, i) => i === 0); let t = 0; for (let n = 1; n < pts.length; n++) { let b = -1; for (let i = 0; i < pts.length; i++) if (!on[i] && (b < 0 || d[i] < d[b])) b = i; on[b] = true; t += d[b]; for (let i = 0; i < pts.length; i++) if (!on[i]) d[i] = Math.min(d[i], km(pts[i], pts[b])); } return t; }
   function pick(e, nodes, p, clk0, belt, K) {
-    const base = D.machines[e.extractor].ex.perMin, w1 = wag(e.item, 1), s = nodes.map(n => ({ n, m: W.MULT[n.purity], d: km(n, p) })); s.forEach(x => { x.k = x.d + K.purityKm / x.m; }); s.sort((a, b) => a.k - b.k);
+    const base = D.machines[e.extractor].ex.perMin, s = nodes.map(n => ({ n, m: W.MULT[n.purity], d: km(n, p) })); s.forEach(x => { x.k = x.d + K.purityKm / x.m; }); s.sort((a, b) => a.k - b.k);
     let best = null;
     for (const clk of [...new Set([clk0, 1.5, 2, 2.5])]) {
       if (clk < clk0) continue; let rem = e.rate, cost = 0, n = 0, haul = 0;
-      for (const x of s) { if (rem <= 1e-9) break; const t = Math.min(rem, x.m * base * clk, belt), c = t / (x.m * base); rem -= t; n++; haul += t * w1 * x.d; cost += t * w1 * x.k + K.shard * Math.max(0, Math.ceil((c - 1) / 0.5 - 1e-9)); }
-      cost += Math.max(0, rem) * w1 * 100 + K.node * n + K.build * mst([p, ...s.slice(0, n).map(x => x.n)]); if (!best || cost < best.cost - 1e-9) best = { cost, haul, n, clk, short: rem };
+      for (const x of s) { if (rem <= 1e-9) break; const t = Math.min(rem, x.m * base * clk, belt), c = t / (x.m * base), h = hat(e.item, t, K); rem -= t; n++; haul += h * x.d; cost += h * x.k + K.shard * Math.max(0, Math.ceil((c - 1) / 0.5 - 1e-9)); }
+      cost += hat(e.item, Math.max(0, rem), K) * 100 + K.node * n; if (!best || cost < best.cost - 1e-9) best = { cost, haul, n, clk, short: rem };
     }
     best.order = s.slice(0, best.n).map(x => x.n); return best;
   }
@@ -32,18 +31,18 @@
     o = o || {}; const B = W.bounds, belt = Math.max(...L.belts().map(b => b.perMin)), pipe = Math.max(...L.pipes().map(b => b.perMin)), occ = (o.occupied || []).filter(b => b.x != null);
     const clkOf = e => (o.minerClocks && o.minerClocks[e.item]) || o.minerClock || 1, nodesOf = {}; facs.forEach(f => f.raws.forEach(e => { nodesOf[e.item] = usable(e); }));
     const grid = []; for (let x = B.xMin + STEP / 2; x < B.xMax; x += STEP) for (let y = B.yMin + STEP / 2; y < B.yMax; y += STEP) grid.push({ x, y });
-    const wIn = facs.map((f, i) => f.raws.reduce((s, e) => s + wag(e.item, e.rate), 0) + flows.filter(x => x.f !== x.t && (x.f === i || x.t === i)).reduce((s, x) => s + wag(x.item, x.rate), 0));
+    const wInOf = K => facs.map((f, i) => f.raws.reduce((s, e) => s + hat(e.item, e.rate, K), 0) + flows.filter(x => x.f !== x.t && (x.f === i || x.t === i)).reduce((s, x) => s + hat(x.item, x.rate, K), 0));
     // Noktanın ağırlıktan bağımsız özellikleri bir kez okunur, 9 durumda ortak kullanılır.
     const site = (f, p) => { const q = W.roughness(p.x, p.y, f.sizeM); if (!q && !f.fixed) return null; const h = f.sizeM * 50, on = occ.filter(b => Math.abs(b.x - p.x) <= h && Math.abs(b.y - p.y) <= h).length; if (on > K.maxBuildings && !f.fixed) return null;
       return { x: p.x, y: p.y, rough: q ? q.roughM : 0, nIn: W.nodesIn(p.x, p.y, f.sizeM), sea: W.waterShare(p.x, p.y, f.sizeM), lift: f.water > 0 ? W.waterLift(p.x, p.y, {}) : null }; };
     const sites = facs.map(f => (f.fixed ? [f.fixed] : grid).map(p => site(f, p)).filter(Boolean)); if (!facs.length || sites.some(c => !c.length)) return null;
-    const own = (f, i, p, K) => {
+    const own = (f, i, p, K, wIn) => {
       const raw = f.raws.reduce((s, e) => s + pick(e, nodesOf[e.item], p, clkOf(e), belt, K).cost, 0), terrain = wIn[i] * (p.rough / K.roughM + K.nodeKm * p.nIn + K.seaKm * p.sea);
-      let water = 0; if (p.lift) { const l = p.lift; water = f.water / pipe * (l.distM / 1000 + (l.verdict === 'yuksek' ? K.high : l.verdict === 'pompa' ? K.pump : 0)); }
+      let water = 0; if (p.lift) { const l = p.lift; water = K.pipe * Math.ceil(f.water / pipe - 1e-9) * (l.distM / 1000 + (l.verdict === 'yuksek' ? K.high : l.verdict === 'pompa' ? K.pump : 0)); }
       return { s: p, x: p.x, y: p.y, raw, terrain, water, c: raw + terrain + water }; };
     const solve = (K, only) => { // only: verilirse yerler sabit, yalnız bu ağırlıklarla puanlanır
-    const cand = facs.map((f, i) => (only ? [only[i]] : sites[i]).map(p => own(f, i, p, K)));
-    const lk = facs.map(() => facs.map(() => 0)); flows.forEach(x => { if (x.f !== x.t) { const w = wag(x.item, x.rate); [[x.f, x.t], [x.t, x.f]].forEach(([a, b]) => { lk[a][b] = (lk[a][b] || K.build) + w; }); } }); // bağlı iki fabrika arasına en az bir hat döşenir
+    const wIn = wInOf(K), cand = facs.map((f, i) => (only ? [only[i]] : sites[i]).map(p => own(f, i, p, K, wIn)));
+    const lk = facs.map(() => facs.map(() => 0)); flows.forEach(x => { if (x.f !== x.t) { const w = hat(x.item, x.rate, K); [[x.f, x.t], [x.t, x.f]].forEach(([a, b]) => { lk[a][b] += w; }); } });
     const clash = (i, p, j, q) => !(facs[i].fixed && facs[j].fixed) && Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) < (facs[i].sizeM + facs[j].sizeM) * 50;
     const bestFor = (i, pos) => { let b = null, bc = Infinity; for (const p of cand[i]) { let c = p.c; if (c >= bc) continue; let ok = true; for (let j = 0; j < pos.length; j++) { const q = pos[j]; if (!q || j === i) continue; if (clash(i, p, j, q)) { ok = false; break; } c += lk[i][j] * km(p, q); } if (ok && c < bc) { bc = c; b = p; } } return b && { p: b, c: bc }; };
     // En yüklü fabrikanın HER adayı denenir, öbürleri ona göre yük sırasıyla yerleşir; en iyi sonuç tek tek kaydırılarak iyileştirilir.

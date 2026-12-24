@@ -96,10 +96,10 @@ test("Tier'ımı önemse: düşük Tier'da alternatifler kısıtlanır, Tier 9'd
   const lo = mk(2), hi = mk(9);
   assert.ok(lo.ok && hi.ok); assert.ok(lo.plan.rows.filter(r => r.alt).length < hi.plan.rows.filter(r => r.alt).length);
 });
-test("enerji takvimi: Yakıt Santrali Rocket Fuel açılana dek düz Yakıtla sayılır; kömür santrali %100 hızda, Power Shard'sız; nükleer yalnız planda yakıtı üretiliyorsa", () => {
+test("enerji takvimi: Yakıt Santrali Rocket Fuel açılana dek düz Yakıtla sayılır; kömür santrali de santral hızında; nükleer yalnız planda yakıtı üretiliyorsa", () => {
   const st = Object.assign(F.blank(), { objective: 'best', clock: 2.5, genClock: 2.5, minerClock: 2.5, evenClock: true, allOpen: true, maxFactories: 3, targets: [{ item: 'Desc_ComputerSuper_C', rate: 60 }, { item: 'Desc_IronPlate_C', rate: 60 }] });
   const c = F.compute(st), rows = G.build(c.modules, null, null, 9, 0.2, 2.5).power, open = G.altTier('Recipe_RocketFuel_C').buildTier; assert.ok(c.ok && c.plan.rows.some(r => r.outputs.some(o => o.item === 'Desc_RocketFuel_C')));
   const opt = (r, id) => r.options.find(o => o.id === id), D = require('../shared/data/gamedata.js'), per = i => D.genFuel.find(x => x.gen === 'Build_GeneratorFuel_C' && x.fuel === i).perMin; let n = 0;
-  rows.forEach(r => { const f = opt(r, 'Build_GeneratorFuel_C'), k = opt(r, 'Build_GeneratorCoal_C'); if (f) { n++; assert.ok(Math.abs(f.fuelPerMin - f.count * 2.5 * per(r.tier < open ? 'Desc_LiquidFuel_C' : 'Desc_RocketFuel_C')) < 1e-6, 'Tier ' + r.tier); assert.equal(f.shards, f.count * 3); } if (k) { assert.equal(k.clock, 1); assert.equal(k.shards, 0); } assert.notEqual(r.pick && r.pick.id, 'Build_GeneratorNuclear_C'); });
+  rows.forEach(r => { const f = opt(r, 'Build_GeneratorFuel_C'), k = opt(r, 'Build_GeneratorCoal_C'); if (f) { n++; assert.ok(Math.abs(f.fuelPerMin - f.count * 2.5 * per(r.tier < open ? 'Desc_LiquidFuel_C' : 'Desc_RocketFuel_C')) < 1e-6, 'Tier ' + r.tier); assert.equal(f.shards, f.count * 3); } if (k) { assert.equal(k.clock, 2.5); assert.equal(k.shards, k.count * 3); } assert.notEqual(r.pick && r.pick.id, 'Build_GeneratorNuclear_C'); });
   assert.ok(n > 0);
 });

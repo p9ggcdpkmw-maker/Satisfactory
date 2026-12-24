@@ -399,7 +399,7 @@ Uzay Asansörü faz maliyetleri: wiki tablosu (`shared/data/space-elevator.js`) 
 ## Kurulum Rehberi (18 Aralık)
 - `shared/core/guide.js` `build(res, nm)`: modülleri A, B, C... (merkez M) harflendirir; yön ızgara hücresinden ("sağ üst"); her bağlantı için "eşya X/dk: araç ile, km. neden" cümlesi.
 - Yeni sekme "Kurulum Rehberi" (`rehber`, oyun sonu tek tuşu buraya açar): yer listesi, tıklayınca o yerin şeması (`flowSvg(sub)`, gelen eşyalar "gelir:", giden "gider:"), gelen/giden bağlantılar (karşı uca göre gruplu), Depot/Sink, makine listesi.
-- Yön: sabit 7x6 ızgara, üçte bir eşikleri. Taşıma kuralı logistics.recommend (hız >= 240/dk ya da >2,5 km tren) olduğu gibi; kısa mesafede tren önermesi bu kuraldan gelir.
+- Yön: sabit 7x6 ızgara, üçte bir eşikleri. Taşıma kuralı `logistics.recommend` (24 Aralık'ta değişti: paralel hatlarla toplam 2,5 km'ye kadar bant/boru, ötesi araç).
 
 ## Kurulum sırası = oyun ilerlemesi (18 Aralık)
 - `guide.build`: her tarif ve bina için açılış Tier'ı (Milestone tier; Tutorial/Custom = 0; MAM ve Hard Drive alternatifi Tier'sız, not düşülür). Modül `start` (ilk aşama) ve `need` (son aşama) Tier'ı; harfler `start`'a göre artar (A = en erken kurulabilen), merkez M sonda.
@@ -516,7 +516,7 @@ Akışların fabrikalar arası elle bölünmesi YAPILMADI: merkez+uydu düzenind
 
 ## 23 Aralık: kömür santrali sınırı, su ve okunabilirlik turu
 
-- Kullanıcı kararı: otomatik yakıtta en çok 32 Kömür santrali (`state.coalMax`, Gelişmiş ayarlar `#qCoalMax`), kalan güç Yakıt. Yakıt kilitliyse ya da santral elle seçiliyse sınır uygulanmaz.
+- Kullanıcı kararı: otomatik yakıtta en çok 32 Kömür santrali (`state.coalMax`, Gelişmiş ayarlar `#qCoalMax`), kalan güç Yakıt. 24 Aralık: sınır %100 hızdaki güce göredir; santraller de Power Shard'la hızlanır, %250'de aynı gücü 13 santral verir. Yakıt kilitliyse ya da santral elle seçiliyse sınır uygulanmaz.
 - Su çıkarıcı %100 kaldı: 5 çıkarıcı = 600 m³/dk = bir Mk.2 boru. %250 yaklaşık 128 çıkarıcı azaltır, karşılığında 261 Power Shard ve 1,7 GW ister (hesaplandı).
 - Madenci adedi, gücü ve Power Shard artık gerçek düğüm listesinden (`chain.js`). Eskiden kart saf düğüm varsayımını, çekmece gerçek düğümleri gösteriyordu.
 - Su: boru miktarı = çıkarıcıların verdiği. Yan ürün su kendi fabrikasında düşülür; eskiden boru hesabına bir daha giriyordu.
@@ -534,7 +534,7 @@ Akışların fabrikalar arası elle bölünmesi YAPILMADI: merkez+uydu düzenind
 
 ### Tüm haritada yer seçimi (23 Aralık, kullanıcı isteği)
 - `shared/core/placement.js`: fabrika yerleri ve düğümler birlikte, 254 m ızgarayla tüm harita taranarak seçilir. `chain.build({ place: true, hub: true })` kullanır; sonuç `chain.placement`, Plan sekmesinde "Fabrika yerleri" (`#yerler`). Seçilen düğümler `syncNodes()` ile modüllere yazılır.
-- Ceza: ham madde vagon·km + döşenecek hat (MST) + su (boru x km, pompa/yükseklik) + fabrikalar arası akış + arazi. Ağırlıklar (`K`) varsayım. Merkez için X6Y5 ve X3Y5 çevresi birbirine yakın çıkıyor; ağırlık değişince yer değiştirebilir.
+- Ceza (24 Aralık'tan beri hat·km): ham madde (düğüm başına bir hat x km) + su (boru x km, pompa/yükseklik) + fabrikalar arası (eşya başına en az bir hat x km) + arazi; boru iki bant sayılır. Ağırlıklar (`K`) varsayım. Merkez için X6Y5 ve X3Y5 çevresi birbirine yakın çıkıyor; ağırlık değişince yer değiştirebilir.
 - Kayıt yüklenince kullanılan düğümler hemen kilitlenir (eskiden soru yanıtlanınca), kurulu binaların üstüne fabrika konmaz, `NPS_All*` saflık ayarı düğümlere uygulanır. Plan düğmesi kayıt okunurken basılırsa okumayı bekler.
 - Kuyu merkezleri (`frackingCore`) artık madenci düğümü sayılmaz (yalnız yeni seçicide; `sites.layout` eski davranışta).
 

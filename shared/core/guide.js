@@ -51,7 +51,7 @@
       cum += byTier[tier];
       const avail = GENS.filter(id => D.machines[id] && D.machines[id].gen && unlockOf(bRec(id)).tier != null && unlockOf(bRec(id)).tier <= tier);
       const pick = nuke && avail.includes('Build_GeneratorNuclear_C') ? 'Build_GeneratorNuclear_C' : ['Build_GeneratorFuel_C', 'Build_GeneratorCoal_C', 'Build_GeneratorBiomass_Automated_C'].find(id => avail.includes(id));
-      const opt = id => { const coal = id === 'Build_GeneratorCoal_C', c = coal ? 1 : gc, m = D.machines[id], f = D.genFuel.find(x => x.gen === id && (id !== 'Build_GeneratorFuel_C' || tier < rocket || x.fuel === 'Desc_RocketFuel_C')), n = Math.ceil(cum * k / (m.gen.mw * c) - 1e-9); return { id, name: m.n, count: n, mwEach: m.gen.mw * c, clock: c, shards: coal ? 0 : n * gsh, fuel: f ? nm(f.fuel) : '', fuelPerMin: f ? n * f.perMin * c : 0, water: f && f.water ? n * f.water * c : 0, home: f ? fuelHome[f.fuel] || null : null }; };
+      const opt = id => { const m = D.machines[id], f = D.genFuel.find(x => x.gen === id && (id !== 'Build_GeneratorFuel_C' || tier < rocket || x.fuel === 'Desc_RocketFuel_C')), n = Math.ceil(cum * k / (m.gen.mw * gc) - 1e-9); return { id, name: m.n, count: n, mwEach: m.gen.mw * gc, clock: gc, shards: n * gsh, fuel: f ? nm(f.fuel) : '', fuelPerMin: f ? n * f.perMin * gc : 0, water: f && f.water ? n * f.water * gc : 0, home: f ? fuelHome[f.fuel] || null : null }; };
       rows.push({ tier, addMW: byTier[tier], cumMW: cum, needMW: cum * k, pick: pick ? opt(pick) : null, options: avail.map(opt) });
     });
     return rows;

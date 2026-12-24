@@ -15,6 +15,9 @@ test('modül bağlantıları: kütle korunur (üreticiden çıkan = tüketiciye 
 test('taşıma: kısa mesafe bant, uzun+yüksek hız tren, düşük hız çok uzun drone, sıvı boru', () => {
   assert.equal(L.recommend({ item: 'Desc_IronPlate_C', rate: 120, distanceM: 200 }).pick, 'bant');
   assert.equal(L.recommend({ item: 'Desc_IronPlate_C', rate: 700, distanceM: 5000 }).pick, 'train');
+  // Paralel hatlarla toplam 2,5 km'ye kadar bant/boru: tren hattı ~0,3 GW ister, bunlar elektrik istemez
+  assert.equal(L.recommend({ item: 'Desc_OreIron_C', rate: 1800, distanceM: 900 }).pick, 'bant'); assert.equal(L.recommend({ item: 'Desc_OreIron_C', rate: 1800, distanceM: 1500 }).pick, 'train');
+  assert.equal(L.recommend({ item: 'Desc_LiquidOil_C', rate: 790, distanceM: 190 }).pick, 'boru');
   assert.equal(L.recommend({ item: 'Desc_ComputerSuper_C', rate: 3, distanceM: 6000 }).pick, 'drone');
   assert.equal(L.recommend({ item: 'Desc_LiquidOil_C', rate: 200, distanceM: 100 }).pick, 'boru');
   assert.equal(L.recommend({ item: 'Desc_LiquidOil_C', rate: 200, distanceM: 100 }).status, 'calculated');

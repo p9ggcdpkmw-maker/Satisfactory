@@ -38,9 +38,9 @@ test('en iyi hız çok güç çeken makinede düşer, sıradan makinede sınırd
   const p = P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 200 }], objective: 'best', clock: 2.5, evenClock: true }), q = P.plan({ targets: [{ item: 'Desc_IronPlate_C', rate: 200 }], objective: 'best', clock: 1, evenClock: true });
   assert.ok(p.totals.machines < q.totals.machines); p.rows.forEach(r => assert.ok(r.clock <= 2.5 + 1e-9));
 });
-test("en iyi planda yakıt: Tier 8'den önce düz Yakıt, sonra Rocket Fuel; kömür santralleri %100 hızda ve en çok coalMax adet", () => {
+test("en iyi planda yakıt: Tier 8'den önce düz Yakıt, sonra Rocket Fuel; kömür santralleri de hızlanır, gücü coalMax santralin %100 hızdaki gücünü geçmez", () => {
   const t = [{ item: 'Desc_ComputerSuper_C', rate: 60 }], fu = (c, g) => c.fuels.find(f => f.gen === g), a = F.compute(best0({ targets: t })), b = F.compute(best0({ targets: t, tierProfile: 7 }));
   assert.ok(a.ok && b.ok); assert.equal(fu(a, 'Build_GeneratorFuel_C').fuel, 'Desc_RocketFuel_C'); assert.equal(fu(a, 'Build_GeneratorFuel_C').clock, 2.5); if (fu(b, 'Build_GeneratorFuel_C')) assert.equal(fu(b, 'Build_GeneratorFuel_C').fuel, 'Desc_LiquidFuel_C');
-  const co = fu(a, 'Build_GeneratorCoal_C'); assert.equal(co.clock, 1); assert.ok(co.count <= 32); assert.ok(Math.abs(co.rate - co.count * 15) < 1e-6);
+  const co = fu(a, 'Build_GeneratorCoal_C'); assert.equal(co.clock, 2.5); assert.ok(co.count <= Math.ceil(32 / 2.5)); assert.ok(Math.abs(co.rate - co.count * 15 * 2.5) < 1e-6);
   const mw = a.fuels.reduce((s, f) => s + f.count * D.machines[f.gen].gen.mw * f.clock, 0); assert.ok(mw >= F.peakMW(a.plan) * 1.2 - 1e-6, 'santraller tepe gücü ve %20 payı karşılar');
 });
