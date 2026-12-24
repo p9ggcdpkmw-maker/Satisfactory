@@ -66,6 +66,12 @@ test('su yüksekliği: waterLift zemin-su farkına göre düz boru / pompa / yü
     assert.ok(l.distM >= 0 && l.source === 'estimated'); assert.equal(l.verdict, l.dzM <= 10 ? 'duz' : l.dzM <= 55 ? 'pompa' : 'yuksek'); assert.equal(l.pumps, l.verdict === 'pompa' ? 3 : 0, 'pompa sayısı akıştan: 1300 m³/dk -> 3'); });
   assert.ok(ok > 30 && v.size === 3, 'üç karar da görülür: ' + [...v]);
 });
+test('hat uzunluğu: tepeyi aşacak kadar uzun, inip çıkmanın toplamından kısa; zemin bilinmiyorsa yatay uzaklık', () => {
+  const W = require('../shared/core/world.js'), N = W.nodes.filter((n, i) => i % 7 === 0); let k = 0, hill = 0;
+  N.forEach((a, i) => N.slice(i + 1).forEach(b => { const d = Math.hypot(a.x - b.x, a.y - b.y) / 100, up = W.climb(a, b), dn = W.climb(b, a); if (d < 200 || d > 1500 || up == null || dn == null) return; k++; const L = W.lineM(a, b);
+    assert.ok(L >= Math.hypot(d, W.groundZ(a.x, a.y) - W.groundZ(b.x, b.y)) - 1e-6 && L <= d + up + dn + 1e-6, `${d} ${up} ${dn} ${L}`); assert.ok(Math.abs(L - W.lineM(b, a)) < 0.01 * L); if (up > 60 && dn > 60) { hill++; assert.ok(L > d); } }));
+  assert.ok(k > 30 && hill > 3, k + ' yol, ' + hill + ' tepe'); const far = { x: 9e6, y: 9e6 }; assert.ok(Math.abs(W.lineM(far, { x: 9e6 + 5e4, y: 9e6 }) - 500) < 1e-6);
+});
 test('zincir: su kullanan fabrikaya su yüksekliği (waterLift) yazılır', () => {
   const F = require('../shared/core/freedom.js'), Ch = require('../shared/core/chain.js'), st = F.blank(); st.maxFactories = 4; st.targets = [{ item: 'Desc_AluminumPlate_C', rate: 120 }, { item: 'Desc_Motor_C', rate: 20 }];
   const c = F.compute(st), nodes = Object.fromEntries(c.modules.modules.flatMap(m => m.extractors || []).filter(e => e.nodeList).map(e => [e.item, e.nodeList])), w = Ch.build(c.plan, { nodes }).factories.map(f => f.waterLift).filter(Boolean);

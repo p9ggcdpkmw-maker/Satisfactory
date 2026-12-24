@@ -73,6 +73,13 @@
   // Su hattı sırtı: (x,y)'den en yakın suya düz çizgide, hücre hücre, zeminin en yüksek noktası (m); arazi olmayan adım atlanır. Boru bu tepeyi aşar.
   // shortcut: düz çizgi; tepenin çevresinden dolaşan daha alçak yol aranmaz.
   function ridgeZ(x, y, nx, ny) { const d = Math.hypot(nx - x, ny - y), n = Math.max(1, Math.ceil(d / LC)); let m = -Infinity, k = 0; for (let i = 0; i <= n; i++) { const c = groundCell(x + (nx - x) * i / n, y + (ny - y) * i / n); if (c >= 0) { k++; if (HI[c] > m) m = HI[c]; } } return { maxZM: k ? m : null, known: k, steps: n + 1 }; }
+  // Hat uzunluğu (m): düz çizgide, aradaki tepelerin üstünden geçen en kısa hat (zemin profilinin üst örtüsü); çukurun üstünden düz geçer. Kaya, mağara ve dolaşma sayılmaz. Uçlardan birinin zemini bilinmiyorsa yatay uzaklık. Durum: estimated.
+  function lineM(a, b) {
+    const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(d / LC)), za = groundZ(a.x, a.y), zb = groundZ(b.x, b.y), H = []; if (za == null || zb == null) return d / 100;
+    for (let i = 0; i <= n; i++) { const c = i && i < n ? groundCell(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n) : -1, z = !i ? za : i === n ? zb : c >= 0 ? HI[c] : null, x = d / 100 * i / n; if (z == null) continue;
+      while (H.length > 1) { const [p, q] = H.slice(-2); if ((q[0] - p[0]) * (z - p[1]) < (q[1] - p[1]) * (x - p[0])) break; H.pop(); } H.push([x, z]); }
+    return H.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - H[i][0], q[1] - H[i][1]), 0);
+  }
   // Düz çizgide borunun tırmandığı yükseklik (m): yol üstündeki en yüksek zemin - başlangıç zemini; arazi bilinmiyorsa null. Durum: estimated.
   function climb(a, b) { const z = groundZ(a.x, a.y), t = groundZ(b.x, b.y), r = ridgeZ(a.x, a.y, b.x, b.y).maxZM; return z == null || t == null ? null : Math.max(t, r == null ? t : r) - z; }
   // Su lojistiği (kullanıcı kuralı): birincil ölçüt YÜKSEKLİK FARKI (zemin - su), ikincil yatay uzaklık. <=10 m düz boru; 10-55 m Mk.2 pompa (N = ceil(akış/600 m³/dk), Pump Mk.2 yük 55 m); >55 m paketleme ya da fabrikayı suya yaklaştır. Durum: estimated.
@@ -130,7 +137,7 @@
   }
   const resourceWeights = region => Object.fromEntries(scarcity(region).map(o => [o.res, o.weight]));
   const blockKey = () => [forced, blocked.size, claimed.size, [...blocked].reduce((a, i) => (a * 31 + i) % 1e9, 7), [...claimed].reduce((a, i) => (a * 31 + i) % 1e9, 7)].join();
-  const api = { minable, setPurity, blockKey, roughness, flatSpot, waterShare, nodesIn, setBlocked, setClaimed, isBlocked, waterNear, waterLevel, groundZ, climb, waterLift, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
+  const api = { minable, setPurity, blockKey, roughness, flatSpot, waterShare, nodesIn, setBlocked, setClaimed, isBlocked, waterNear, waterLevel, groundZ, lineM, climb, waterLift, scarcity, resourceWeights, search, measure, collectibles: COLL, MAPIMG, CELL_M, X0_M, Y0_M, BIOMES, cellOf, centerOf, biomesOf, dist, nodes, sites, worldMax, MULT, bounds: { xMin: -324600, xMax: 425300, yMin: -375000, yMax: 375000 } };
   g.SFCore = g.SFCore || {}; g.SFCore.world = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

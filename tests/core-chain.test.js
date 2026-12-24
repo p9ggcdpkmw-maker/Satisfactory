@@ -163,7 +163,7 @@ test('alan ihtiyacı: makine tabanı + koridor; tüm üretim makinelerinin ölç
 test('merkez yeri taşıma hesabından önce seçilir: bağlantı mesafesi son konumlarla aynı', () => {
   const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }, { item: 'Desc_Computer_C', rate: 5 }]; st.maxFactories = 3;
   const c = F.compute(st), ex = c.modules.modules.flatMap(m => m.extractors || []), nodes = Object.fromEntries(ex.filter(e => e.nodeList).map(e => [e.item, e.nodeList])), ch = CH.build(c.plan, { hub: true, nodes }), P = Object.fromEntries(ch.factories.map(f => [f.letter, f.pos]));
-  assert.ok(ch.links.length); ch.links.forEach(l => assert.ok(Math.abs(l.transport.distanceM - Math.hypot(P[l.from].x - P[l.to].x, P[l.from].y - P[l.to].y) / 100) < 1e-6));
+  assert.ok(ch.links.length); ch.links.forEach(l => { const a = P[l.from], b = P[l.to], d = l.transport.distanceM; assert.ok(Math.abs(d - require('../shared/core/world.js').lineM(a, b)) < 1e-6 && d >= Math.hypot(a.x - b.x, a.y - b.y) / 100 - 1e-6); });
   c.plan.raw.filter(r => r.item !== 'Desc_Water_C').forEach(r => assert.ok(nodes[r.item] && nodes[r.item].length, r.item + ' için düğüm listesi yok'));
 });
 test('santral suyu santralin fabrikasında: çıkarıcı ve su kararı fabrikanın kendi kullanımına göre', () => {
