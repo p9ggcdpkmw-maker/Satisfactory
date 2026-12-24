@@ -84,7 +84,7 @@ class Mod:
             s.rows += [(-INF, 0, [(x, 1 / q), (n, -TOP)]), (-INF, 0, [(x, 1), (y, -1e5)])]; power(x, n, p, e['mw'], e['exp'], q, TOP); bal[i].append((x, 1)); pw.append((p, -RESERVE)); s.raw.append((e, n, x, p))
         s.fg = var(0, INF, GEN, True, ('fg',))
         for f in M['fuels']: x = var(0, INF, 0, False, ('gen', f['fuel'])); s.gen.append((f, x)); pw.append((x, f['mw'] * grid(N))); bal[f['fuel']].append((x, -f['rate']))
-        s.rows.append((-INF, 0, [(x, 1) for _, x in s.gen] + [(s.fg, -TOP)])); s.sk = var(0, INF, 1.0, True, ('sink',)); so = []
+        s.rows.append((0, 0, [(x, 1) for _, x in s.gen] + [(s.fg, -TOP)])); s.sk = var(0, INF, 1.0, True, ('sink',)); so = []  # santral, yük az olsa da tam yakar
         for i, cs in bal.items():
             if not cs:
                 if WANT.get(i): raise ValueError('üretilemez ' + i)
@@ -185,17 +185,17 @@ class Anneal:
         sur = v[J + R + G:J + R + G + m]; so = sur[s.solid].sum(); sk = math.ceil(so / 1200 - 1e-9) if so > 1e-6 else 0; bad = 3.0 * sur[~s.solid].sum() + 60 * v[J + R + G + m:].sum(); gx = grid(s.N)
         need = max(0.0, (RESERVE * ((p * pk).sum() + pr + EXTRA_MW + 30 * sk) - (75 * TOP * COAL + 500 * s.N) * gx) / (250 * gx)); fg = math.ceil(need / TOP - 1e-9); over = max(0.0, float((n * s.K[u]).sum()) - budget(s.N)); s.last = dict(u=u, x=x, n=n, need=need, xr=xr, nr=nr, sk=sk, fg=fg)
         ids = [s.cols[j][0]['id'] for j in u]; dup = sum(s.F[j] for a, j in enumerate(u) if ids[a] in ids[:a])  # aynı tarifin iki düzeni tek hat sayılır
-        return (W * n).sum() + s.F[u].sum() - dup + (s.rW * nr).sum() + LINE * ur.sum() + (s.rq * xr).sum() + MW * (p.sum() + pr) + GEN * fg + sk + s.N + bad + s.pen * over + 0.45 * (need - s.G0), over < 1e-9 and bad < 1e-3
+        return (W * n).sum() + s.F[u].sum() - dup + (s.rW * nr).sum() + LINE * ur.sum() + (s.rq * xr).sum() + MW * (p.sum() + pr) + GEN * fg + sk + s.N + bad + s.pen * over + 0.45 * (fg * TOP - s.G0), over < 1e-9 and bad < 1e-3
 
     def exact(s, st):  # santral ihtiyacı kendi yakıtını da üretene dek
         for _ in range(12):
             c, ok = s.cost(st)
-            if abs(s.last['need'] - s.G0) < 0.02: break
-            s.setG(s.last['need'])
+            if abs(s.last['fg'] * TOP - s.G0) < 1e-6: break
+            s.setG(s.last['fg'] * TOP)  # santraller tam hızda yakar (motor da böyle sayar)
         return c, ok
 
     def vec(s, st):  # Mod değişken adlarıyla
-        s.exact(st); l = s.last; v = {('gen', M['fuels'][st[3]]['fuel']): l['need'], ('fg',): float(l['fg']), ('sink',): float(l['sk'])}
+        s.exact(st); l = s.last; v = {('gen', M['fuels'][st[3]]['fuel']): l['fg'] * TOP, ('fg',): float(l['fg']), ('sink',): float(l['sk'])}
         for nm, x, n in [*((s.cols[j], x, n) for j, x, n in zip(l['u'], l['x'], l['n'])), *((e['item'], x, n) for e, x, n in zip(RAWS, l['xr'], l['nr']) if x > 1e-6)]:
             i, k = (nm, 0) if isinstance(nm, str) else (nm[0]['id'], nm[1]); v[('x', i, k)] = float(x); v[('n', i, k)] = float(n); v[('y', i)] = 1.0
         return v
@@ -278,7 +278,7 @@ class Anneal:
             if z is None: continue
             d, ok = s.cost(z)
             if d >= c and s.rnd.random() >= math.exp((c - d) / T): continue
-            if abs(s.last['need'] - s.G0) > 0.4 or d < best[0] - 1e-6: d, ok = s.exact(z)
+            if abs(s.last['fg'] * TOP - s.G0) > 1e-6 or d < best[0] - 1e-6: d, ok = s.exact(z)
             if d < c or s.rnd.random() < math.exp((c - d) / T):
                 st, c, us = z, d, s.used()
                 if ok and d < best[0] - 1e-6: best = (d, s.vec(st))

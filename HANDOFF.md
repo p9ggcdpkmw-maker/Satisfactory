@@ -1,6 +1,6 @@
 # HANDOFF (yeni sohbet buradan devam eder)
 
-Son güncelleme: 21 Aralık 2026 (arazi yüksekliği: heightmap kullanılamaz, karo verisi konumu çözüldü, bkz. "Arazi yüksekliği denemeleri"). Bu dosyada TEK güncel yapılacak listesi vardır: aşağıdaki "YAPILACAKLAR" (21 Aralık'ta kodla denetlendi). Altındaki bölümler yalnız REFERANS (bitmiş işlerin bilgisi); orada yapılacak listesi YOKTUR.
+Son güncelleme: 24 Aralık 2026 (oyun sonu planı koda gömüldü, bkz. "Hazır plan: tek, sabit, koda gömülü"). Bu dosyada TEK güncel yapılacak listesi vardır: aşağıdaki "YAPILACAKLAR" (21 Aralık'ta kodla denetlendi). Altındaki bölümler yalnız REFERANS (bitmiş işlerin bilgisi); orada yapılacak listesi YOKTUR.
 
 ## Oturum başlangıcı ve kurallar
 - CLAUDE.md adımları: caveman + ponytail kontrol/etkinleştir, bu dosya + `YOL-HARITASI.md` oku. Kullanıcı Türkçe konuşur, kısa ve dürüst yanıt ister. "devam" yazılırsa aynı adımlar, sonra kaldığın yerden.
@@ -15,10 +15,16 @@ Son güncelleme: 21 Aralık 2026 (arazi yüksekliği: heightmap kullanılamaz, k
 
 ## Hazır plan: tek, sabit, koda gömülü (24 Aralık)
 **Kullanıcı kararı (23 Aralık):** oyun sonu planı bir kez hesaplanır, koda gömülür ve her açılışta aynı çıkar; save ya da ayar onu yalnız revize eder. "Oyun sonu planını kur" düğmesi yok, sol panel kapalı açılır ("⚙ Planı değiştir"), üstte "Save yükle" var. Asıl önemli olan: en iyi alternatif tarifler, Somersloop yerleri, makine hızı ve sayıları, Depot ayrımı. Taşımanın yalnız elektriği sayılır. Oyundaki bütün olasılıklar denenmeden plan yayınlanmaz.
-- **Varsayımlar:** Ballistic Warp Drive 1/dk (bütün hedefler 200 dk'da biter), 56 hedef (Uzay Asansörü + Milestone 44, MAM'ın istediği 12 ara parça), bütün alternatif tarifler açık, 104 Somersloop, en çok 32 kömür santrali (%100), nükleer yok, santral = tepe güç + %20 (kullanıcı, 22 Aralık), her katı ürün için fabrikada Depot payı ve ortak AWESOME Sink.
+- **Varsayımlar:** Ballistic Warp Drive 1/dk (bütün hedefler 200 dk'da biter), 56 hedef (Uzay Asansörü + Milestone 44, MAM'ın istediği 12 ara parça), bütün alternatif tarifler açık, 104 Somersloop, kömür en çok 32 santralin %100 hızdaki gücü kadar (2,4 GW; planda %250 hızda 13 santral), nükleer yok, santral = tepe güç + %20 (kullanıcı, 22 Aralık), her katı ürün için fabrikada Depot payı ve ortak AWESOME Sink.
 - **Dosyalar:** `shared/data/hazir-plan.js` üretilir, elle düzenlenmez: tarif kümesi, Somersloop dağılımı, hız istisnaları, güç artırıcı adedi, fabrika yerleri ve girdilerin anahtarı (`key`). Sayfa anahtar tutarsa planı aramadan kurar (`app.js` `READY`), tutmazsa aynı tariflerden sapmamaya çalışarak yeniden çözer (`freedom.js` `prefer`). Motor ya da veri değişip plan eskiyince `tests/hazir-plan.test.js` düşer.
 - **Yeniden üretme:** `python3 tools/en-iyi-plan.py <çıktı> <dakika>` (`pip install highspy numpy`; girdiyi `tools/en-iyi-plan-model.cjs` motordan alır), sonra `NODE_PATH=$(npm root -g) node tools/hazir-plan.cjs <çıktı>.json <artırıcı adedi>`.
-@@SONUC@@
+- **Sonuç (hesaplandı, oyunda ölçülmedi):** toplam @T@ bina: @M@ makine ve madenci, @P@ santral (13 kömür + @F@ Rocket Fuel), 1 Alien Power Augmenter. Önceki plan yaklaşık 1.340 binaydı. Ortalama @AVG@ GW, tepe @PEAK@ GW, @SH@ / 2.650 Power Shard, 104 / 104 Somersloop, tren yok.
+- **Ne kadar kesin:** 24 Aralık koşullarıyla (aşağıda) yapılan 12 bağımsız tavlama 374,2 ile 375,9 puan arasında bitti; dördü hazır planla tariflerinin yalnız yarısı ortak olan başlangıçlardan yola çıktı. Bunların üçü 373,7 ile 374,2 arasında bitti. Bu, bulunabilen en iyi plandır; matematiksel kanıt yoktur (100 saniyelik alt sınır yaklaşık 315).
+- **Denendi, alınmadı:** artırıcıyı Alien Power Matrix ile beslemek (%10 yerine %30; kullanıcı 24 Aralık'ta sordu): 5 Matrix/dk ve bütün zinciriyle 253 bina, 2 beslenen artırıcıyla 295, çünkü Matrix'i ve istediği 15 Power Shard/dk'yı yapan Quantum Encoder'ların tepe gücü kazancı aşıyor. 0 ve 2 artırıcı (aynı düzeyde, birer puan geride), nükleer (kullanıcı kuralı), jeotermal, cevher dönüştürme, kömürü %100 hızda tutmak (19 bina fazla), her uzun akışa tren (tepe güce 3,1 GW ekliyordu), bataryayla ortalama güce göre santral (yaklaşık 20 bina az ama Power Storage ister; kullanıcı tepe gücü seçti).
+- **24 Aralık kuralları:** kömür santrali de Power Shard'la hızlanır; paralel hatlarla toplam 2,5 km'ye kadar bant/boru; yer seçimi hat uzunluğuna göre; kurulum sırasında kömür Tier 3'te, Yakıt santralleri yakıtı üretilen Tier'ın sonunda.
+- **Geri alma:** girdiler hazır planınkilerle aynıysa `recalc` birebir ona döner (`app.js` `isReady`). Önceden bir Somersloop seçimi geri alınınca plan eski haline gelmiyordu.
+- **Bağımsız denetim:** plan, motoru kullanmayan ayrı bir hesapla ham oyun dosyasına karşı denetlendi: @DENET@
+- **Bilinen sınırlar:** gizli eski güç zaman çizelgesi (`guide.powerTimeline`) güç artırıcıyı saymaz; su kıyısı harita görüntüsünden tahmindir; Smelter'ın Somersloop yuvası (1) oyundaki gözleme dayanır, Docs dosyasında 0 yazar.
 
 ## YAPILACAKLAR (tek güncel liste; 21 Aralık'ta kodla tek tek denetlendi, biten işler çıkarıldı)
 Denetim yöntemi: her madde kodda `grep` ile arandı (`shared/`, `planner/`). Aşağıdakiler kodda YOK ya da yarım. Ayrıntı, ölçüm ve kullanıcı kararları hemen altındaki "Eski liste metni"nde (referans).
