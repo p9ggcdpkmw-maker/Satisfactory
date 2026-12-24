@@ -65,9 +65,9 @@ for p in (sys.argv[1:] or ['ana','ek']):
             q=[pairs(x['mIngredients']) for x in z]; add(q[0],r['count'])
     water={}
     for h in d.get('haulWater',[]): pass
-    dep=c.Counter(); snk=c.Counter()
+    dep=c.Counter(); snk=c.Counter(); baglı=set() # baglı: fazlası Sink'e gidebilen eşyalar
     for f in d['factories']:
-        for x in f['sends']: dep[x['item']]+=x['depot']; snk[x['item']]+=x['overToSink']
+        for x in f['sends']: dep[x['item']]+=x['depot']; snk[x['item']]+=x['overToSink']; x.get('sink') and baglı.add(x['item'])
         for x in f.get('packSteps') or []: add(cost(x['machineId']),x['count']*X)
     tgt={re.sub(r' \(.*\)$','',r[0]) for r in T[0]['rows']}; seen=set(); wat=c.Counter()
     for r in t['rows']:
@@ -88,7 +88,7 @@ for p in (sys.argv[1:] or ['ana','ek']):
             for v,b,z in((m[1],m[2],s*5/dp),(m[3],m[4],s*48/dp)):
                 q=float(v.replace('.','').replace(',','.'))*u[b]
                 if abs(q-z)>.51*u[b]*(1 if b=='dk' else .011): bad(p,n,'dolma süresi',r[5],z)
-        if dp>.0051 and (float(C[k].get('mResourceSinkPoints') or 0)>0 or k=='Desc_AlienDNACapsule_C') and abs(num(r[6])-dp)>.0051: bad(p,n,'Sink',r[6],dp)
+        if dp>.0051 and k in baglı and (float(C[k].get('mResourceSinkPoints') or 0)>0 or k=='Desc_AlienDNACapsule_C') and abs(num(r[6])-dp)>.0051: bad(p,n,'Sink',r[6],dp)
         if k in liq and num(r[3])>0: bad(p,n,'sıvı Depot')
     miss=[C[k]['mDisplayName'] for k,v in tot.items() if v>1 and k not in seen]; print(p,'tabloda olmayan malzeme:',miss)
     w=[f['waterLift'] for f in d['factories'] if f['waterLift']]; print(p,'su',[(x['pipes'],round(x['distM'])) for x in w])

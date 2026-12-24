@@ -7,5 +7,6 @@ Kurulum: `cp -r tools/audit/denetim/. <iş klasörü>/ && sed -i "s#@DENET@#<iş
 - `bash hepsi.sh`: iki sayfanın bütün denetimleri (30 saniye). Ardından `insaat_denet.py [ana|ek]`, `sira_denet.py`, `node kesik.cjs`.
 - `node sayfa.cjs simdi`: sayfadaki bina sayısı.
 - `node ana_ver.cjs ./ana_ver.json`, sonra `node benzet.cjs ./ana_ver.json 10 [duzbol|depodolu]`: 10 saatlik zaman benzetimi.
+- `node ektier.cjs <eski ek-plan.js> <yeni ek-plan.js>`: ek planda hangi eşya hangi Tier'da gelir, hangisi gecikir. Ek planı yeniden gömmeden önce bak.
 - `bash sn/hepsi6.sh`, sonra `bash sn/ozet.sh <ad ...>`: 60 ayar, save ve yapay harita senaryosu.
 - `bash par.sh <test adları>`: birim testleri paralel. `bash ship.sh "mesaj"`: commit, dev dalı ve `main`. `bash canli.sh`: canlı site yerelle aynı mı.

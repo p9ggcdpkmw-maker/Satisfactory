@@ -57,7 +57,9 @@ for f in d:
                 for i,v in out.items():
                     line=[x for x in t.split('\n') if x.startswith('→ '+nm(i)+':')]; txt=line[0].split(':',1)[1] if line else ''
                     parts=[num(x) for x in re.findall(r'(?<![A-Za-z0-9.])(\d[\d.]*(?:,\d+)?)(?= \(|,(?: |$)|$)',txt.strip())]
-                    e2=sum(e['rate'] for e in E if e['a']==b['id'] and e['it']==i)
+                    e2=sum(e['rate'] for e in E if e['a']==b['id'] and e['it']==i and e['b']!='k0') # Sink oku, yazıdaki Depot/Sink payının devamıdır
+                    ek0=[e['rate'] for e in E if e['a']==b['id'] and e['it']==i and e['b']=='k0']
+                    if ek0 and (not parts or sum(ek0)-parts[-1]>.11): err.append((L,j['head'],b['id'],'Sink oku',nm(i),ek0,'yazan',txt))
                     steps[(L,b['id'])].setdefault('say',{})[i]=(v,e2,parts,txt)
                     if abs(sum(parts)+e2-v)>max(.004*v,.11*max(1,len(parts))): err.append((L,j['head'],b['id'],r['mDisplayName'],'çıkış',nm(i),'üretilen',round(v,3),'oklar',round(e2,3),'yazan',txt))
         for e in E:

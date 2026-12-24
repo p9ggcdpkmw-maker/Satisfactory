@@ -31,6 +31,7 @@ for p in (sys.argv[1:] or ['ana','ek']):
         if not m: print('   not',p,n,r[2]); continue
         q=int(m[2].replace('.','')); dk=int(m[3]); want=mil[k]+se[k]; src='Milestone+Asansör'
         if not want: want=mam[k]; src='MAM'
+        if not want and k in ('Desc_Filter_C','Desc_HazmatFilter_C'): want=50; src='sarf malzemesi (bir stack)'
         if not p.startswith('ek') and want!=q: bad(p,n,'yazan',q,src,want,'(Milestone',mil[k],'Asansör',se[k],'MAM',mam[k],')')
         tgt=num(r[1])
         if abs(q/dk-tgt)>.0051: bad(p,n,'hedef hız',q/dk,tgt)
