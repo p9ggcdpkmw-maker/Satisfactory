@@ -5,6 +5,6 @@ const b=await chromium.launch(),pg=await b.newPage({viewport:{width:1920,height:
 await pg.screenshot({path:`${P}_plan.png`});
 await pg.evaluate(()=>{[...document.querySelectorAll('#tabs button')].find(b=>b.textContent.includes('Yapım')).click()});await pg.waitForSelector('.jobs button');
 const go=async(id,n)=>{await pg.evaluate(h=>{const f=[...document.querySelectorAll('.vt button')].find(b=>b.dataset.hat[0]===h[0]);if(f)f.click()},id);await pg.waitForTimeout(150);const ok=await pg.evaluate(h=>{const e=[...document.querySelectorAll('.jobs button')].find(x=>x.dataset.hat===h);if(e)e.click();return !!e},id);await pg.waitForTimeout(400);const s=pg.locator('section.hat').first();if(ok)await s.screenshot({path:`${P}_${n}.png`});console.log(id,ok);};
-await go('A:petrol:8','petrol');await go('A:guc3','guc3');await go('A:guc','guc');await go('B:tek:5','kaucuk');await go('A:bakir:3','bakir');
+await go('A:petrol:8','petrol');await go('A:maden:3','komur');await go('B:tek:5','kaucuk');await go('A:bakir:3','bakir');
 await pg.evaluate(()=>{[...document.querySelectorAll('#tabs button')].find(b=>b.textContent.includes('Harita')).click()});await pg.waitForTimeout(1500);await pg.screenshot({path:`${P}_harita.png`});
 console.log('hata',errs);await b.close();srv.close()})();

@@ -39,7 +39,7 @@
     const P = (ch.factories || []).map(f => f.pos).filter(Boolean), C = I.parts.cable, lineM = P.length > 1 ? 1000 * (g.SFCore && g.SFCore.placement || require('./placement.js')).mst(P) : 0, feedM = (ch.feed || {}).m || 0;
     add('powerTower', lineM ? lineM / C.towerM + P.length - 1 : 0, 'guc'); add('powerPole', feedM / C.poleM, 'guc'); add('cable', (lineM + feedM) / C.perM, 'guc');
     // Pompa: su boruları (paketlenen suda yok) ve öbür sıvı boruları (chain'in hesabı).
-    pw('pump', add('pump', (ch.factories || []).reduce((s, f) => { const l = f.waterLift; return s + (l && l.verdict === 'pompa' && !f.waterPack ? pumps(l.dzM, l.pipes) : 0) + (f.rawIn || []).reduce((a, x) => a + x.stations.reduce((b, q) => b + (q.pumps || 0), 0), 0); }, 0) + (ch.links || []).reduce((s, l) => s + ((l.transport || {}).pumps || 0), 0), 'guc'));
+    const pumpN = add('pump', (ch.factories || []).reduce((s, f) => { const l = f.waterLift; return s + (l && l.verdict === 'pompa' && !f.waterPack ? pumps(l.dzM, l.pipes) : 0) + (f.rawIn || []).reduce((a, x) => a + x.stations.reduce((b, q) => b + (q.pumps || 0), 0), 0); }, 0) + (ch.links || []).reduce((s, l) => s + ((l.transport || {}).pumps || 0), 0), 'guc'); pw('pump', pumpN);
     // Depot ve Sink: depolanan her eşyaya bir Uploader, bir sandık ve taşanı ayıran Smart Splitter (makine de kullanıyorsa iki: önce makineler, sonra Depot, en son Sink; Sink'i olmayan fabrikada taşan yol yok); hattın üstündeki sandık yalnız sandıktır.
     const S = (ch.factories || []).flatMap(f => f.sends || []), dep = S.filter(s => s.depot > 1e-6);
     add('uploader', dep.length, 'depo'); add('chest', dep.length + S.filter(s => s.line).length, 'depo');
@@ -52,7 +52,7 @@
       const b = m[1] === 'belt' ? beltOf(m[2]) : pipeOf(m[2]), n = Math.ceil(per * mach / PIECE_M); if (!b || !n) return; rows.push({ id: k, name: b.n, tr: b.n, count: n, unit: PIECE_M + ' m parça', group: 'ic' }); (b.cost || []).forEach(([i, a]) => { items[i] = (items[i] || 0) + a * n; });
     });
     add('foundation', (ch.factories || []).reduce((s, f) => s + Math.ceil((f.area ? f.area.grossM2 : 0) / 64), 0), 'ic'); // 8 x 8 m
-    return { rows, items, mw, peakMW, status: 'estimated' };
+    return { rows, items, mw, peakMW, pumpMW: pumpN * I.parts.pump.mw, status: 'estimated' };
   }
   const api = { build, bridge, pumps };
   g.SFCore = g.SFCore || {}; g.SFCore.infra = api;

@@ -35,7 +35,7 @@ for f in d:
                 if rname.replace('Alt: ','Alternate: ')!=r['mDisplayName']: err.append((L,b['id'],'tarif adı',rname,r['mDisplayName']))
                 bid=re.findall(r'(Build_[A-Za-z0-9]+_C)',r['mProducedIn'])[0]
                 if C[bid]['mDisplayName']!=mach: err.append((L,b['id'],'makine adı',mach,C[bid]['mDisplayName']))
-                s=re.search(r'Sloop (\d)/(\d)(?: × (\d+) makine)?',t); k=int(s[1]) if s else 0; kn=(int(s[3]) if s and s[3] else cnt) if k else 0
+                s=re.search(r'(?:(\d+) makineye )?(\d) Somersloop tak',t); k=int(s[2]) if s else 0; kn=(int(s[1]) if s and s[1] else cnt) if k else 0
                 bo=float(C[bid]['mProductionShardBoostMultiplier']); fac=1+k*bo; 
                 if s and fac>2+1e-9: err.append((L,b['id'],'somersloop fazla'))
                 dur=float(r['mManufactoringDuration']); ex=float(C[bid]['mPowerConsumptionExponent'])

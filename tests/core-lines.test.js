@@ -9,7 +9,15 @@ const fs = ch.factories, pl = ch.grid.plants, S = LN.stages(fs, pl), step = item
 test('sıra: yakıt, azot kuyusundan önce kurulmaz; kömür ve suyu, santralinden sonraya kalmaz', () => {
   const well = G.unlockOf(G.bRec('Build_FrackingSmasher_C')).tier; assert.equal(well, 8);
   assert.ok(S.main && S.mainTier >= well); S.fuel.steps.forEach(k => assert.ok(S.tier[k] <= S.mainTier, k)); assert.ok(step('Desc_NitricAcid_C').concat(step(S.main.fuel)).every(k => S.tier[k] >= well));
-  const jobs = Object.values(S.byFac).flat(), coal = pl.find(p => p.gen === 'Build_GeneratorCoal_C'), job = jobs.find(j => /^maden:/.test(j.id) && j.tier === LN.plantTier(coal, fs, S.tier)); assert.ok(job && /Coal/.test(job.title) && /Water/.test(job.title));
+  const jobs = Object.values(S.byFac).flat(), coal = pl.find(p => p.gen === 'Build_GeneratorCoal_C'), job = jobs.find(j => /^maden:/.test(j.id) && j.tier === LN.plantTier(coal, fs, S.tier)), dug = job.miners.map(k => fs.find(f => f.letter === coal.factory).miners[k].item);
+  assert.ok(dug.includes('Desc_Coal_C') && dug.includes('Desc_Water_C')); assert.equal(job.plants.length, pl.filter(p => p.gen === coal.gen).length); // kömür, suyu ve kömür santrallerinin hepsi tek iş
+});
+test('santraller: her biri tek işte ve yakıtını o iş verir; asıl santralden önceki işler yalnız eldeki güçle çalışır', () => {
+  const jobs = fs.flatMap(f => S.byFac[f.letter].map((j, k) => ({ f, j, k }))), at = p => jobs.filter(x => x.j.plants.some(q => q.p === p)), made = ({ f, j }) => j.miners.map(k => f.miners[k].item).concat(j.steps.flatMap(s => s.out.map(o => o.item)));
+  pl.forEach(p => { assert.equal(at(p).length, 1); if (p.fuel) assert.ok(made(at(p)[0]).includes((p.start || p).fuel), p.fuel); });
+  const m = at(S.main)[0], early = jobs.filter(x => x.j.tier === S.mainTier && (x.f === m.f ? x.k <= m.k : made(x).some(i => S.fuel.raws.has(i)))).flatMap(x => x.j.steps.map(s => x.f.letter + s.n)); assert.ok(early.length > S.fuel.steps.size);
+  early.forEach(k => assert.ok(R.first[k] !== undefined && (!R.first[k] || S.fuel.steps.has(k) || S.build.has(k)), k)); // kısık hızı yazılı ya da "bekle"
+  (D.machines[S.main.gen].cost || []).forEach(([i]) => { const by = step(i); assert.ok(by.length && by.some(k => S.tier[k] < S.mainTier || early.includes(k)), D.items[i].n); }); // yapım malzemesi santralden önce üretilir
 });
 test('makine açılış Tier\'ı: oyun dosyasında adı kaymış Smelter ve Foundry doğru', () => {
   assert.equal(G.unlockOf(G.bRec('Build_SmelterMk1_C')).tier, 0); assert.equal(G.unlockOf(G.bRec('Build_FoundryMk1_C')).tier, 3);
@@ -24,7 +32,7 @@ test('kömür santrali sayısı o gün açık olan bandın getirdiği kömür ka
   for (let t = t0; t < R.tier; t++) { assert.ok(R.fed[t] >= R.fed[t - 1]); assert.ok(R.fed[t] * coal.rate / coal.count <= belt(t) * nodes + 1e-6, 'Tier ' + t); assert.ok(Math.abs(R.have[t] - R.fed[t] * coal.clock * D.machines[coal.gen].gen.mw) < 1e-6); }
 });
 test('kurulu güç (save) hepsine yetiyorsa azaltılmış ilk kurulum istenmez', () => {
-  const q = LN.ramp(fs, S, pl, Object.assign({ installed: 20000 }, mk)); assert.equal(q.tier, 0); assert.deepEqual(q.first, {}); assert.equal(q.start, null); assert.ok(q.need[R.tier - 1] > R.need[R.tier - 1] && q.need.every((v, t) => v <= q.have[t]));
+  const q = LN.ramp(fs, S, pl, Object.assign({ installed: 20000 }, mk)), w = LN.ramp(fs, S, pl, Object.assign({ pump: 8 }, mk)); assert.ok(Math.abs(w.start.needMW - R.start.needMW - 8) < 1e-6); /* pompa ilk çalıştırmada da çeker */ assert.equal(q.tier, 0); assert.deepEqual(q.first, {}); assert.equal(q.start, null); assert.ok(q.need[R.tier - 1] > R.need[R.tier - 1] && q.need.every((v, t) => v <= q.have[t]));
 });
 test('ilk kurulum: azaltılmış adet ve hız, o güne dek kurulan adımların girdisini ve Depot payını karşılar', () => {
   const on = fs.flatMap(f => f.steps.map(s => ({ s, k: f.letter + s.n }))).filter(x => S.tier[x.k] < R.tier), share = x => { const v = R.first[x.k], s = x.s; return v ? v.n * v.clock / ((s.full + (s.count > s.full ? s.clockLast : 0)) * s.clock) : 0; }, made = {}, use = {};
