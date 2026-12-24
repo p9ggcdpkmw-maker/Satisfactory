@@ -44,6 +44,7 @@ test('kendi kendine başlamayan döngü: Recycled Rubber ve Recycled Plastic; to
   const aid = fs.flatMap(f => f.steps.filter(s => s.id === 'Recipe_ResidualRubber_C').map(s => f.letter + s.n)), ring = step('Desc_Rubber_C').concat(step('Desc_Plastic_C')).filter(k => !aid.includes(k)).sort(); assert.equal(aid.length, 1); // atık Polymer Resin'den Rubber yapan makine döngünün dışında
   const q = LN.seeds(fs); assert.equal(q.length, 1); assert.deepEqual(q[0].steps.slice().sort(), ring); assert.equal(q[0].by, aid[0]);
   const bare = LN.seeds(fs.map(f => Object.assign({}, f, { steps: f.steps.filter(s => !aid.includes(f.letter + s.n)) }))); assert.equal(bare.length, 1); assert.equal(bare[0].by, null); assert.deepEqual(bare[0].steps.slice().sort(), ring); assert.ok(ring.includes(bare[0].into) && bare[0].recipe); // o makine olmasa elle konacak yer
+  const back = LN.seeds(fs.map(f => Object.assign({}, f, { steps: f.steps.slice().reverse() }))); assert.equal(back.length, 1); assert.equal(back[0].by, aid[0]); // adım sırası sonucu değiştirmez: önce Plastic gelse de Rubber'ı dışarıdan yapan makine döngüyü başlatır
 });
 test('Compacted Coal yakan kömür santralleri: Rocket Fuel gelene dek Coal yakar, sayısı ve suyu değişmez', () => {
   const cc = pl.filter(p => p.start), coal = pl.filter(p => p.gen === 'Build_GeneratorCoal_C'), one = LN.early(pl).filter(p => p.gen === 'Build_GeneratorCoal_C'), tot = (a, k) => a.reduce((s, p) => s + p[k], 0);
