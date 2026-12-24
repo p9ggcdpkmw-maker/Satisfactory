@@ -1,4 +1,4 @@
-// Zaman benzetimi: node benzet.cjs <plan.json> [saat] [mod]   mod: tohumsuz | duzbol | vanasiz | depodolu
+// Zaman benzetimi: node benzet.cjs <plan.json> [saat] [mod]   mod: tohumsuz | duzbol | vanasiz | depodolu | esit (döngüye öncelik yok)
 const J=require(process.argv[2]),H=+(process.argv[3]||40),mod=process.argv[4]||'';const n=i=>J.items[i].n,sol=i=>J.items[i].f==='Solid',DT=2/60; // dk
 const R=J.rows.map(r=>({name:r.name,i:r.i.map(([i,q])=>({i,q})),o:r.o.map(([i,q])=>({i,q})),mw:r.mw,buf:{},run:0,late:0}));
 const raw={};J.raw.forEach(r=>raw[r.item]=r.rate);(J.hand||[]).forEach(h=>{raw[h.item]=(raw[h.item]||0)+h.rate});
@@ -15,7 +15,7 @@ const reach=(a,b)=>{const s=new Set([a]),q=[a];while(q.length){const v=q.pop();f
 const seedLoop=new Set();(seeds.length?seeds:['Desc_Rubber_C']).forEach(sd=>R.forEach((r,k)=>{if(r.i.some(x=>x.i===sd))R.forEach((q,m)=>{if(q.o.some(x=>x.i===sd)&&reach(k,m)){R.forEach((_,z)=>{if(reach(k,z)&&reach(z,k))seedLoop.add(z)})}})}));
 console.log('öncelikli döngü:',[...seedLoop].map(k=>R[k].name).join(' ⇄ '));
 const pool={},cap={},depot={},dcap={},sunk={};items.forEach(i=>{pool[i]=0;cap[i]=sol(i)?Math.max(50,(made[i]||0)*0.5):Math.max(20,(made[i]||0)*0.15);depot[i]=0;dcap[i]=tg[i]?tg[i]*120*(mod==='depodolu'?0.01:1):0;sunk[i]=0});
-const cons={};M.forEach((m,k)=>m.i.forEach(x=>{(cons[x.i]=cons[x.i]||[]).push({m,q:x.q,pr:seedLoop.has(k)&&!m.plant?0:m.plant?0:1})}));
+const cons={};M.forEach((m,k)=>m.i.forEach(x=>{(cons[x.i]=cons[x.i]||[]).push({m,q:x.q,pr:mod!=='esit'&&seedLoop.has(k)&&!m.plant?0:m.plant?0:1})}));
 M.forEach(m=>m.i.forEach(x=>{m.buf[x.i]=0}));if(mod!=='tohumsuz')seeds.forEach(i=>{pool[i]=Math.min(cap[i],100)});
 const water='Desc_Water_C',N=Math.round(H*60/DT),half=Math.round(N/2);let peak=0,low=1e9;const hist=[];
 const waterBack=R.filter(r=>r.o.some(x=>x.i===water)).reduce((a,r)=>a+r.o.find(x=>x.i===water).q,0);

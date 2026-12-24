@@ -45,6 +45,8 @@ for f in d:
                 cs=cl; fs=[fac if i<kn else 1 for i in range(cnt)] if k else [1]*cnt
                 mw=PM*sum(avg*fx**2*c**ex for c,fx in zip(cs,fs)); MWs+=mw
                 out={i:sum(c*fx for c,fx in zip(cs,fs))*a/(1000 if fluid(i) else 1)*60/dur for i,a in amt(r['mProduct'])}; inn={i:run*a/(1000 if fluid(i) else 1)*60/dur for i,a in amt(r['mIngredients'])}
+                if set(cl)=={.01} and inn: # oyunun alt sınırı %1: daha az iş varsa makine bekler, kart yapılan işi yazar
+                    i0,v0=max(inn.items(),key=lambda x:x[1]); q=min(1,sum(e['rate'] for e in E if e['b']==b['id'] and e['it']==i0)/v0); inn={i:v*q for i,v in inn.items()}; out={i:v*q for i,v in out.items()}; MWs-=mw; mw=PM*avg*fac**2*cnt*(.01*q)**ex; MWs+=mw
                 pm=re.search(r'^\+?([\d.,]+) (MW|GW)$',t,re.M); shown=num(pm[1])*(1000 if pm[2]=='GW' else 1)
                 if abs(shown-mw)>(51 if pm[2]=='GW' else .0051 if mw<1 else .0501 if mw<1000 else .51): err.append((L,b['id'],r['mDisplayName'],'MW',shown,round(mw,2)))
                 steps[(L,b['id'])]=dict(rid=rid,cnt=cnt,cl=cl,k=k,kn=kn,out=out,inn=inn,t=t,job=j['id'],mw=mw,bid=bid); allm+=cnt; shards+=sum(max(0,math.ceil((c-1)/.5-1e-6)) for c in cl)

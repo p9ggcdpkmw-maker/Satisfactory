@@ -189,7 +189,8 @@ Bu fabrika ne yapar? ⇒ What does this factory do?
 Ne üretir: ⇒ What it makes:
 § eşyayı (Faz § ile Faz § arası asansör teslimleri, Milestone'lar ve MAM'ın istediği ara parçalar; Tier § varsayımı) sürekli akışla üretir; her eşyanın hızı ve süresi "Çıkış eşyaları" tablosundadır. Fazlalık Depot'a (hızı elle ayarlanır) ya da @'e gider. Sonunda elinde: § makine ve madenci, § GW ortalama güç ve bu liste olur. ⇒ § items in a steady flow (elevator deliveries from Phase § to Phase §, Milestones and the parts the MAM asks for; Tier § assumed). The rate and time of each item are in the "Output items" table. The surplus goes to the Depot (you set the rate) or the @. In the end you have § machines and miners, § GW average power and this list.
 Neden § fabrika: ⇒ Why § factories:
-Katı malzemeler tek merkezde toplanır; ham petrol ve azot gibi akışkanlar taşınması zor olduğu için kaynağının yanında işlenir. Merkez kendi içinde üretim hatlarına (demir, çelik, bakır, elektronik...) ayrılır; her hattın ayrı şeması vardır. Gelişmiş ayarlardaki "Merkez + uydu" kutusu kapatılırsa ham madde ailesine göre bölünür. Her fabrika kendi yakınındaki madenleri kullanır, gerisini diğer fabrikalardan alır (kutudaki "Fab B" gibi etiketler). ⇒ Solids come together in one hub; crude oil and nitrogen are hard to move, so they are processed next to their source. The hub is split into production lines (iron, steel, copper, electronics...), each with its own diagram. Turn off "Process solids in one hub" to split by resource family instead. Each factory uses the nodes near it and gets the rest from the others (labels such as "Fab B" in the boxes).
+Katı malzemeler tek merkezde toplanır; ham petrol ve azot gibi akışkanlar taşınması zor olduğu için kaynağının yanında işlenir. Merkez kendi içinde üretim hatlarına (demir, çelik, bakır, elektronik...) ayrılır; her hattın ayrı şeması vardır. Gelişmiş ayarlardaki "Merkez + uydu" kutusu kapatılırsa ham madde ailesine göre bölünür. Her fabrika kendi yakınındaki madenleri kullanır, gerisini diğer fabrikalardan alır (kutudaki "@" gibi etiketler). ⇒ Solids come together in one hub; crude oil and nitrogen are hard to move, so they are processed next to their source. The hub is split into production lines (iron, steel, copper, electronics...), each with its own diagram. Turn off "Process solids in one hub" to split by resource family instead. Each factory uses the nodes near it and gets the rest from the others (labels such as "@" in the boxes).
+Her fabrika kendi yakınındaki madenleri kullanır, gerisini diğer fabrikalardan alır (kutudaki "@" gibi etiketler). ⇒ Each factory uses the nodes near it and gets the rest from the others (labels such as "@" in the boxes).
 Neden bu kadar az makine: ⇒ Why so few machines:
 aynı üretim @'suz ve § hızda § üretim makinesi isterdi, planda § var (madenci ve santral hariç). Üç neden: ⇒ the same output without @s at § speed would take § production machines; the plan has § (not counting miners and generators). Three reasons:
 §. @ yavaş değildir: tek @ § hızda dakikada § tane yapar. ⇒ §. @ is not slow: one @ at § makes § per minute.
@@ -263,13 +264,12 @@ Fabrika adı ⇒ Factory name
 Haritada göster ⇒ Show on the map
 Fabrikaya git ⇒ Go to the factory
 Kutuları okuma: ⇒ How to read the boxes:
-#§, #§ makine numarasıdır; "← girdi: #§" o malzemenin hangi kutudan geldiğini, "→ çıktı: #§, Fab B, Depot" nereye gittiğini gösterir. M§ madenci kutusudur. ⇒ #§ and #§ are machine numbers; "← input: #§" shows which box the material comes from, "→ output: #§, Fab B, Depot" where it goes. M§ is a miner box.
+#§, #§ makine numarasıdır; "← girdi: #§" o malzemenin hangi kutudan geldiğini, "→ çıktı: #§, @, Depot" nereye gittiğini gösterir. M§ madenci kutusudur. ⇒ #§ and #§ are machine numbers; "← input: #§" shows which box the material comes from, "→ output: #§, @, Depot" where it goes. M§ is a miner box.
 § adım · § makine ⇒ § step{s} · § machine{s}
 · § makine ⇒ · § machine{s}
 § makine ⇒ § machine{s}
 § makine, § ⇒ § machine{s}, §
 § makine · § MW ⇒ § machine{s} · § MW
-§ makine · § GW ⇒ § machine{s} · § GW
 makine başı ⇒ per machine
 (§/mk) ⇒ (§ each)
 Makine hızı % ⇒ Clock speed %
@@ -323,8 +323,8 @@ Enerji santralleri ⇒ Power plants
 Santraller ⇒ Generators
 § santral · § güç artırıcı · ortalama tüketim § GW · tek ortak şebeke ⇒ § generators · § power augmenter{s} · average use § GW · one shared grid
 § santral · ortalama tüketim § GW · tek ortak şebeke ⇒ § generators · average use § GW · one shared grid
-Yeri: Fab A (yakıt istemez, her yere konur) ⇒ Place: Fab A (needs no fuel, fits anywhere)
-Yeri: Fab A (yakıtın çıktığı fabrika) ⇒ Place: Fab A (the factory that makes the fuel)
+Yeri: @ (yakıt istemez, her yere konur) ⇒ Place: @ (needs no fuel, fits anywhere)
+Yeri: @ (yakıtın çıktığı fabrika) ⇒ Place: @ (the factory that makes the fuel)
 Her biri § MW verir ve şebekenin toplam gücünü § artırır (@ takılmadan) · § @ (§'i araştırma) ⇒ Each gives § MW and raises the grid's total power by § (without @) · § @s (§ for research)
 Altyapı ⇒ Infrastructure
 Parça ⇒ Part
@@ -400,9 +400,14 @@ yakar: §/dk ⇒ at §/min
 § (başta) ⇒ § (at first)
 @ § (başta) ⇒ @ § (at first)
 § (dolunca) ⇒ § (when full)
+§ (hep) ⇒ § (always)
+Güç yetmiyor: ⇒ Not enough power:
+§ MW gerekir ⇒ § MW needed
+plastik ve kauçuk ⇒ plastic and rubber
+§ fabrika ⇒ § factories
+§ ham madde ⇒ § raw material{s}
 İlk kurulum: ⇒ First build:
 turuncu satırlardaki adet ve hız, enerji santralleri (Tier §) gelene dek yeter. Her şeyi baştan tam kurarsan § MW gerekir, eldeki § MW: şalter atar. ⇒ the counts and speeds in the orange lines are enough until the main generators run (Tier §). Building everything in full from the start needs § MW and you have § MW: the fuse blows.
-turuncu satırlardaki adet ve hız, enerji santralleri (Tier §) gelene dek yeter. Her şeyi baştan tam kurarsan § GW gerekir, eldeki § MW: şalter atar. ⇒ the counts and speeds in the orange lines are enough until the main generators run (Tier §). Building everything in full from the start needs § GW and you have § MW: the fuse blows.
 İlk çalıştırma: ⇒ First start:
 santral yanmadan su ve maden de elektrik ister. Önce § @'ı § hızda ve madenciyi @'la çalıştır (§ MW): § santral yanar, § MW verir. Gerisini birer birer ekle; hepsi birden § MW ister, şalter atar. ⇒ water and mining need power before the generators burn. First run § @ at § and the miner on @s (§ MW): § generator lights up and gives § MW. Add the rest one by one; all at once would need § MW and blow the fuse.
 ¤ birbirini besler ⇒ ¤ feed each other
@@ -437,14 +442,13 @@ Az akarsa eksik Depot payından düşer: önce makineleri besle ⇒ With less fl
 Şalter atmadan geçiş ⇒ Switching over without blowing the fuse
 Önce bu hızlarla çalıştır: @ (#§) ⇒ First run at these speeds: @ (#§)
 Önce bu hızlarla çalıştır: ⇒ First run at these speeds:
-, @ (Fab B #§) ⇒ , @ (Fab B #§)
+, @ (@ #§) ⇒ , @ (@ #§)
 . § santrali besler (+§ MW); o an gereken § MW, eldeki § MW. ⇒ . That feeds § generators (+§ MW); at that moment you need § MW and have § MW.
 Santral açtıkça bu hızları artır: her santral +§ MW. Hepsi açılınca hızlar asıl değerinde olmalı. ⇒ Raise these speeds as you switch on generators: each one adds § MW. When all are on, the speeds must be at their full values.
 Sonra § kömür santralini @ bandına geçir: §/dk yakar, §/dk @ boşa çıkar. Taşanı yine Sink'e aksın. ⇒ Then move § coal generators to the @ belt: they burn §/min and free §/min of @. Let the overflow still go to the Sink.
 Sonra önceki makineleri ve madencileri asıl adet ve hızına çıkar. ⇒ Then bring the earlier machines and miners up to their full count and speed.
 En çok çekenleri en son aç: ⇒ Switch the biggest consumers on last:
 @ (§ GW) ⇒ @ (§ GW)
-@ (§ MW) ⇒ @ (§ MW)
 @ santrali ⇒ @ power plant
 @ santrali ve güç artırıcı ⇒ @ power plant and power augmenter
 @ fabrikası ⇒ @ factory
@@ -528,9 +532,7 @@ Yalnız saf düğümler ⇒ Pure nodes only
 Toplanan (elle işaretlenen): ⇒ Collected (ticked by hand):
 ✓ Ham madde yeterli: düğümler planın tüm ihtiyacını karşılıyor (hesaplandı). ⇒ ✓ Enough raw material: the nodes cover everything the plan needs (calculated).
 Ana planın madeni: ek fabrika kullanmaz ⇒ Node of the main plan: the extra factory does not use it
-Ana plan, Fab A: ek fabrika buraya konmaz ⇒ Main plan, Fab A: the extra factory is not placed here
-Ana plan, Fab B: ek fabrika buraya konmaz ⇒ Main plan, Fab B: the extra factory is not placed here
-Ana plan, Fab C: ek fabrika buraya konmaz ⇒ Main plan, Fab C: the extra factory is not placed here
+Ana plan, @: ek fabrika buraya konmaz ⇒ Main plan, @: the extra factory is not placed here
 Fabrika A ⇒ Factory A
 Fabrika B ⇒ Factory B
 Fabrika C ⇒ Factory C
@@ -725,7 +727,6 @@ Fabrika yok. ⇒ No factory.
 (başta) ⇒ (at the start)
 bu ayarda Tier § bitince § MW gerekir, kurulu § MW. ⇒ with these settings § MW are needed once Tier § is done and § MW are installed.
 Önce § MW kadar ek santral kur, yoksa şalter atar. ⇒ First build extra generators for about § MW, otherwise the breaker trips.
-Önce § GW kadar ek santral kur, yoksa şalter atar. ⇒ First build extra generators for about § GW, otherwise the breaker trips.
 O girişe taze sıvı bağlama. ⇒ Do not connect fresh fluid to that input.
 ¤ birbirini besler, kendi kendine başlamaz ⇒ ¤ feed each other and do not start on their own
 Bir kez elle @ (#§) girişine § stack @ koy ⇒ Once, put § stack of @2 into the input of @1 (#§1) by hand
@@ -734,8 +735,6 @@ ana planın Depot'undan al ⇒ take it from the main plan's Depot
 başka yoldan bul ⇒ get it some other way
 Eldeki güç yakıt zincirini başlatmaya yetmiyor: önce en az § MW kadar ek santral kur. ⇒ The power you have is not enough to start the fuel chain: first build extra generators for at least § MW.
 Eldeki güç yakıt zincirini başlatmaya yetmiyor: önce en az § MW kadar @ kur. ⇒ The power you have is not enough to start the fuel chain: first build @s for at least § MW.
-Eldeki güç yakıt zincirini başlatmaya yetmiyor: önce en az § GW kadar ek santral kur. ⇒ The power you have is not enough to start the fuel chain: first build extra generators for at least § GW.
-Eldeki güç yakıt zincirini başlatmaya yetmiyor: önce en az § GW kadar @ kur. ⇒ The power you have is not enough to start the fuel chain: first build @s for at least § GW.
 elle eklenen ⇒ added by hand
 § eşyada tüketim üretimi aşıyor ⇒ § item{s} use more than the plan makes
 § gün ⇒ § days
@@ -784,7 +783,6 @@ yükle @ ⇒ load @
 Tren ağı ⇒ Rail network
 Kamyon ve drone ⇒ Trucks and drones
 ray, durak, tren, direk, asansör, bant, temel, Depot, Sink; ortalama § MW ⇒ rails, stations, trains, poles, lifts, belts, foundations, Depot, Sink; average § MW
-ray, durak, tren, direk, asansör, bant, temel, Depot, Sink; ortalama § GW ⇒ rails, stations, trains, poles, lifts, belts, foundations, Depot, Sink; average § GW
 Ray gidiş ve dönüş için çift, her § m bir parça sayıldı. Her akış yönü iki uçta ayrı durak ister. ⇒ Rails are counted double for both directions, one piece every § m. Every flow direction needs its own station at both ends.
 Köprü ayağı, ray en çok § eğimle zemini izlerken altında kalan boşluktan (§ m karo). ⇒ Bridge pillars come from the gap under the rail when it follows the ground at a slope of at most § (§ m tiles).
 İstasyon sürekli § MW, platform yalnız yükleme ve boşaltmada § MW sayıldı (wiki). ⇒ A station counts as § MW all the time, a platform as § MW only while loading and unloading (wiki).
@@ -1069,19 +1067,20 @@ Bu plan nedir? Neden § fabrika? ⇒ What is this plan? Why § factories?
 `;
   // Yalnız bu sözcüklerden oluşan parça iki dilde aynıdır
   const SAME = new Set('calculated stack HUB fab MB KB ms GUID Web Worker MW GW Mk imported z Tier Depot Sink Fab A B C D M X Y x y m km cm EN TR FICSIT Any Overflow Save Milestone MAM Splitter Merger Valve Conveyor Pole Lift Stackable Wall Outlet Basic Single Window Foundation Power Line Tower Slug Pipeline Pump Support Industrial Storage Container Uploader impure normal pure sav PNG min Pressurizer'.split(' '));
+  const mw = k => k.replace(/§ GW/g, '§ MW'); // kalıpta MW ile GW aynıdır, çıktıya metindeki birim yazılır
   const TABLE = new Map(), miss = new Set(), cache = new Map(), mem = new WeakMap(), P = 0xE000, TOK = '[\uE000-\uF8FF]';
-  DICT.split('\n').forEach(l => { const i = l.indexOf(' ⇒ '); if (i < 0) return; const a = l.slice(0, i), b = l.slice(i + 3); TABLE.set(a, b); if (/[^:.][:.]$/.test(a) && b.endsWith(a.slice(-1)) && !TABLE.has(a.slice(0, -1))) TABLE.set(a.slice(0, -1), b.slice(0, -1)); }); // cümle ortada bölününce noktası ya da iki noktası ayraçta kalır
+  DICT.split('\n').forEach(l => { const i = l.indexOf(' ⇒ '); if (i < 0) return; const a = mw(l.slice(0, i)), b = l.slice(i + 3); TABLE.set(a, b); if (/[^:.][:.]$/.test(a) && b.endsWith(a.slice(-1)) && !TABLE.has(a.slice(0, -1))) TABLE.set(a.slice(0, -1), b.slice(0, -1)); }); // cümle ortada bölününce noktası ya da iki noktası ayraçta kalır
   let NAMES, TRN;
   function init() {
     const D = g.SFData, s = new Set();
     [D.items, D.machines, D.schematics || {}, (g.SFInfra || {}).parts || {}].forEach(o => Object.values(o).forEach(x => x && x.n && s.add(x.n)));
     (((g.SFCore || {}).world || {}).BIOMES || []).forEach(b => s.add(b[0]));
     D.recipes.forEach(r => { const n = r.n.replace(/^Alternate: /, ''); s.add(r.n).add(n).add('Alt: ' + n); });
-    NAMES = new RegExp('(?<![A-Za-z])(?:' + [...s].filter(x => x.length > 2).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![A-Za-z])', 'g');
+    NAMES = new RegExp('(?<![A-Za-z])(?:Fab [A-Z]|' + [...s].filter(x => x.length > 2).sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![A-Za-z])', 'g');
     TRN = new Set([...Object.values(g.SFNames.TR), ...Object.values((g.SFInfra || {}).parts || {}).map(x => x.tr)]);
   }
   const NUM = /(%\s?)?((?:(?<=^|[\s(])-)?(?:[1-9]\d{0,2}(?:\.\d{3})+(?!\d)|\d+)(?:,\d+)?)/g, num = t => t.replace(/[.,]/g, c => c === '.' ? ',' : '.');
-  const REF = `${TOK}(?: yakma)? \\(#${TOK}\\)`, REFS = new RegExp(`${REF}(?:(?:, | ve )${REF})*`, 'g'), ANY = new RegExp(TOK, 'g');
+  const REF = `${TOK}(?: yakma)? \\(#${TOK}\\)`, REFS = new RegExp(`${REF}(?:(?:, | ve )${REF})*`, 'g'), ANY = new RegExp(TOK, 'g'), UNIT = new RegExp(`(${TOK})(?: ([MG]W))?`, 'g');
   // Yazıyı çevirir; bilinmeyen parça olduğu gibi kalır ve miss'e yazılır
   function tr(text) {
     if (!NAMES) init();
@@ -1094,9 +1093,9 @@ Bu plan nedir? Neden § fabrika? ⇒ What is this plan? Why § factories?
     const key = s => s.replace(ANY, c => at(c).c), out = s => s.replace(ANY, c => at(c).v);
     let s = t.replace(/ \(([^()]+(?:\([^()]*\))?)\)/g, (m, x) => TRN.has(x) ? '' : m).replace(NAMES, m => put('@', m)).replace(NUM, (m, p, n) => put('§', num(n) + (p ? '%' : ''), n === '1'));
     s = s.replace(REFS, m => put('¤', out(m).replace(/([^,]+) yakma \(/g, '$1 (').replace(/ ve /g, ' and ')));
-    const fill = (e, src) => { const all = { '§': [], '@': [], '¤': [] }, i = { '§': 0, '@': 0, '¤': 0 }; let last; (src.match(ANY) || []).forEach(c => all[at(c).c].push(at(c)));
-      return e.replace(/([§@¤])(\d)?|\{s\}/g, (m, c, n) => { if (m === '{s}') return last && last.one ? '' : 's'; const x = all[c][n ? n - 1 : i[c]++]; if (c === '§') last = x; return x ? x.v : m; }); };
-    const hit = x => { const e = TABLE.get(key(x)); return e == null ? null : fill(e, x); };
+    const fill = (e, src) => { const all = { '§': [], '@': [], '¤': [] }, i = { '§': 0, '@': 0, '¤': 0 }; let last; [...src.matchAll(UNIT)].forEach(([, c, u]) => all[at(c).c].push(Object.assign({ u }, at(c))));
+      return e.replace(/([§@¤])(\d)?(?: ([MG]W))?|\{s\}/g, (m, c, n, u) => { if (m === '{s}') return last && last.one ? '' : 's'; const x = all[c][n ? n - 1 : i[c]++]; if (c === '§') last = x; return x ? x.v + (u ? ' ' + (x.u || u) : '') : m; }); };
+    const hit = x => { const e = TABLE.get(mw(key(x))); return e == null ? null : fill(e, x); };
     const unit = x => x.replace(/\/dk(?!\p{L})/gu, '/min'), same = x => (x.replace(ANY, ' ').match(/\p{L}+/gu) || []).every(w => SAME.has(w));
     // Önce tam karşılık; sonra baştaki ya da sondaki işaretler atılarak; sonra en güçlü ayraçtan bölünerek
     const SEP = [/(?<![\uE000-\uF8FF])([.!?] )(?=\S)/, /([.!?] )(?=\S)/, /( · )/, /(; )/, /(: )/, /( [→←↔] )/, /( \()/, /(, )/, /( \+ )/, /( ve )/];

@@ -31,3 +31,9 @@ test('liste ve parçalı çeviri; karşılığı olmayan yazı kaybolmaz, miss\'
   assert.strictEqual(E.miss.size, 1);
   assert.strictEqual(E.tr('Save okunamadı: exceeds the end at 32. Plan değişmedi.'), 'Could not read the save: exceeds the end at 32. The plan has not changed.');
 });
+
+test('birim ve fabrika harfi: tek kalıp MW ile GW\'ı ve her fabrikayı karşılar, metindeki birim kalır', () => {
+  assert.strictEqual(E.tr('⚡ 384 MW gerekir'), '⚡ 384 MW needed'); assert.strictEqual(E.tr('⚡ 28,6 GW gerekir'), '⚡ 28.6 GW needed');
+  assert.match(E.tr('. 17 santrali besler (+10,6 GW); o an gereken 2.300 MW, eldeki 2.438 MW.'), /17 generators \(\+10\.6 GW\).*2,300 MW.*2,438 MW/);
+  ['A', 'B', 'D', 'K'].forEach(x => assert.strictEqual(E.tr(`Yeri: Fab ${x} (yakıtın çıktığı fabrika)`), `Place: Fab ${x} (the factory that makes the fuel)`));
+});

@@ -3,7 +3,7 @@ const R0='/home/user/Satisfactory/shared/',ek=process.argv[3]==='ek';
 const D=require(R0+'data/gamedata.js'),F=require(R0+'core/freedom.js'),CH=require(R0+'core/chain.js'),W=require(R0+'core/world.js'),LN=require(R0+'core/lines.js'),E=require(R0+'data/ek.js'),A=require(R0+'data/hazir-plan.js'),K=require(R0+'data/ek-plan.js'),n=i=>D.items[i].n;
 if(ek){E.on();W.setClaimed(K.main.n)}const R=ek?K:A;globalThis.SFReady=R;
 const run=x=>{const c=F.compute(Object.assign(F.blank(),{objective:'best',clock:2.5,genClock:2.5,minerClock:2.5,evenClock:true,allOpen:true,targets:R.check.targets,depotExtra:R.check.depotExtra,aug:R.aug,sloops:R.sloops,maxFactories:R.autoFac.K,extraMW:x},ek?E.state():{}),{site:R.site});if(!c.ok)throw Error(c.error);return c};
-const c=run(R.extraMW||(ek?0:500.3713079433922));
+const T=require('/home/user/Satisfactory/tools/somersloop-yerleri.cjs'),c=run(ek?R.extraMW||0:T.page(T.layoutOf(A)).extraMW);
 const ch=CH.build(c.plan,Object.assign({place:true,hub:true,maxFactories:c.state.maxFactories,minerClock:2.5,nm:n,railMargin:.25,occupied:[],fuel:c.fuel,fuels:c.fuels,aug:c.aug,depotItems:c.state.targets.map(t=>t.item).concat(Object.keys(c.state.depotExtra)),nodes:Object.fromEntries(c.modules.modules.flatMap(m=>m.extractors||[]).filter(e=>e.nodeList).map(e=>[e.item,e.nodeList]))},ek?{letter0:3,oneSite:true,hubTitle:'Ek fabrika',hand:E.HAND,lineItems:E.LINE,areas:K.main.a}:{}));
 const ST=LN.stages(ch.factories);
 const rows=c.plan.rows.map(r=>({id:r.id,name:r.name,m:r.machine,n:r.stack.machines,full:r.stack.full,last:r.stack.clockLast,clock:r.clock,exact:r.exact,k:r.sloops||0,kn:r.sloopN||0,om:r.outMult,mw:r.powerMW,i:r.inputs.map(x=>[x.item,x.rate]),o:r.outputs.map(x=>[x.item,x.rate])}));
