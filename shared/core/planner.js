@@ -42,7 +42,7 @@
     const forbid = new Set(opts.forbid || []);
     const locks = opts.locks || {};
     const rec = D.recipes.filter(r => {
-      if (D.machines[r.m].kind !== 'production') return false;
+      if (D.machines[r.m].kind !== 'production' && !r.burn) return false; // burn: ek planda santralin yaktığı çubuk (data/ek.js)
       if (forbid.has(r.id)) return false;
       if (r.o.some(([i]) => D.items[i].fic) && !opts.includeEvent) return false;
       if (opts.standardOnly && r.alt) return false;

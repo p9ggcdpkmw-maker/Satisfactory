@@ -25,7 +25,7 @@
     }
     best.order = s.slice(0, best.n).map(x => x.n); return best;
   }
-  // facs: [{ letter, raws: [plan.raw satırı], water (m³/dk), sizeM, fixed: {x,y}|null }], flows: [{ f, t, item, rate }], o: { minerClock, minerClocks, occupied: [{x,y}] }
+  // facs: [{ letter, raws: [plan.raw satırı], water (m³/dk), sizeM, fixed: {x,y}|null }], flows: [{ f, t, item, rate }], o: { minerClock, minerClocks, occupied: [{x,y}], areas: [{x,y,sizeM}] } // areas: başka planın fabrikaları, üstlerine hiç gelinmez
   // Dönüş: { pos: [{x,y}], nodes: {eşya: nodeList}, info: [...], cost } ya da aday yoksa null. Durum: estimated.
   function place(facs, flows, o) {
     o = o || {}; const B = W.bounds, belt = Math.max(...L.belts().map(b => b.perMin)), pipe = Math.max(...L.pipes().map(b => b.perMin)), occ = (o.occupied || []).filter(b => b.x != null);
@@ -33,7 +33,7 @@
     const grid = []; for (let x = B.xMin + STEP / 2; x < B.xMax; x += STEP) for (let y = B.yMin + STEP / 2; y < B.yMax; y += STEP) grid.push({ x, y });
     const wInOf = K => facs.map((f, i) => f.raws.reduce((s, e) => s + hat(e.item, e.rate, K), 0) + flows.filter(x => x.f !== x.t && (x.f === i || x.t === i)).reduce((s, x) => s + hat(x.item, x.rate, K), 0));
     // Noktanın ağırlıktan bağımsız özellikleri bir kez okunur, 9 durumda ortak kullanılır.
-    const site = (f, p) => { const q = W.roughness(p.x, p.y, f.sizeM); if (!q && !f.fixed) return null; const h = f.sizeM * 50, on = occ.filter(b => Math.abs(b.x - p.x) <= h && Math.abs(b.y - p.y) <= h).length; if (on > K.maxBuildings && !f.fixed) return null;
+    const site = (f, p) => { const q = W.roughness(p.x, p.y, f.sizeM); if (!q && !f.fixed) return null; const h = f.sizeM * 50, on = occ.filter(b => Math.abs(b.x - p.x) <= h && Math.abs(b.y - p.y) <= h).length; if ((on > K.maxBuildings || (o.areas || []).some(b => Math.max(Math.abs(b.x - p.x), Math.abs(b.y - p.y)) < (f.sizeM + b.sizeM) * 50)) && !f.fixed) return null;
       return { x: p.x, y: p.y, rough: q ? q.roughM : 0, nIn: W.nodesIn(p.x, p.y, f.sizeM), sea: W.waterShare(p.x, p.y, f.sizeM), lift: f.water > 0 ? W.waterLift(p.x, p.y, {}) : null }; };
     const sites = facs.map(f => (f.fixed ? [f.fixed] : grid).map(p => site(f, p)).filter(Boolean)); if (!facs.length || sites.some(c => !c.length)) return null;
     const own = (f, i, p, K, wIn) => {

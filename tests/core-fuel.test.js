@@ -23,3 +23,9 @@ test('save açık alternatif listesi allOpen varsayımını ezer (2b)', () => {
   const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_IronPlate_C', rate: 60 }]; st.allOpen = true; st.unlockedAlt = [];
   assert.ok(F.compute(st).plan.rows.every(r => !r.alt));
 });
+test('Rocket Fuel açık tariflerle yapılamıyorsa güç düz Yakıtla karşılanır; hiç yakıt yapılamıyorsa açık bildirilir', () => {
+  const D = require('../shared/data/gamedata.js'), st = Object.assign(F.blank(), { objective: 'best', targets: [{ item: 'Desc_ComputerSuper_C', rate: 2 }] }), run = o => { const c = F.compute(Object.assign({}, st, o)); assert.ok(c.ok, c.error); return c; }, fuel = c => c.fuels.map(f => f.fuel);
+  assert.ok(fuel(run({})).includes('Desc_RocketFuel_C')); const std = run({ unlockedAlt: [] }), need = F.peakMW(std.plan) * 1.2, got = std.fuels.reduce((a, f) => a + f.count * f.clock * D.machines[f.gen].gen.mw, 0);
+  assert.ok(fuel(std).includes('Desc_LiquidFuel_C') && !fuel(std).includes('Desc_RocketFuel_C')); assert.ok(got >= need - 1 && std.fuelGapMW === 0, got + ' < ' + need);
+  const none = run({ unlockedAlt: [], fuelGen: 'Build_GeneratorFuel_C', forbid: D.recipes.filter(r => r.o.some(([i]) => i === 'Desc_LiquidFuel_C')).map(r => r.id) }); assert.equal(none.fuels.length, 0); assert.ok(none.fuelGapMW > 100);
+});
