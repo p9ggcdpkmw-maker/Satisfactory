@@ -87,10 +87,16 @@ test('zincir: gelen akış için hat sayısı akışı karşılar, hat başına 
   ch.factories.forEach(f => f.ins.forEach(x => { if (!x.feed) return; n++; const cap = (x.feed.fluid ? L.pipes() : L.belts()).slice(-1)[0].perMin; assert.ok(x.feed.lines * cap >= x.rate - 1e-6); assert.ok(x.feed.perLine * x.feed.lines >= x.feed.machines); }));
   assert.ok(n > 0);
 });
-test('zincir: Depot\'a giden katı akış için Sink sayısı akışı karşılar, puansız eşya Sink\'e gidemez', () => {
-  const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; const c = F.compute(st), ch = Ch.build(c.plan, { depotItems: ['Desc_Motor_C'] }), D = require('../shared/data/gamedata.js');
-  const dep = ch.factories.flatMap(f => f.sends).filter(x => x.depot > 1e-6); assert.ok(dep.length > 0);
-  dep.forEach(x => { if ((D.items[x.item].s || 0) > 0) { assert.ok(x.sink.count * 1200 >= x.depot - 1e-6); assert.equal(x.sink.mw, x.sink.count * 30); } else { assert.equal(x.sink, null); assert.ok(x.sinkBlocked); } });
+test('zincir: Sink yalnız tıkanınca başka üretimi durduran fabrikada kurulur ve akışı karşılar', () => {
+  const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; const c = F.compute(st), dep = ch => ch.factories.flatMap(f => f.sends).filter(x => x.depot > 1e-6), mk = o => Ch.build(c.plan, Object.assign({ fuel: c.fuel, fuels: c.fuels, depotItems: ['Desc_Motor_C'] }, o));
+  // Motor'u yapan makinenin tek ürünü var: Depot dolunca yalnız zincir kadar çalışır, Sink istemez
+  const a = mk(); assert.equal(dep(a).length, 1); assert.ok(!dep(a)[0].sink && !dep(a)[0].sinkBlocked && a.factories.every(f => !f.sink));
+  // Depot hızı elle kısılınca artan akmak zorunda
+  const b = mk({ depotRates: { Desc_Motor_C: 5 } }), m = dep(b)[0], fb = b.factories.find(f => f.sink); assert.ok(Math.abs(m.overToSink - 15) < 1e-6 && fb.sends.includes(m)); assert.deepEqual(m.sink, { count: 1, mw: 30 });
+  assert.equal(b.factories.reduce((q, f) => q + f.machines, 0), a.factories.reduce((q, f) => q + f.machines, 0) + 1);
+  // Plastic yapan makine Heavy Oil Residue da verir: Plastic tıkanırsa Petroleum Coke de durur
+  const items = ['Desc_Plastic_C', 'Desc_PetroleumCoke_C'], p = Ch.build(P.plan({ targets: [{ item: items[0], rate: 3000 }, { item: items[1], rate: 4500 }], standardOnly: true }), { depotItems: items }), f = p.factories.find(x => x.sends.some(s => s.item === items[0]));
+  assert.ok(f.sends.every(s => s.overToSink < 1e-6)); f.sends.filter(s => s.depot > 1e-6).forEach(s => assert.ok(s.sink.count * 1200 >= s.depot && s.sink.mw === 30 * s.sink.count)); assert.ok(f.sink.count * 1200 >= f.sink.perMin && f.sink.perMin >= 3000);
 });
 test('zincir: Depot hızı elle belirlenir, fazlası Sink\'e, Uploader başına 240/dk', () => {
   const F = require('../shared/core/freedom.js'), st = F.blank(); st.targets = [{ item: 'Desc_Motor_C', rate: 20 }]; const c = F.compute(st), item = 'Desc_Motor_C';
@@ -270,9 +276,12 @@ test('yan ürün: depolanmayan katı fazlası fabrikanın Sink\'ine gider, Sink 
 });
 test('santral yakıtı artan sayılmaz; reçineden kumaş gibi suyu olan katı adım petrol uydusuna su istetmez', () => {
   const F = require('../shared/core/freedom.js'), D = require('../shared/data/gamedata.js'), W = 'Desc_Water_C', FAB = D.recipes.find(r => r.n === 'Alternate: Polyester Fabric');
-  const c = F.compute(Object.assign(F.blank(), { objective: 'best', clock: 2.5, genClock: 2.5, coalMax: 4, locks: { Desc_Fabric_C: FAB.id }, targets: [{ item: 'Desc_Fabric_C', rate: 10 }, { item: 'Desc_Plastic_C', rate: 200 }, { item: 'Desc_IronPlate_C', rate: 200 }] })), ch = Ch.build(c.plan, { hub: true, fuel: c.fuel, fuels: c.fuels });
+  const run = forbid => { const c = F.compute(Object.assign(F.blank(), { objective: 'best', clock: 2.5, genClock: 2.5, coalMax: 4, forbid, locks: { Desc_Fabric_C: FAB.id }, targets: [{ item: 'Desc_Fabric_C', rate: 10 }, { item: 'Desc_Plastic_C', rate: 200 }, { item: 'Desc_IronPlate_C', rate: 200 }] })); return { c, ch: Ch.build(c.plan, { hub: true, fuel: c.fuel, fuels: c.fuels }) }; };
+  const { c, ch } = run(['Recipe_Alternate_Plastic_1_C', 'Recipe_Alternate_RecycledRubber_C']); // döngüsüz: petrol uydusunda sulu başka iş yok
   assert.ok(c.fuels.length > 0); c.fuels.forEach(x => { const f = ch.factories.find(q => q.letter === ch.grid.plants.find(p => p.fuel === x.fuel).factory), sd = f.sends.find(q => q.item === x.fuel); assert.ok(Math.abs(sd.burn - x.rate) < 1e-6 && sd.left < 1e-3 * x.rate, x.fuel); assert.ok(!f.sink || f.sink.byProducts.every(b => b.item !== x.fuel)); });
-  const fab = ch.factories.find(f => f.steps.some(s => s.id === FAB.id)); assert.ok(fab.hub); ch.factories.filter(f => !f.hub && !f.steps.some(s => s.water > 0)).forEach(f => assert.ok(!f.miners.some(m => m.item === W)));
+  const fab = ch.factories.find(f => f.steps.some(s => s.id === FAB.id)); assert.ok(fab.hub); ch.factories.filter(f => !f.hub && !f.steps.some(s => s.water > 0) && !ch.grid.plants.some(p => p.factory === f.letter && p.water > 0)).forEach(f => assert.ok(!f.miners.some(m => m.item === W)));
+  // Recycled Rubber ve Recycled Plastic varsa döngüyü atık reçineden başlatan makine uyduya zaten su ister: döngünün yanında kalır
+  const q = run([]).ch.factories, at = id => q.find(f => f.steps.some(s => s.id === id)), aid = at('Recipe_ResidualPlastic_C') || at('Recipe_ResidualRubber_C'); assert.ok(aid && !aid.hub && aid === at('Recipe_Alternate_Plastic_1_C') && aid.miners.some(m => m.item === W));
 });
 test('su çıkarıcısı fabrika başına kendi hızında; güç çarpanı madenci, su, Sink ve altyapıyı da çarpar', () => {
   const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), D = require('../shared/data/gamedata.js'), W = 'Desc_Water_C', P = D.machines.Build_WaterPump_C;

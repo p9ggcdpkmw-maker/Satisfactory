@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const F = require('../shared/core/freedom.js'), R = require('../shared/data/hazir-plan.js'), SL = require('../shared/core/sloops.js'), SH = require('../shared/core/shards.js');
 const st = Object.assign(F.blank(), { objective: 'best', clock: 2.5, genClock: 2.5, minerClock: 2.5, evenClock: true, allOpen: true, targets: R.check.targets, depotExtra: R.check.depotExtra, sloops: R.sloops, aug: R.aug }); // sayfanın varsayılan ayarı
 test('hazır plan: gömülü sayılar motorla aynı, Somersloop sınırı aşılmaz, kömür gücü en çok 32 santralin %100 hızdaki gücü kadar', () => {
-  const c = F.compute(st); assert.ok(c.ok, c.error);
+  const c = F.compute(st, { least: R.least }); assert.ok(c.ok, c.error); // sayfa da böyle kurar
   assert.equal(c.plan.totals.machines, R.check.machines); assert.equal(Math.round(c.plan.totals.powerMW), R.check.powerMW);
   assert.ok(SH.sloopsUsed(c.plan) + SH.augSloops(c.aug) <= SH.CAP.sloops); assert.equal(c.aug, R.aug); assert.ok(c.fuels.filter(f => f.gen === 'Build_GeneratorCoal_C').every(f => (f.count - 1) * f.clock < 32));
 });
@@ -15,7 +15,8 @@ test('amaç seçenekleri sözünü tutar: her amaç kendi ölçüsünde öteki d
   const W = require('../shared/core/world.js').resourceWeights(null), use = w => c => c.plan.raw.reduce((a, r) => a + r.rate * (w[r.item] == null ? 1 : w[r.item]), 0);
   const M = { best: c => c.plan.totals.machines + c.fuels.reduce((a, f) => a + f.count, 0), power: c => c.plan.totals.powerMW, machines: c => c.plan.totals.machines, raw: use({ Desc_Water_C: 0.05 }), scarce: use(W) };
   const R5 = Object.fromEntries(Object.keys(M).map(o => [o, F.compute(Object.assign({}, st, { objective: o }))]));
-  Object.keys(M).forEach(o => Object.keys(M).filter(k => k !== o).forEach(k => assert.ok(M[o](R5[o]) < M[o](R5[k]), `${o}: ${M[o](R5[o])}, ${k}: ${M[o](R5[k])}`)));
+  const tie = (o, k) => /^(best|machines) (best|machines)$/.test(o + ' ' + k); // en az makine de hazır tarifleri dener: varsayılanla aynı planı verebilir, ondan kötüsünü veremez
+  Object.keys(M).forEach(o => Object.keys(M).filter(k => k !== o).forEach(k => assert.ok(tie(o, k) ? M[o](R5[o]) <= M[o](R5[k]) : M[o](R5[o]) < M[o](R5[k]), `${o}: ${M[o](R5[o])}, ${k}: ${M[o](R5[k])}`)));
 });
 test('kart değişikliği: tek tarif değişince öteki Somersloop seçimlerinin çoğu yerinde kalır, bütçe aşılmaz', () => {
   const p = F.compute(st).plan, D = require('../shared/data/gamedata.js'), r = p.rows.find(x => !x.sloops && D.machines[x.machine].sloops && x.stack.machines > 2), bud = SH.sloopBudget(104, R.aug), b = SL.best(p, bud, { [r.id]: { k: 1, n: 1 } }, [R.sloops], 0, true), ids = Object.keys(R.sloops);

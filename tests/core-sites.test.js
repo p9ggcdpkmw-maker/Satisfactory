@@ -85,3 +85,10 @@ test("save'in haritasında hiç düğümü olmayan ham madde: yerleşim adını 
   const W = require('../shared/core/world.js'), iron = W.nodes.filter(n => n.res === 'Desc_OreIron_C').map(n => n.i);
   try { W.setNodes(Object.fromEntries(iron.map(i => [i, ['Desc_Stone_C', 'pure']])), null); assert.throws(() => S.layout(plan, { maxFactories: 4 }), /Iron Ore düğümü yok/); } finally { W.setNodes(null, null); }
 });
+test('dolu hat: bir düğüm en hızlı bandın en çok %95\'ini doldurur, aynı saflıktakiler eşit hızda çalışır; düğüm yetmezse sonuna kadar dolar', () => {
+  const W = require('../shared/core/world.js'), D = require('../shared/data/gamedata.js'), CU = 'Desc_OreCopper_C', of = p => W.nodes.filter(n => n.res === CU && n.type === 'node' && n.purity === p), [p1, p2] = of('pure'), [i1, i2] = of('impure');
+  const run = (rate, list) => { const a = S.nodeAlloc({ item: CU, extractor: 'Build_MinerMk3_C', rate }, { purity: null }, 2.5, list); return Object.assign(a, { out: a.list.map(n => D.machines.Build_MinerMk3_C.ex.perMin * W.MULT[n.purity] * n.clock) }); }, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' / ' + b);
+  const a = run(1500, [p1, i1, i2]); near(a.out[0], 1140); near(a.out[1], 180); near(a.out[2], 180); assert.equal(a.short, 0);
+  const b = run(1400, [p1, p2]); near(b.out[0], 700); near(b.out[1], 700); // biri 1140, öteki 260 değil
+  const c = run(1200, [p1]); near(c.out[0], 1200); assert.equal(c.short, 0); near(run(1300, [p1]).short, 100);
+});

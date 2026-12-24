@@ -21,7 +21,7 @@
   // Değer sayıysa bütün makinelere, {k: dolu yuva, n: makine} ise yalnız n makineye takılır.
   const sloopOf = (opts, r) => { const s = opts.sloops || {}, v = s[r.id] != null ? s[r.id] : s[r.m] || 0; return typeof v === 'object' ? { k: v.n > 0 ? v.k : 0, n: v.n >= 1e6 ? Infinity : v.n } : { k: v, n: Infinity }; };
   // Makine hızı: kullanıcının tarife verdiği (opts.clocks), 'best' amacında bina ve gücü en aza indiren (opts.clock en yüksek sınır), yoksa opts.clock. k: takılı Somersloop.
-  const clockAt = (opts, r, k) => (opts.clocks && opts.clocks[r.id]) || (opts.objective === 'best' ? MC.bestClock(r, k, opts.clock || 1, perMW(opts)) : opts.clock || 1);
+  const clockAt = (opts, r, k) => (opts.clocks && opts.clocks[r.id] ? MC.maxClock(r, k, opts.clocks[r.id]) : 0) /* elle verilen hız da bir bandın ya da borunun taşıdığını aşamaz */ || (opts.objective === 'best' ? MC.bestClock(r, k, opts.clock || 1, perMW(opts)) : opts.clock || 1);
   const mixOf = opts => opts.mix || { m: 1, p: 0.0022, q: 1e-3 }, perMW = opts => (mixOf(opts).c == null ? mixOf(opts).p : mixOf(opts).c); // 'best': bina, MW (santral ve yakıt binası) ve ağırlıklı hammaddenin bina cinsinden payı; c: hız seçiminde 1 MW'ın payı (verilmezse p)
   const solidOut = r => r.o.every(([i]) => D.items[i].f === 'Solid');
   const slotsOf = (opts, r) => sloopOf(opts, r).k, clockOf = (opts, r) => clockAt(opts, r, slotsOf(opts, r));
@@ -93,8 +93,8 @@
     const have = opts.have || {}, haveIds = Object.keys(have).filter(i => i in model.idx && have[i] > 0);
     const nR = model.rec.length, m = model.items.length, m0 = m + haveIds.length;
     // Kısmi Somersloop: tarifin ikinci (Somersloop'suz) sütunu; asıl sütun n makineyle sınırlı
-    const part = model.rec.map((r, j) => ({ r, j, s: sloopOf(opts, r) })).filter(x => x.s.k && x.s.n !== Infinity), p0 = nR + rawIds.length + haveIds.length, n = p0 + part.length;
-    const A = Array.from({ length: m0 + part.length }, () => new Array(n).fill(0));
+    const part = model.rec.map((r, j) => ({ r, j, s: sloopOf(opts, r) })).filter(x => x.s.k && x.s.n !== Infinity), least = model.rec.map((r, j) => ({ j, v: (opts.least || {})[r.id] })).filter(x => x.v > 0), p0 = nR + rawIds.length + haveIds.length, n = p0 + part.length; // least: { tarif: en az çalışacağı makine eşdeğeri }
+    const A = Array.from({ length: m0 + part.length + least.length }, () => new Array(n).fill(0));
     model.rec.forEach((r, j) => {
       const k = 60 / r.t;
       r.i.forEach(([i, a]) => (A[model.idx[i]][j] -= a * k));
@@ -102,11 +102,11 @@
       r.o.forEach(([i, a]) => (A[model.idx[i]][j] += a * k * am));
     });
     rawIds.forEach((i, j) => (A[model.idx[i]][nR + j] += 1));
-    const b = new Array(m0 + part.length).fill(0);
+    const b = new Array(A.length).fill(0);
     (opts.targets || []).forEach(t => (b[model.idx[t.item]] += t.rate));
     // eldeki stok: bedava ama üst sınırlı kaynak (-s >= -have)
     haveIds.forEach((i, j) => { const col = nR + rawIds.length + j; A[model.idx[i]][col] += 1; A[m + j][col] = -1; b[m + j] = -have[i]; });
-    part.forEach(({ r, j, s }, q) => { const k = 60 / r.t; r.i.forEach(([i, a]) => (A[model.idx[i]][p0 + q] -= a * k)); r.o.forEach(([i, a]) => (A[model.idx[i]][p0 + q] += a * k)); A[m0 + q][j] = -1; b[m0 + q] = -s.n * clockOf(opts, r); });
+    part.forEach(({ r, j, s }, q) => { const k = 60 / r.t; r.i.forEach(([i, a]) => (A[model.idx[i]][p0 + q] -= a * k)); r.o.forEach(([i, a]) => (A[model.idx[i]][p0 + q] += a * k)); A[m0 + q][j] = -1; b[m0 + q] = -s.n * clockOf(opts, r); }); least.forEach(({ j, v }, q) => { A[m0 + part.length + q][j] = 1; b[m0 + part.length + q] = v; });
     const c = cRec.concat(cRaw, haveIds.map(() => 0), part.map(({ r, j }) => (opts.objective === 'power' ? cRec[j] / ampOf(opts, r).powerMult : opts.objective === 'best' ? bestCost(opts, r, slotsOf(opts, r), false) : cRec[j]))), plain = {};
     // AWESOME Sink sıvı, gaz ve puansız eşya almaz: bunların fazlası hattı tıkar, o yüzden üretilen kadarı harcanır. Eldeki tariflerle olmuyorsa fazlaya izin verilir ve "yan ürün" uyarısı çıkar.
     const tight = model.items.map((_, q) => q).filter(q => { const it = D.items[model.items[q]]; return it.f !== 'Solid' || !(it.s > 0); });
@@ -161,7 +161,7 @@
     let model = buildModel(opts), S = solveModel(opts, model);
     // Hazır planda olmayan tarif 2 binadan az kazandırıyorsa ayrı hat açmaya değmez: önce hepsi birden, olmazsa en az kullanılandan başlayarak tek tek çıkarılır (kilitli tarife dokunulmaz).
     if (opts.prefer && S.r.status === 'optimal') {
-      const own = r => opts.prefer.has(r.id) || (opts.locks || {})[r.o[0][0]] === r.id, keep = new Set(), extra = () => model.rec.map((r, j) => ({ r, x: S.r.x[j] })).filter(e => e.x > EPS && !own(e.r) && !keep.has(e.r.id)).sort((p, q) => p.x - q.x).map(e => e.r.id);
+      const own = r => opts.prefer.has(r.id) || (opts.locks || {})[r.o[0][0]] === r.id || (opts.least || {})[r.id] > 0, keep = new Set(), extra = () => model.rec.map((r, j) => ({ r, x: S.r.x[j] })).filter(e => e.x > EPS && !own(e.r) && !keep.has(e.r.id)).sort((p, q) => p.x - q.x).map(e => e.r.id);
       const drop = (ids, gain) => { const o2 = Object.assign({}, opts, { forbid: (opts.forbid || []).concat(ids) }), m2 = buildModel(o2), S2 = solveModel(o2, m2), ok = S2.r.status === 'optimal' && S2.r.obj - S.r.obj < gain; if (ok) { opts = o2; model = m2; S = S2; } return ok; };
       const n0 = extra().length; if (n0 && !drop(D.recipes.filter(r => !own(r)).map(r => r.id), 2 * n0)) for (let k = 0, ex; k < 40 && (ex = extra()).length; k++) if (!drop([ex[0]], 2)) keep.add(ex[0]);
     }
@@ -185,7 +185,7 @@
       const less = opts.objective === 'best' && !(opts.clocks || {})[r.id] && { top: MC.maxClock(r, slk, opts.clock), cost: n => (MC.WEIGHT[r.m] || 1) * n + perMW(opts) * p.max * opts.powerMult * am.powerMult * n * Math.pow(x[j] / n, D.machines[r.m].exp || MC.EXP_PROD) };
       const ev = opts.evenClock && !(pl > EPS) ? MC.stackEven(x[j], ck, p100, D.machines[r.m].exp, less) : null; if (ev) { st = ev.stack; st.exact = x[j] / ck0; ck = ev.each; }
       let pw = null; // lastOver: tam makine + kesirli makine yerine, kesiri son makineye ekle (örn. 7 x %100 + 1 x %26 -> 6 x %100 + 1 x %126); Power Shard ister
-      if (opts.lastOver && !ev && !(pl > EPS)) { const n = x[j] / ck, fl = Math.floor(n + 1e-9), f = n - fl, ex = D.machines[r.m].exp; if (f > 1e-9 && fl >= 1 && (1 + f) * ck <= 2.5 + 1e-9) { st = { exact: n, full: fl - 1, frac: 1 + f, machines: fl, clockLast: 1 + f }; pw = (fl - 1) * p100 * Math.pow(ck, ex == null ? MC.EXP_PROD : ex) + p100 * Math.pow((1 + f) * ck, ex == null ? MC.EXP_PROD : ex); } }
+      if (opts.lastOver && !ev && !(pl > EPS)) { const n = x[j] / ck, fl = Math.floor(n + 1e-9), f = n - fl, ex = D.machines[r.m].exp; if (f > 1e-9 && fl >= 1 && (1 + f) * ck <= MC.maxClock(r, slk, 2.5) + 1e-9) { st = { exact: n, full: fl - 1, frac: 1 + f, machines: fl, clockLast: 1 + f }; pw = (fl - 1) * p100 * Math.pow(ck, ex == null ? MC.EXP_PROD : ex) + p100 * Math.pow((1 + f) * ck, ex == null ? MC.EXP_PROD : ex); } }
       const k = 60 / r.t;
       rows.push({ id: r.id, name: r.n, alt: !!r.alt, machine: r.m, machineName: D.machines[r.m].n, exact: x[j], stack: st,
         inputs: r.i.map(([i, a]) => ({ item: i, name: nameOf(i), rate: a * k * x[j] })),

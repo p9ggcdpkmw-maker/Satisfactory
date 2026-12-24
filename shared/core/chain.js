@@ -103,7 +103,9 @@
       // Fabrika içi bölme: gelen akış kaç banta (sıvıda boruya) bölünür, her hat kaç tüketici makineyi besler. Durum: calculated.
       ins.forEach(x => { const fl = D.items[x.item] && (D.items[x.item].f === 'Liquid' || D.items[x.item].f === 'Gas'), cap = (fl ? LG.pipes() : LG.belts()).slice(-1)[0], cons = sum(steps.filter(s => s.in.some(i => i.item === x.item)), s => s.count);
         if (cap && cons > 0) { const lines = Math.max(1, Math.ceil(x.rate / cap.perMin - 1e-9)); x.feed = { fluid: !!fl, lines, machines: cons, perLine: Math.ceil(cons / lines) }; } });
-      // Fabrikanın ortak Sink'i: yan ürün fazlası ve Depot dolunca taşanlar aynı bantta buraya gelir (hepsi taşsa bile yeter); boştayken güç çekmez, burada tam gücü sayılır.
+      // Fabrikanın ortak Sink'i, yalnız akıtılmazsa makine durduran bir şey varsa kurulur: depolanmayan fazla ya da ikinci ürünü de olan tarifin Depot'a giden ürünü. Tek ürünlü makine Depot dolunca yalnız zincir kadar çalışır, Sink istemez.
+      // Kurulduysa Depot'tan taşanlar da aynı bantta buraya gelir (hepsi taşsa bile yeter); boştayken güç çekmez, burada tam gücü sayılır.
+      const pair = new Set(steps.filter(s => s.out.length > 1).flatMap(s => s.out.map(x => x.item))); if (!sends.some(s => s.sink && (s.overToSink > EPS || s.depot > EPS && pair.has(s.item)))) sends.forEach(s => { s.sink = null; });
       const toSink = sum(sends, s => (s.sink ? Math.max(s.depotMax, s.overToSink) : 0)), sinkN = Math.ceil(toSink / SINK.itemsPerMin - 1e-9), sink = sinkN ? { count: sinkN, perMin: toSink, byProducts: sends.filter(s => s.sink && !(s.depotMax > EPS)).map(s => ({ item: s.item, name: s.name, rate: s.overToSink })), powerMW: sinkN * SINK.mw * pm } : null;
       const machines = sum(steps, s => s.count) + sum(miners, m => m.count + (m.press || 0)) + sinkN, powerMW = sum(steps, s => s.powerMW) + sum(miners, m => m.powerMW || 0) + sinkN * SINK.mw * pm;
       const names = f.raws.map(r => nm(r).replace(/ \(.*\)$/, ''));
@@ -114,7 +116,7 @@
     // Tek ortak şebeke: her fabrika kendi enerjisini yapmaz. Santraller yakıtın bulunduğu fabrikaya konur (ham madde ya da üreten satırın fabrikası), güç hattı oradan "Gelen"e gider.
     // o.fuel = freedom.compute().fuel; o.noSloopMW = Somersloop'suz toplam MW (verilirse artış ayrı satır).
     // Her santral kendi yakıtının çıktığı fabrikada (akaryakıt santrali petrol uydusunda, kömür santrali kömürün fabrikasında).
-    const grid = { consumptionMW: plan.totals.powerMW, plants: gens.map(x => ({ factory: letter(facOfFuel(x.fuel)), gen: x.gen, count: x.count, clock: x.clock, fuel: x.fuel, rate: x.rate, water: x.water })), sloopExtraMW: o.noSloopMW != null ? plan.totals.powerMW - o.noSloopMW : 0 };
+    const grid = { consumptionMW: plan.totals.powerMW, plants: gens.map(x => ({ factory: letter(facOfFuel(x.fuel)), gen: x.gen, count: x.count, clock: x.clock, fuel: x.fuel, rate: x.rate, water: x.water, start: x.start })), sloopExtraMW: o.noSloopMW != null ? plan.totals.powerMW - o.noSloopMW : 0 };
     // Santral yapım maliyeti santralin fabrikasının malzemesine eklenir (direk/boru/su çıkarıcı hâlâ dahil değil).
     gens.forEach(x => ((D.machines[x.gen] || {}).cost || []).forEach(([it, q]) => { const m = out[facOfFuel(x.fuel)].materials; m[it] = (m[it] || 0) + q * x.count; }));
     // Taşıma: fabrika konumu = madenci düğümlerinin ortalaması (where, cm). Konumsuz fabrika (montaj) için bağlı fabrikaların ortalaması. Konum yoksa transport null.

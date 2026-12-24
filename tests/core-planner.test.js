@@ -160,3 +160,14 @@ test("Somersloop'lu makine yarım kalmaz: tek hızla kurulan satır yazılan ç�
     p.rows.forEach(y => { y.outputs.forEach(q => { net[q.item] = (net[q.item] || 0) + q.rate; }); y.inputs.forEach(q => { net[q.item] = (net[q.item] || 0) - q.rate; }); });
     o.targets.forEach(t => assert.ok(net[t.item] >= t.rate - 1e-6)); Object.keys(net).filter(i => D.items[i].f !== 'Solid' && !(i in P.RAW)).forEach(i => assert.ok(Math.abs(net[i]) < 1e-6, i)); });
 });
+test('least: tarif en az istenen makine eşdeğeri kadar çalışır, hazır plan tarifi olmasa da elenmez', () => {
+  const P = require('../shared/core/planner.js'), ID = 'Recipe_ResidualRubber_C', o = { targets: [{ item: 'Desc_Rubber_C', rate: 200 }], objective: 'best', explain: false }, on = p => { const r = p.rows.find(x => x.id === ID); return r ? r.outputs[0].rate / 20 : 0; }; // Residual Rubber: makine başına 20 Rubber/dk
+  const a = P.plan(o), ids = new Set(a.rows.map(r => r.id)), b = P.plan(Object.assign({}, o, { least: { [ID]: 1.5 } })), c = P.plan(Object.assign({}, o, { prefer: ids, least: { [ID]: 1.5 } }));
+  assert.ok(on(a) < 1.5, 'bu hedefte kendiliğinden seçilmemeli'); [b, c].forEach(p => { assert.ok(p.ok && on(p) >= 1.5 - 1e-6, on(p)); assert.ok(Math.abs(p.rows.reduce((q, r) => q + r.outputs.concat(r.inputs.map(i => ({ item: i.item, rate: -i.rate }))).filter(x => x.item === 'Desc_Rubber_C').reduce((s, x) => s + x.rate, 0), 0) - 200) < 1e-3); });
+});
+
+test('elle verilen makine hızı bir bandın ya da borunun taşıdığını aşamaz', () => {
+  const id = 'Recipe_Alternate_RocketFuel_Nitro_C', o = { targets: [{ item: 'Desc_RocketFuel_C', rate: 700 }], objective: 'best', clock: 2.5, locks: { Desc_RocketFuel_C: id }, sloops: { [id]: 4 } }, per = p => { const r = p.rows.find(x => x.id === id); return r.outputs[0].rate / r.stack.machines; };
+  const p = P.plan(Object.assign({ clocks: { [id]: 2.5 } }, o)); assert.ok(p.ok); assert.ok(per(p) <= 600 + 1e-6, 'boru 600 m³/dk taşır: ' + per(p)); // sınırsız hesapta tek makine 700 verirdi
+  assert.ok(P.plan(Object.assign({ clocks: { [id]: 1 } }, o)).rows.find(x => x.id === id).stack.machines >= 3, 'sınırın altındaki hıza dokunulmaz');
+});

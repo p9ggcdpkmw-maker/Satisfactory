@@ -108,6 +108,7 @@
  ],
  "sloops": {},
  "clocks": {},
+ "least": {},
  "rows": [],
  "used": 0,
  "main": {
@@ -119,9 +120,8 @@
    255,
    257,
    270,
+   278,
    322,
-   323,
-   324,
    340,
    470,
    471,
@@ -135,7 +135,7 @@
     "letter": "A",
     "x": -210300,
     "y": 94900,
-    "sizeM": 325
+    "sizeM": 321
    },
    {
     "letter": "B",
@@ -150,10 +150,10 @@
     "sizeM": 254
    }
   ],
-  "shards": 456
+  "shards": 457
  },
  "site": {
-  "sig": "[[\"Recipe_AILimiter_C\",\"Recipe_AlienDNACapsule_C\",\"Recipe_AlienPowerFuel_C\",\"Recipe_Alternate_AdheredIronPlate_C\",\"Recipe_Alternate_AutomatedMiner_C\",\"Recipe_Alternate_CokeSteelIngot_C\",\"Recipe_Alternate_CopperIngot_Leached_C\",\"Recipe_Alternate_CrystalOscillator_C\",\"Recipe_Alternate_DarkMatter_Trap_C\",\"Recipe_Alternate_Diamond_OilBased_C\",\"Recipe_Alternate_ElectrodeCircuitBoard_C\",\"Recipe_Alternate_EncasedIndustrialBeam_C\",\"Recipe_Alternate_FertileUranium_C\",\"Recipe_Alternate_HeatFusedFrame_C\",\"Recipe_Alternate_HighSpeedConnector_C\",\"Recipe_Alternate_ModularFrameHeavy_C\",\"Recipe_Alternate_PlutoniumFuelUnit_C\",\"Recipe_Alternate_PureIronIngot_C\",\"Recipe_Alternate_Quickwire_C\",\"Recipe_Alternate_RadioControlUnit_1_C\",\"Recipe_Alternate_RubberConcrete_C\",\"Recipe_Alternate_SteamedCopperSheet_C\",\"Recipe_Alternate_SteelCanister_C\",\"Recipe_Alternate_SteelPipe_Molded_C\",\"Recipe_Alternate_TurboBlendFuel_C\",\"Recipe_AluminaSolution_C\",\"Recipe_AluminumCasing_C\",\"Recipe_AluminumScrap_C\",\"Recipe_AluminumSheet_C\",\"Recipe_Battery_C\",\"Recipe_Biofuel_C\",\"Recipe_Biomass_Wood_C\",\"Recipe_CartridgeChaos_C\",\"Recipe_CartridgeSmart_C\",\"Recipe_Cartridge_C\",\"Recipe_CopperDust_C\",\"Recipe_ElectromagneticControlRod_C\",\"Recipe_Fabric_C\",\"Recipe_FicsiteIngot_CAT_C\",\"Recipe_FicsiteMesh_C\",\"Recipe_FicsoniumFuelRod_C\",\"Recipe_Ficsonium_C\",\"Recipe_FilterGasMask_C\",\"Recipe_FilterHazmat_C\",\"Recipe_Fuel_C\",\"Recipe_GasTank_C\",\"Recipe_GunpowderMK2_C\",\"Recipe_Gunpowder_C\",\"Recipe_HeatSink_C\",\"Recipe_IngotCaterium_C\",\"Recipe_IngotSAM_C\",\"Recipe_IonizedFuel_C\",\"Recipe_IronPlate_C\",\"Recipe_IronRod_C\",\"Recipe_LiquidBiofuel_C\",\"Recipe_ModularFrame_C\",\"Recipe_NitricAcid_C\",\"Recipe_Nitrogen_Bauxite_C\",\"Recipe_NobeliskCluster_C\",\"Recipe_NobeliskGas_C\",\"Recipe_NobeliskNuke_C\",\"Recipe_NobeliskShockwave_C\",\"Recipe_Nobelisk_C\",\"Recipe_NuclearFuelRod_C\",\"Recipe_PackagedAlumina_C\",\"Recipe_PackagedBiofuel_C\",\"Recipe_PackagedCrudeOil_C\",\"Recipe_PackagedIonizedFuel_C\",\"Recipe_PackagedNitricAcid_C\",\"Recipe_PackagedNitrogen_C\",\"Recipe_PackagedOilResidue_C\",\"Recipe_PackagedRocketFuel_C\",\"Recipe_PackagedSulfuricAcid_C\",\"Recipe_PackagedTurboFuel_C\",\"Recipe_PackagedWater_C\",\"Recipe_PetroleumCoke_C\",\"Recipe_PlutoniumCell_C\",\"Recipe_Plutonium_C\",\"Recipe_PressureConversionCube_C\",\"Recipe_Protein_Spitter_C\",\"Recipe_PureAluminumIngot_C\",\"Recipe_QuantumEnergy_C\",\"Recipe_QuartzCrystal_C\",\"Recipe_Rebar_Explosive_C\",\"Recipe_Rebar_Spreadshot_C\",\"Recipe_Rebar_Stunshot_C\",\"Recipe_ResidualFuel_C\",\"Recipe_RocketFuel_C\",\"Recipe_Rubber_C\",\"Recipe_SAMFluctuator_C\",\"Recipe_SingularityCell_C\",\"Recipe_SpaceElevatorPart_9_C\",\"Recipe_SpikedRebar_C\",\"Recipe_Stator_C\",\"Recipe_SulfuricAcid_C\",\"Recipe_SuperpositionOscillator_C\",\"Recipe_SyntheticPowerShard_C\",\"Recipe_TimeCrystal_C\",\"Recipe_UraniumCell_C\",\"Recipe_Wire_C\",\"Yak_Plutonyum\",\"Yak_Uranyum\"],[\"Desc_Coal_C\",\"Desc_LiquidOil_C\",\"Desc_OreBauxite_C\",\"Desc_OreCopper_C\",\"Desc_OreGold_C\",\"Desc_OreIron_C\",\"Desc_OreUranium_C\",\"Desc_RawQuartz_C\",\"Desc_SAM_C\",\"Desc_Stone_C\",\"Desc_Sulfur_C\"],2,[],null,1.5,null,false,\",0,16,7,255128080\"]",
+  "sig": "[[\"Recipe_AILimiter_C\",\"Recipe_AlienDNACapsule_C\",\"Recipe_AlienPowerFuel_C\",\"Recipe_Alternate_AdheredIronPlate_C\",\"Recipe_Alternate_AutomatedMiner_C\",\"Recipe_Alternate_CokeSteelIngot_C\",\"Recipe_Alternate_CopperIngot_Leached_C\",\"Recipe_Alternate_CrystalOscillator_C\",\"Recipe_Alternate_DarkMatter_Trap_C\",\"Recipe_Alternate_Diamond_OilBased_C\",\"Recipe_Alternate_ElectrodeCircuitBoard_C\",\"Recipe_Alternate_EncasedIndustrialBeam_C\",\"Recipe_Alternate_FertileUranium_C\",\"Recipe_Alternate_HeatFusedFrame_C\",\"Recipe_Alternate_HighSpeedConnector_C\",\"Recipe_Alternate_ModularFrameHeavy_C\",\"Recipe_Alternate_PlutoniumFuelUnit_C\",\"Recipe_Alternate_PureIronIngot_C\",\"Recipe_Alternate_Quickwire_C\",\"Recipe_Alternate_RadioControlUnit_1_C\",\"Recipe_Alternate_RubberConcrete_C\",\"Recipe_Alternate_SteamedCopperSheet_C\",\"Recipe_Alternate_SteelCanister_C\",\"Recipe_Alternate_SteelPipe_Molded_C\",\"Recipe_Alternate_TurboBlendFuel_C\",\"Recipe_AluminaSolution_C\",\"Recipe_AluminumCasing_C\",\"Recipe_AluminumScrap_C\",\"Recipe_AluminumSheet_C\",\"Recipe_Battery_C\",\"Recipe_Biofuel_C\",\"Recipe_Biomass_Wood_C\",\"Recipe_CartridgeChaos_C\",\"Recipe_CartridgeSmart_C\",\"Recipe_Cartridge_C\",\"Recipe_CopperDust_C\",\"Recipe_ElectromagneticControlRod_C\",\"Recipe_Fabric_C\",\"Recipe_FicsiteIngot_CAT_C\",\"Recipe_FicsiteMesh_C\",\"Recipe_FicsoniumFuelRod_C\",\"Recipe_Ficsonium_C\",\"Recipe_FilterGasMask_C\",\"Recipe_FilterHazmat_C\",\"Recipe_Fuel_C\",\"Recipe_GasTank_C\",\"Recipe_GunpowderMK2_C\",\"Recipe_Gunpowder_C\",\"Recipe_HeatSink_C\",\"Recipe_IngotCaterium_C\",\"Recipe_IngotSAM_C\",\"Recipe_IonizedFuel_C\",\"Recipe_IronPlate_C\",\"Recipe_IronRod_C\",\"Recipe_LiquidBiofuel_C\",\"Recipe_ModularFrame_C\",\"Recipe_NitricAcid_C\",\"Recipe_Nitrogen_Bauxite_C\",\"Recipe_NobeliskCluster_C\",\"Recipe_NobeliskGas_C\",\"Recipe_NobeliskNuke_C\",\"Recipe_NobeliskShockwave_C\",\"Recipe_Nobelisk_C\",\"Recipe_NuclearFuelRod_C\",\"Recipe_PackagedAlumina_C\",\"Recipe_PackagedBiofuel_C\",\"Recipe_PackagedCrudeOil_C\",\"Recipe_PackagedIonizedFuel_C\",\"Recipe_PackagedNitricAcid_C\",\"Recipe_PackagedNitrogen_C\",\"Recipe_PackagedOilResidue_C\",\"Recipe_PackagedRocketFuel_C\",\"Recipe_PackagedSulfuricAcid_C\",\"Recipe_PackagedTurboFuel_C\",\"Recipe_PackagedWater_C\",\"Recipe_PetroleumCoke_C\",\"Recipe_PlutoniumCell_C\",\"Recipe_Plutonium_C\",\"Recipe_PressureConversionCube_C\",\"Recipe_Protein_Spitter_C\",\"Recipe_PureAluminumIngot_C\",\"Recipe_QuantumEnergy_C\",\"Recipe_QuartzCrystal_C\",\"Recipe_Rebar_Explosive_C\",\"Recipe_Rebar_Spreadshot_C\",\"Recipe_Rebar_Stunshot_C\",\"Recipe_ResidualFuel_C\",\"Recipe_RocketFuel_C\",\"Recipe_Rubber_C\",\"Recipe_SAMFluctuator_C\",\"Recipe_SingularityCell_C\",\"Recipe_SpaceElevatorPart_9_C\",\"Recipe_SpikedRebar_C\",\"Recipe_Stator_C\",\"Recipe_SulfuricAcid_C\",\"Recipe_SuperpositionOscillator_C\",\"Recipe_SyntheticPowerShard_C\",\"Recipe_TimeCrystal_C\",\"Recipe_UraniumCell_C\",\"Recipe_Wire_C\",\"Yak_Plutonyum\",\"Yak_Uranyum\"],[\"Desc_Coal_C\",\"Desc_LiquidOil_C\",\"Desc_OreBauxite_C\",\"Desc_OreCopper_C\",\"Desc_OreGold_C\",\"Desc_OreIron_C\",\"Desc_OreUranium_C\",\"Desc_RawQuartz_C\",\"Desc_SAM_C\",\"Desc_Stone_C\",\"Desc_Sulfur_C\"],2,[],null,1.5,null,false,\",0,15,7,342362001\"]",
   "labels": [
    "X4Y3",
    "X3Y2"
@@ -244,7 +244,7 @@
   ],
   "limit": 300
  },
- "map": ",0,16,7,255128080|300|-210300,94900,325;-261100,94900,254;-210300,44100,254",
+ "map": ",0,15,7,342362001|300|-210300,94900,321;-261100,94900,254;-210300,44100,254",
  "check": {
   "rows": 102,
   "machines": 116,

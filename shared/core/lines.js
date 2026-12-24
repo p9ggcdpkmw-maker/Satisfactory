@@ -54,20 +54,23 @@
   // Yakıtın santrallere yettiği Tier: yakıtı iki tarif farklı Tier'larda yapıyorsa azı erken, gerisi geç gelir; santraller hepsi gelince kurulur.
   const fueledAt = (p, facs, tier) => { const at = (key, t) => sum(facs, f => sum(f.steps, s => (tier[f.letter + s.n] <= t ? sum(s[key].filter(x => x.item === p.fuel), x => x.rate) : 0))), ts = [...new Set(facs.flatMap(f => f.steps.filter(s => s.out.some(o => o.item === p.fuel)).map(s => tier[f.letter + s.n])))].sort((a, b) => a - b); return ts.find(t => at('out', t) - at('in', t) >= p.rate * (1 - 1e-6)) || ts.pop() || 0; };
   // Santral, kendisi açılmış ve yakıtı yettiği Tier'da kurulur; yakıt istemeyen güç artırıcı, yapım malzemesi üretilebildiğinde.
-  const plantTier = (p, facs, tier) => Math.max(openTier(p.gen), ...(p.fuel ? [fueledAt(p, facs, tier)] : (DATA().machines[p.gen].cost || []).map(c => madeAt(c[0], facs, tier))));
+  const plantTier = (p, facs, tier) => Math.max(openTier(p.gen), ...(p.start ? [] : p.fuel ? [fueledAt(p, facs, tier)] : (DATA().machines[p.gen].cost || []).map(c => madeAt(c[0], facs, tier))));
+  // Yan ürün yakan santral (start: { fuel, rate }) o yan ürün gelene dek kömür yakar: asıl santralden önce öbür kömür santralleriyle tek gruptur.
+  const early = plants => plants.reduce((r, p) => { const x = Object.assign({}, p, p.start, { start: null }), o = x.fuel && r.find(q => q.gen === x.gen && q.fuel === x.fuel && q.factory === x.factory); if (o) ['count', 'rate', 'water'].forEach(k => { o[k] += x[k]; }); else r.push(x); return r; }, []);
   function stages(facs, plants) {
     const G = guide(), all = facs.flatMap(f => f.steps.map(s => ({ k: f.letter + s.n, s }))), by = {}, uses = {}, tier = {}, dig = {};
     facs.forEach(f => f.miners.forEach(m => { dig[m.item] = openTier(m.extractorId); }));
     all.forEach(x => { x.s.in.forEach(i => (uses[i.item] = uses[i.item] || []).push(x.k)); x.s.out.forEach(o => (by[o.item] = by[o.item] || []).push(x.k)); tier[x.k] = Math.max(openTier(x.s.machineId), G.recipeTier(x.s.id) || 0, x.s.water > EPS ? dig[WATER] || 0 : 0); });
     const first = (map, i) => { const a = (map[i] || []).map(k => tier[k]).concat(map === by && dig[i] != null ? [dig[i]] : []); return a.length ? Math.min(...a) : 0; };
-    // supplyMW: nükleer santral (yalnız ek plan) atığını harcayan adımdan önce kurulmaz, yoksa atık birikir
-    for (let ch = true; ch;) { ch = false; all.forEach(x => { const t = Math.max(tier[x.k], ...x.s.in.map(i => first(by, i.item)), ...(x.s.supplyMW ? x.s.out.map(o => first(uses, o.item)) : [])); if (t > tier[x.k]) { tier[x.k] = t; ch = true; } }); }
-    const burn = (plants || []).filter(p => p.fuel), main = burn.slice().sort((a, b) => plantMW(b) - plantMW(a))[0] || null, mainTier = main ? plantTier(main, facs, tier) : null, fuel = { steps: new Set(), raws: new Set() }, own = {};
+    // supplyMW: nükleer santral (yalnız ek plan) atığını harcayan adımdan önce kurulmaz, yoksa atık birikir. Sıvı çıktı da Sink'e gitmez: onu harcayan ilk adım kurulana dek makine dolup durur (Heavy Oil Residue, Diluted Fuel'i bekler).
+    for (let ch = true; ch;) { ch = false; all.forEach(x => { const t = Math.max(tier[x.k], ...x.s.in.map(i => first(by, i.item)), ...x.s.out.filter(o => x.s.supplyMW || !solid(o.item)).map(o => first(uses, o.item))); if (t > tier[x.k]) { tier[x.k] = t; ch = true; } }); }
+    const burn = (plants || []).filter(p => p.fuel), main = burn.filter(p => !p.start).sort((a, b) => plantMW(b) - plantMW(a))[0] || null, mainTier = main ? plantTier(main, facs, tier) : null, fuel = { steps: new Set(), raws: new Set() }, own = {};
     if (main) for (let q = [main.fuel]; q.length;) { const i = q.pop(); if (dig[i] != null) fuel.raws.add(i); (by[i] || []).forEach(k => { if (fuel.steps.has(k)) return; fuel.steps.add(k); q.push(...all.find(x => x.k === k).s.in.map(y => y.item)); }); }
     fuel.raws.forEach(i => { if (mainTier > 0 && dig[i] === mainTier) own[i] = mainTier; });
-    burn.forEach(p => { if (dig[p.fuel] == null) return; const t = plantTier(p, facs, tier); [p.fuel, ...(p.water > EPS ? [WATER] : [])].forEach(i => { if (dig[i] != null) own[i] = Math.min(own[i] || 99, t); }); }); const back = loops(facs, tier);
+    early(burn).forEach(p => { if (dig[p.fuel] == null) return; const t = plantTier(p, facs, tier); [p.fuel, ...(p.water > EPS ? [WATER] : [])].forEach(i => { const k = i === WATER ? p.factory + i : i; if (dig[i] != null) own[k] = Math.min(own[k] || 99, t); }); }); // su: yalnız santralin kendi fabrikasındaki çıkarıcı
+    const back = loops(facs, tier);
     const lead = (f, l) => /^maden:/.test(l.id) || (main && l.tier === mainTier && l.steps.some(s => fuel.steps.has(f.letter + s.n)));
-    const byFac = {}; facs.forEach(f => { const left = split(f, s => tier[f.letter + s.n], i => own[i], back.filter(b => b.letter === f.letter)).map(l => Object.assign(l, { tier: +(l.id.split(':')[1] || 0), title: /^maden:/.test(l.id) ? 'Santral için ' + l.miners.map(k => f.miners[k].name.replace(/ \(.*\)$/, '')).join(' ve ') : l.title || f.name })), out = byFac[f.letter] = [];
+    const byFac = {}; facs.forEach(f => { const left = split(f, s => tier[f.letter + s.n], i => own[i === WATER ? f.letter + i : i], back.filter(b => b.letter === f.letter)).map(l => Object.assign(l, { tier: +(l.id.split(':')[1] || 0), title: /^maden:/.test(l.id) ? 'Santral için ' + l.miners.map(k => f.miners[k].name.replace(/ \(.*\)$/, '')).join(' ve ') : l.title || f.name })), out = byFac[f.letter] = [];
       while (left.length) { const t = left[0].tier, n = left.map(x => x.tier > t ? Infinity : x.ins.filter(i => !i.back && left.some(y => y.id === i.from && y.tier === t)).length - (lead(f, x) ? 1e3 : 0)); out.push(left.splice(n.indexOf(Math.min(...n)), 1)[0]); } });
     return { tier, byFac, main, mainTier, fuel, back };
   }
@@ -78,10 +81,10 @@
   // full = hepsi baştan asıl hızında kurulsaydı asıl santralden hemen önce gerekecek güç. Durum: calculated.
   // start = { frac, plants, needMW, steps: { adım: { n, clock } }, raws: { ham madde: asıl hızının payı } }: yakıt zincirini eldeki güçle ilk çalıştırma ve onun beslediği santraller; raws yalnız ilk kez o gün açılan madenler. Zincirin yeni adımları first'e de yazılır. startGap: start yoksa en kısık başlangıç için eksik güç (MW).
   function ramp(facs, S, plants, o) {
-    o = o || {}; const M = DATA().machines, T = S.main ? S.mainTier : 0, tg = o.targets || {}, pk = o.peak || (() => 1), miners = facs.flatMap(f => f.miners), all = facs.flatMap(f => f.steps.map(s => ({ k: f.letter + s.n, s, t: S.tier[f.letter + s.n], mw: s.powerMW * pk(s) }))), on = all.filter(x => x.t < T), gens = plants.map(p => ({ p, t: plantTier(p, facs, S.tier) }));
+    o = o || {}; const M = DATA().machines, T = S.main ? S.mainTier : 0, tg = o.targets || {}, pk = o.peak || (() => 1), miners = facs.flatMap(f => f.miners.map(m => Object.assign({ l: f.letter }, m))), all = facs.flatMap(f => f.steps.map(s => ({ k: f.letter + s.n, l: f.letter, s, t: S.tier[f.letter + s.n], mw: s.powerMW * pk(s) }))), on = all.filter(x => x.t < T), at = ps => ps.map(p => ({ p, t: plantTier(p, facs, S.tier) })), late = at(plants), soon = at(early(plants)), gens = t => (t < T ? soon : late).filter(x => x.t <= t);
     // steps adımlarının ve burn santrallerinin çektiği eşya ve su; f: adım -> çalışma payı. useAt: Tier t bitince kurulu olanlar
-    const useOf = (steps, burn, f) => { const n = {}, add = (i, v) => { n[i] = (n[i] || 0) + v; }; burn.forEach(({ p, k }) => { add(p.fuel, p.rate * k); add(WATER, (p.water || 0) * k); }); steps.forEach(x => { x.s.in.forEach(i => add(i.item, i.rate * f(x))); add(WATER, (x.s.water || 0) * f(x)); }); return n; };
-    const burnAt = (t, run) => gens.filter(x => x.p.fuel && x.t <= t).map(({ p }) => ({ p, k: run ? run(p, t) : 1 })), useAt = (t, f, run) => useOf(all.filter(x => x.t <= t), burnAt(t, run), f), dug = new Set(miners.map(m => m.item));
+    const useOf = (steps, burn, f) => { const n = {}, add = (i, v) => { n[i] = (n[i] || 0) + v; }, wet = (l, v) => { add(WATER, v); add(l + WATER, v); }; burn.forEach(({ p, k }) => { add(p.fuel, p.rate * k); wet(p.factory, (p.water || 0) * k); }); steps.forEach(x => { x.s.in.forEach(i => add(i.item, i.rate * f(x))); wet(x.l, (x.s.water || 0) * f(x)); }); return n; }; // su her fabrikada ayrı çıkar: toplamı WATER, fabrikanınki harf + WATER
+    const burnAt = (t, run) => gens(t).filter(x => x.p.fuel).map(({ p }) => ({ p, k: run ? run(p, t) : 1 })), useAt = (t, f, run) => useOf(all.filter(x => x.t <= t), burnAt(t, run), f), dug = new Set(miners.map(m => m.item));
     // Yalnız burn santrallerine ve Depot payına yetecek çalışma: her adımın payı, makine adedi, hızı ve gücü (null: iş yok)
     const least = (steps, burn) => { const d = {}, duty = x => d[x.k], madeOf = f => { const n = {}; steps.forEach(x => x.s.out.forEach(q => { n[q.item] = (n[q.item] || 0) + q.rate * f(x); })); return n; }, cap = madeOf(() => 1), full = useOf(steps, burn, () => 1); steps.forEach(x => { d[x.k] = 0; });
       // Sıvı fazlası Sink'e gidemez: onu harcayan adım en az üretildiği kadar çalışır (Silica için çalışan Alumina Solution, Aluminum Scrap'i de çalıştırır).
@@ -90,12 +93,12 @@
         const n = Math.max(1, Math.ceil(q / s.clock - 1e-9)), clock = Math.max(0.01, q / n); first[x.k] = { n, clock }; mw[x.k] = x.mw * n * Math.pow(clock, e) / (s.full * Math.pow(s.clock, e) + Math.pow(tail, e)); }); return { duty, first, mw }; };
     const { duty, first, mw: mw1 } = least(on, burnAt(T - 1)), full = useAt(T - 1, () => 1);
     // Madenciler: ihtiyaca yeten kadar bina (asıl hızında); Sink fabrikanın ilk adımıyla (Tier 2'den itibaren)
-    const dig = n => sum(miners, m => (m.powerMW && m.rate > EPS ? m.powerMW * Math.min(1, Math.ceil((n[m.item] || 0) / m.rate * m.count - 1e-6) / m.count) : 0)), sinks = t => sum(facs, f => (f.sink && t >= 2 && f.steps.some(s => S.tier[f.letter + s.n] <= t) ? f.sink.powerMW : 0)), need = [], have = [], fed = [];
+    const dig1 = (m, n) => (m.powerMW && m.rate > EPS ? m.powerMW * Math.min(1, Math.ceil((n[m.item === WATER ? m.l + WATER : m.item] || 0) / m.rate * m.count - 1e-6) / m.count) : 0), dig = n => sum(miners, m => dig1(m, n)), sinks = t => sum(facs, f => (f.sink && t >= 2 && f.steps.some(s => S.tier[f.letter + s.n] <= t) ? f.sink.powerMW : 0)), need = [], have = [], fed = [];
     // Tier t'nin donanımı: açık olanların en hızlısı; spots: ham maddenin düğümleri, %100 hızda ve en çok kaç /dk verir
     const best = (re, rate, t) => Object.keys(M).filter(k => re.test(k) && openAt(k) <= t).map(k => M[k]).sort((a, b) => rate(b) - rate(a))[0], spots = (m, t) => { const belt = best(/^Build_ConveyorBeltMk/, x => x.perMin, t).perMin, d = best(/^Build_MinerMk/, x => x.ex.perMin, t); return (solid(m.item) && m.where || []).map(w => { const full = d.ex.perMin * (PURITY[w.purity] || 1); return { d, full, max: Math.min(belt, full * (o.minerClock || 2.5)) }; }).sort((a, b) => b.full - a.full); };
     const run = (p, t) => { const s = t < T ? miners.filter(m => m.item === p.fuel).flatMap(m => spots(m, t)) : []; return s.length ? Math.min(p.count, Math.max(0, Math.floor((sum(s, x => x.max) - (useAt(t, duty, () => 0)[p.fuel] || 0)) / (p.rate / p.count) + 1e-9))) / p.count : 1; };
-    const digNow = (n, t) => sum(miners, m => { const s = spots(m, t); if (!s.length) return dig({ [m.item]: n[m.item] }); return sum(s, x => { const v = Math.min(n[m.item] || 0, x.max); n[m.item] -= v; return v > EPS ? x.d.mw * Math.pow(v / x.full, x.d.exp || 1.321929) : 0; }); });
-    for (let t = 0; t <= 9; t++) { const up = gens.filter(x => x.t <= t), b = up.map(x => M[x.p.gen].boost && { n: x.p.count, b: M[x.p.gen].boost }).filter(Boolean);
+    const digNow = (n, t) => sum(miners, m => { const s = spots(m, t); if (!s.length) return dig1(m, n); return sum(s, x => { const v = Math.min(n[m.item] || 0, x.max); n[m.item] -= v; return v > EPS ? x.d.mw * Math.pow(v / x.full, x.d.exp || 1.321929) : 0; }); });
+    for (let t = 0; t <= 9; t++) { const up = gens(t), b = up.map(x => M[x.p.gen].boost && { n: x.p.count, b: M[x.p.gen].boost }).filter(Boolean);
       have[t] = (sum(up.filter(x => x.p.fuel), x => plantMW(x.p) * run(x.p, t)) + sum(all.filter(x => x.t <= t), x => x.s.supplyMW || 0) + (o.installed || 0) + sum(b, x => x.n * x.b.mw)) * (1 + sum(b, x => x.n * x.b.pct)); fed[t] = Math.round(sum(up.filter(x => solid(x.p.fuel)), x => x.p.count * run(x.p, t)));
       need[t] = t < T ? sum(all.filter(x => x.t <= t), x => mw1[x.k]) + digNow(useAt(t, duty, run), t) + sinks(t) : sum(all.filter(x => x.t <= t), x => x.mw) + dig(useAt(t, () => 1)) + sinks(t) + (o.extra || 0); }
     const all1 = T > 0 ? sum(on, x => x.mw) + dig(full) + sinks(T - 1) : 0; if (T > 0 && all1 <= have[T - 1]) return ramp(facs, Object.assign({}, S, { main: null }), plants, o); // kurulu güç (save) hepsine yetiyor: azaltmaya gerek yok
@@ -117,17 +120,27 @@
       return out.map(x => ({ letter: x.letter, item: x.item, rate: x.rate, from: x.from, to: x.to, take: got[x.to + '|' + x.item], fresh: x.use - got[x.to + '|' + x.item] })); });
   }
   // Birbirini besleyen adımlar (Recycled Rubber, Recycled Plastic) ham maddeden kendi kendine başlayamaz: ilk çalıştırmada elle bir miktar konur ve döngüye giden hat hep önce beslenir (dışarı eşit bölünürse döngü söner; zaman benzetimiyle görüldü).
-  // Dönen: [{ item, into: 'B5', steps: ['B4', 'B5'], recipe }]; into: elle konacak makine, recipe: tohumu ham maddeden yapan standart tarif (yoksa null). Az sayıda tohum: her turda takılan adımların en çoğunu açan katı eşya.
+  // Dönen: [{ item, by, into: 'B5', steps: ['B4', 'B5'], recipe }]; by: tohumu döngünün dışından veren adım (Residual Rubber; yoksa null, elle konur), into: elle konacak makine, recipe: tohumu ham maddeden yapan standart tarif (yoksa null). Az sayıda tohum: her turda takılan adımların en çoğunu açan katı eşya.
   function seeds(facs) {
-    const all = facs.flatMap(f => f.steps.map(s => ({ k: f.letter + s.n, i: s.in.map(x => x.item), o: s.out.map(x => x.item) }))), raw = [WATER, ...facs.flatMap(f => f.miners.map(m => m.item))], out = [];
+    const every = facs.flatMap(f => f.steps.map(s => ({ k: f.letter + s.n, i: s.in.map(x => x.item), o: s.out.map(x => x.item) }))), raw = [WATER, ...facs.flatMap(f => f.miners.map(m => m.item))], out = [];
+    const after = x => { const seen = new Set(), q = [x]; while (q.length) { const a = q.pop(); every.forEach(y => { if (!seen.has(y) && y.i.some(i => a.o.includes(i))) { seen.add(y); q.push(y); } }); } return seen; }, twin = x => every.filter(y => y !== x && y.o[0] === x.o[0]), aid = every.filter(x => x.o.length === 1 && twin(x).length && !after(x).has(x) && twin(x).some(y => after(y).has(y))), all = every.filter(x => !aid.includes(x)); // aid: döngüdeki bir eşyayı dışarıdan da yapanlar; onlarsız ne takılıyor, ona bakılır
     const open = extra => { const ok = new Set(raw.concat(extra)); for (let ch = true; ch;) { ch = false; all.forEach(x => { if (x.i.every(i => ok.has(i))) x.o.forEach(o => { if (!ok.has(o)) { ok.add(o); ch = true; } }); }); } return ok; };
     const reach = (a, b) => { const seen = new Set([a]), q = [a]; while (q.length) { const x = q.pop(); all.forEach(y => { if (!seen.has(y) && y.i.some(i => x.o.includes(i))) { seen.add(y); q.push(y); } }); } return seen.has(b); };
     for (;;) { const ok = open(out.map(x => x.item)), stuck = all.filter(x => !x.i.every(i => ok.has(i))), made = new Set(all.flatMap(x => x.o)), c = [...new Set(stuck.flatMap(x => x.i))].filter(i => !ok.has(i) && made.has(i) && solid(i)); if (!c.length) break;
       const item = c.map(i => [i, open(out.map(x => x.item).concat(i)).size]).sort((a, b) => b[1] - a[1])[0][0], ring = all.filter(x => x.o.includes(item)).flatMap(m => all.filter(x => reach(m, x) && reach(x, m))), std = DATA().recipes.find(r => !r.alt && r.o[0][0] === item && r.i.every(([i]) => raw.includes(i)));
-      const now = open(out.map(x => x.item).concat(item)), into = ring.find(x => x.i.includes(item) && x.i.every(i => ok.has(i) || i === item)) || ring.find(x => x.i.includes(item) && x.i.every(i => now.has(i))); out.push({ item, into: into ? into.k : null, steps: [...new Set(ring.map(x => x.k))], recipe: std ? std.n : null }); }
+      const now = open(out.map(x => x.item).concat(item)), into = ring.find(x => x.i.includes(item) && x.i.every(i => ok.has(i) || i === item)) || ring.find(x => x.i.includes(item) && x.i.every(i => now.has(i))); const by = aid.find(x => x.o[0] === item && x.i.every(i => ok.has(i))); out.push({ item, by: by ? by.k : null, into: into ? into.k : null, steps: [...new Set(ring.map(x => x.k))], recipe: std ? std.n : null }); }
     return out;
   }
-  const api = { split, stages, ramp, loops, seeds, plantTier, TITLES, OF };
+  // Plan oyun sonu içindir, ilk Tier'ları beslemez: milestone'ların ve Uzay Asansörü fazlarının istediği bazı eşyalar planda ancak sonraki Tier'larda üretilir. O zamana dek onları oyuncunun başlangıç üssü yapar.
+  // done: save'de açılmış şematikler (yoksa boş). Dönen: [{ item, need, tier }]; need: ilk istendiği Tier, tier: planda ilk üretildiği Tier.
+  function late(facs, tier, done) {
+    const has = new Set(done || []), M = DATA().schematics.filter(m => m.t === 'Milestone'), top = Math.max(0, ...M.filter(m => has.has(m.id)).map(m => m.tier)), need = {}, at = {}, ask = (i, t) => { need[i] = Math.min(i in need ? need[i] : 99, t); };
+    M.forEach(m => { if (!has.has(m.id)) m.cost.forEach(c => ask(c[0], m.tier)); });
+    (g.SFSpaceElevator || require('../data/space-elevator.js')).PHASES.forEach(p => { const t = +(/^Tier (\d+)/.exec(p.unlocks) || [])[1]; if (t > top) Object.keys(p.cost).forEach(i => ask(i, t - 1)); }); // faz, açtığı Tier'dan önce teslim edilir
+    facs.forEach(f => f.steps.forEach(s => s.out.forEach(o => { at[o.item] = Math.min(o.item in at ? at[o.item] : 99, tier[f.letter + s.n]); })));
+    return Object.keys(need).filter(i => at[i] > need[i]).map(i => ({ item: i, need: need[i], tier: at[i] })).sort((a, b) => a.tier - b.tier || a.need - b.need);
+  }
+  const api = { split, stages, ramp, loops, seeds, late, plantTier, early, TITLES, OF };
   g.SFCore = g.SFCore || {}; g.SFCore.lines = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

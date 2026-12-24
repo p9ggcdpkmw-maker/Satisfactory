@@ -53,7 +53,9 @@
     if (o.anchor && o.anchor.rate > 0) { const sum = {}; stages.forEach(s => Object.entries(s.items).forEach(([i, n]) => { if (n > EPS) sum[i] = (sum[i] || 0) + n; })); const qa = sum[o.anchor.item];
       if (qa > EPS) { perQ = o.anchor.rate / qa; Object.keys(sum).forEach(i => { peak[i] = { stage: 'çapa', kind: 'çapa', q: sum[i], rate: sum[i] * perQ }; }); } }
     if (o.milestones) { const open = new Set(o.unlocked || []), need = {}; D.schematics.filter(x => x.t === 'MAM' && !open.has(x.id)).forEach(x => x.cost.forEach(([i, n]) => { if (PARTS.includes(i)) need[i] = (need[i] || 0) + n; }));
-      Object.keys(need).forEach(i => { if (!peak[i]) peak[i] = { stage: 'MAM', kind: 'mam', q: need[i], rate: need[i] * perQ }; }); }
+      Object.keys(need).forEach(i => { if (!peak[i]) peak[i] = { stage: 'MAM', kind: 'mam', q: need[i], rate: need[i] * perQ }; });
+      // Filtreler harcanır: Milestone bitse de birer stack kadar üretilir. Gas Filter'ı Hazmat Suit Milestone'u istediği için ondan yapılan filtre de ana plandadır; ek fabrika Gas Filter'ı ikinci kez yapmaz.
+      ['Desc_Filter_C', 'Desc_HazmatFilter_C'].forEach(i => { if (!peak[i]) peak[i] = { stage: 'sarf malzemesi', kind: 'sarf', q: ST.stacks[i], rate: ST.stacks[i] * perQ }; }); }
     // Kullanıcı ayarı: eşya başına toplam adet + süre (dk); hız = adet/süre. Ayar yoksa aşama hesabı.
     Object.entries(o.overrides || {}).forEach(([i, v]) => { if (v && v.qty > 0 && v.min > 0) peak[i] = { stage: 'kullanıcı', kind: 'kullanıcı', q: v.qty, rate: v.qty / v.min }; });
     const rows = Object.entries(peak).filter(([i]) => !skip.has(i)).map(([item, pk]) => {

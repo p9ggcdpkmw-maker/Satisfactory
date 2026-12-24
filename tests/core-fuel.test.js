@@ -29,3 +29,12 @@ test('Rocket Fuel açık tariflerle yapılamıyorsa güç düz Yakıtla karşıl
   assert.ok(fuel(std).includes('Desc_LiquidFuel_C') && !fuel(std).includes('Desc_RocketFuel_C')); assert.ok(got >= need - 1 && std.fuelGapMW === 0, got + ' < ' + need);
   const none = run({ unlockedAlt: [], fuelGen: 'Build_GeneratorFuel_C', forbid: D.recipes.filter(r => r.o.some(([i]) => i === 'Desc_LiquidFuel_C')).map(r => r.id) }); assert.equal(none.fuels.length, 0); assert.ok(none.fuelGapMW > 100);
 });
+test('birbirini besleyen tarifler (Recycled Rubber, Recycled Plastic) atıktan başlar: yan ürünü Rubber ya da Plastic\'e çeviren bir makine eklenir, hiçbir fazlalık büyümez', () => {
+  const F = require('../shared/core/freedom.js'), LN = require('../shared/core/lines.js'), loops = c => LN.seeds([{ letter: '', miners: c.plan.raw, steps: c.plan.rows.map((r, n) => ({ n, in: r.inputs, out: r.outputs })) }]);
+  const A = require('../shared/data/hazir-plan.js'), was = globalThis.SFReady; globalThis.SFReady = Object.assign({}, A, { recipes: A.recipes.filter(r => !/^Recipe_Residual(Rubber|Plastic)_C$/.test(r)) }); // hazır plan bu tarifi zaten içerir; kural onsuz da bulmalı
+  [{ fuelInPlan: false }, {}].forEach(x => { const st = Object.assign(F.blank(), { objective: 'best', clock: 2.5, genClock: 2.5, targets: [{ item: 'Desc_Plastic_C', rate: 200 }] }, x), a = F.compute(st, { least: {} }), b = F.compute(st), sp = Object.fromEntries(a.plan.surplus.map(s => [s.item, s.rate]));
+    assert.ok(loops(a).some(l => !l.by), 'kuralsız plan elle başlatma ister'); assert.ok(b.ok && loops(b).length && loops(b).every(l => l.by), JSON.stringify(loops(b))); b.plan.surplus.forEach(s => assert.ok(s.rate <= (sp[s.item] || 0) + 1e-3, s.name));
+    const ids = Object.keys(b.plan.opts.least); assert.equal(ids.length, 1); assert.ok(b.plan.rows.find(r => r.id === ids[0]).stack.machines === 1); assert.ok(b.plan.totals.machines <= a.plan.totals.machines + 3); });
+  globalThis.SFReady = was;
+  const off = F.compute(Object.assign(F.blank(), { objective: 'best', clock: 2.5, genClock: 2.5, fuelInPlan: false, forbid: ['Recipe_ResidualRubber_C', 'Recipe_ResidualPlastic_C'], targets: [{ item: 'Desc_Plastic_C', rate: 200 }] })); assert.ok(off.ok && !off.plan.rows.some(r => /^Recipe_Residual(Rubber|Plastic)_C$/.test(r.id))); // yasaklanan tarif geri gelmez
+});

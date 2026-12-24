@@ -100,22 +100,28 @@
     list.forEach(n => { const c = cores.reduce((a, b) => (far(b, n) < far(a, n) ? b : a)); (by[c.i] = by[c.i] || []).push(n); });
     return Object.values(by).map(ns => { const cap = ns.reduce((a, n) => a + MULT[n.purity], 0), clock = ns.reduce((a, n) => a + MULT[n.purity] * n.clock, 0) / cap; ns.forEach(n => { n.clock = clock; }); return { n: ns.length, clock, powerMW: PRESS.mw * Math.pow(clock, PRESS.exp), shards: Math.max(0, Math.ceil((clock - 1) / 0.5 - 1e-9)) }; });
   };
+  // Tam dolu bant ya da boru en küçük aksamada eksik verir: bir düğümün çıkışı en çok %95 doldurur, kalanı başka düğümden gelir. Düğümler öyle yetmiyorsa sonuna kadar dolar.
+  // capAt(sınır): düğümlerin o sınırla toplam verimi
+  const FILL = 0.95, lineTop = (item, need, capAt) => { const full = Math.max(...((D.items[item] || {}).f === 'Solid' ? L.belts() : L.pipes()).map(b => b.perMin)); return capAt(FILL * full) < need - 1e-9 ? full : FILL * full; };
   function nodeAlloc(e, info, clockMax, order) { // order: hazır sıralı düğüm listesi (placement.js); verilirse hücreye bakılmaz
     const m = D.machines[e.extractor], base = m && m.ex && m.ex.perMin;
     if (!info || !base || !e.rate) return null;
     // gerçek düğümler (kurulu çıkarıcıların düğümleri hariç, World.setBlocked): saf > normal > bozuk; koordinat cm
     let real = order || W.nodes.filter(n => n.res === e.item && W.minable(n) && n.cell.label === info.label && !W.isBlocked(n.i)).sort((a, b) => MULT[b.purity] - MULT[a.purity]);
     // Bölge yetmezse en yakın komşu düğümlerden tamamla (bölge dışı: far = mesafe, cm). Taşıma/konum bu planda modellenmez, yalnız işaretlenir.
-    const far = new Map(), belt0 = Math.max(...L.belts().map(b => b.perMin)), capOf = arr => arr.reduce((t, n) => t + Math.min(MULT[n.purity] * base * 2.5, belt0), 0);
-    if (!order && capOf(real) < e.rate - 1e-9) for (const { n, d } of W.nodes.filter(n => n.res === e.item && W.minable(n) && n.cell.label !== info.label && !W.isBlocked(n.i)).map(n => ({ n, d: Math.hypot(n.x - info.x, n.y - info.y) })).sort((a, b) => a.d - b.d)) { if (capOf(real) >= e.rate - 1e-9) break; real.push(n); far.set(n, d); }
+    const far = new Map(), capTo = top => real.reduce((t, n) => t + Math.min(MULT[n.purity] * base * 2.5, top), 0), safe = lineTop(e.item, 0, capTo);
+    if (!order && capTo(safe) < e.rate - 1e-9) for (const { n, d } of W.nodes.filter(n => n.res === e.item && W.minable(n) && n.cell.label !== info.label && !W.isBlocked(n.i)).map(n => ({ n, d: Math.hypot(n.x - info.x, n.y - info.y) })).sort((a, b) => a.d - b.d)) { if (capTo(safe) >= e.rate - 1e-9) break; real.push(n); far.set(n, d); }
     const nodes = real.map(n => MULT[n.purity]);
     const cap100 = nodes.reduce((a, x) => a + x * base, 0); if (!cap100) return null;
     // Bant tavanı: bir düğümün çıkışı tek banta gider (Tier profilinde en yüksek AÇIK bant). Oyun sonu (Mk.3 madenci, Mk.6 bant) kapasitesi ayrıca tutulur: "bu Tier'da yetersiz, oyun sonunda yeter" uyarısı için.
-    const bmax = Math.max(...L.belts().map(b => b.perMin)), bLate = D.machines.Build_ConveyorBeltMk6_C.perMin, ex3 = D.machines.Build_MinerMk3_C.ex.perMin, nodeCap = (x, clk) => Math.min(x * base * clk, bmax);
+    const bmax = lineTop(e.item, e.rate, capTo), bLate = D.machines.Build_ConveyorBeltMk6_C.perMin, ex3 = D.machines.Build_MinerMk3_C.ex.perMin, nodeCap = (x, clk) => Math.min(x * base * clk, bmax);
     const lateCap = nodes.reduce((a, x) => a + Math.min(x * ex3 * 2.5, bLate), 0), capNow = clk => nodes.reduce((a, x) => a + nodeCap(x, clk), 0);
     const clk = Math.max(clockMax || 1, Math.min(2.5, e.rate / cap100)), served = Math.min(e.rate, capNow(2.5));
     let rem = served, n = 0, power = 0, shards = 0; const list = [];
-    for (const x of nodes) { if (rem <= 1e-9) break; const take = Math.min(rem, nodeCap(x, clk)), c = take / (x * base); rem -= take; const nd = real[n]; list.push({ i: nd.i, x: nd.x, y: nd.y, z: nd.z, purity: nd.purity, clock: c, far: far.get(nd) || 0 }); n++; power += m.mw * Math.pow(c, m.exp || 1.321929); if (c > 1 + 1e-9) shards += Math.ceil((c - 1) / 0.5 - 1e-9); }
+    for (const x of nodes) { if (rem <= 1e-9) break; const take = Math.min(rem, nodeCap(x, clk)); rem -= take; const nd = real[n]; list.push({ i: nd.i, x: nd.x, y: nd.y, z: nd.z, purity: nd.purity, clock: take / (x * base), far: far.get(nd) || 0 }); n++; }
+    // Aynı saflıktaki düğümler yükü eşit paylaşır: biri %250, öteki %97 yerine ikisi de %174. Tek hız yazılır, az güç çeker, bantlar boşalır.
+    Object.keys(MULT).forEach(p => { const same = list.filter(x => x.purity === p), c = same.reduce((a, x) => a + x.clock, 0) / same.length; same.forEach(x => { x.clock = c; }); });
+    list.forEach(({ clock: c }) => { power += m.mw * Math.pow(c, m.exp || 1.321929); if (c > 1 + 1e-9) shards += Math.ceil((c - 1) / 0.5 - 1e-9); });
     const wells = e.extractor === 'Build_FrackingExtractor_C' ? wellsOf(list) : []; if (wells.length) { power = wells.reduce((a, w) => a + w.powerMW, 0); shards = wells.reduce((a, w) => a + w.shards, 0); }
     return { count: n, press: wells.length, power, shards, short: Math.max(0, e.rate - served), lateCap, clock: clk, nodes: info.purity, list };
   }
@@ -176,7 +182,7 @@
     const best = pool.reduce((a, t) => (ok.length ? t.km < a.km : t.maxMachines < a.maxMachines) ? t : a);
     return { K: best.K, tried, limit: lim };
   }
-  const api = { layout, autoK, nodeAlloc, wellsOf };
+  const api = { layout, autoK, nodeAlloc, wellsOf, lineTop };
   g.SFCore = g.SFCore || {}; g.SFCore.sites = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

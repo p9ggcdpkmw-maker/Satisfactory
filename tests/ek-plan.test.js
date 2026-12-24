@@ -20,6 +20,7 @@ test('makineyle yapılabilen her katı eşya ana planda ya da ek fabrikada birik
   const out = [...need].filter(i => D.items[i].f === 'Solid' && !D.items[i].fic && !main.has(i) && !ek.has(i)); assert.ok(out.every(i => i in P.RAW || /Waste/.test(i)), out.map(n).join(', '));
   assert.ok(ek.has('BP_ItemDescriptorPortableMiner_C')); assert.deepEqual(T.filter(t => !t.line).map(t => t.item).sort(), R.check.targets.map(t => t.item).sort());
   R.check.targets.forEach(t => assert.ok(net[t.item] >= t.rate * 0.999, n(t.item))); E.LINE.forEach(i => assert.ok(made(i), n(i)));
+  ['Desc_Filter_C', 'Desc_HazmatFilter_C'].forEach(i => assert.ok(main.has(i) && !made(i), n(i) + ' yalnız ana planda yapılır'));
 });
 test('nükleer atığın tamamı harcanır, sıvı artmaz', () => {
   ['Desc_NuclearWaste_C', 'Desc_PlutoniumWaste_C'].concat(Object.keys(net).filter(i => D.items[i].f !== 'Solid' && !(i in P.RAW))).forEach(i => assert.ok(Math.abs(net[i]) < 1e-6, n(i) + ' ' + net[i]));

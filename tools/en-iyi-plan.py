@@ -8,6 +8,7 @@
 Amaç: bina sayısı (Quantum Encoder, Particle Accelerator ve Converter motorun WEIGHT katsayısıyla) + üretim hattı başına 2. Alternatif tarif, güç ve ham madde yalnız eşitlik bozar.
 Yöntem: benzetimli tavlama (tarif kümesi, Somersloop dağılımı, hat başına makine sınırı, yakıt). Her denemede akış LP ile bulunur, maliyet yukarı yuvarlanmış gerçek makine
 sayısıyla hesaplanır; bulunanlar HiGHS tam sayı modeliyle cilalanır. Güç artırıcı (Alien Power Augmenter) adedi de aranır.
+Kurulum sırasındaki güce burada bakılmaz: Rocket Fuel'den (Tier 8) önce 13 kömür santrali yetmeyen aday, gömüldükten sonra tests/core-lines.test.js'ye takılır; o zaman .pkl'deki sıradaki aday alınır.
 Sonuç bulunan en iyidir, kanıtlanmış en iyi değildir (alt sınır gevşek). Nükleer kullanıcı kararıyla, jeotermal ve yakıtlı artırıcı daha pahalı çıktığı için yoktur.
 """
 import json, math, os, pickle, random, re, subprocess, sys, time
@@ -18,6 +19,7 @@ INF, ROOT = H.kHighsInf, os.path.dirname(os.path.abspath(__file__))
 M = json.loads(subprocess.run(['node', os.path.join(ROOT, 'en-iyi-plan-model.cjs')], capture_output=True, text=True, check=True).stdout)
 SLOOPS, LINE, ALT, MW, RAWQ, RESERVE, COAL, GEN, TOP = 104, 2.0, 0.05, 0.0002, 0.001, 1.2, 13, 1.01, 2.5  # COAL: kömür santrali (sabit, hepsi TOP hızında); TOP: en yüksek hız (%250); GEN: Fuel-Powered Generator katsayısı
 EXTRA_MW = 505.0   # LP dışındaki tüketim: Pressurizer, uydu Sink'leri, gerçek düğüm hızları, varsa tren (sayfanın hesapladığı değere göre)
+WASTE = 0.002      # Sink'e giden 1 eşya/dk: bina sayısı eşitse az atan plan kazanır (yüzlerce eşya bile 1 binadan ucuz)
 MW_COST = 0.0026   # 1 MW'ın santral + yakıt hattı karşılığı (bina); yalnız LP yönlendirmesi ve makine hızı seçimi için
 # Seçilen düğümlerin %100 hızda ortalama verimi (/dk; saflık karışımı) ve çıkarıcı katsayısı
 NODE = dict(Desc_OreIron_C=366, Desc_OreCopper_C=314, Desc_Stone_C=328, Desc_Coal_C=322, Desc_OreGold_C=353, Desc_RawQuartz_C=360, Desc_Sulfur_C=360, Desc_OreBauxite_C=360, Desc_SAM_C=320, Desc_LiquidOil_C=168, Desc_Water_C=120, Desc_NitrogenGas_C=103)
@@ -27,6 +29,7 @@ for e in RAWS: e['rate'] = NODE[e['item']]; e['w'] = MINER.get(e['item'], 1.07)
 WANT = {}
 for t in M['targets']: WANT[t['item']] = WANT.get(t['item'], 0) + t['rate']
 WANT['Desc_Coal_C'] = WANT.get('Desc_Coal_C', 0) + 15 * TOP * COAL; WANT['Desc_Water_C'] = WANT.get('Desc_Water_C', 0) + 45 * TOP * COAL
+CC = [(f['fuel'], f['rate'] * TOP) for f in M['coal'] if f['fuel'] == 'Desc_CompactedCoal_C']  # Rocket Fuel'in yan ürününü yakan kömür santrali: o kadar az Coal çıkar
 SOLID = {i: v['f'] == 'Solid' and v['s'] > 0 for i, v in M['items'].items()}  # Sink'e gidebilen eşya; öteki (sıvı, gaz, puansız) fazla kalamaz
 belt = lambda i: 1200.0 if M['items'][i]['f'] == 'Solid' else 600.0
 
@@ -48,6 +51,8 @@ def useful():
 REC = useful(); RID = {r['id']: r for r in REC}; PROD = {}
 for r in REC:
     for i, _ in r['o']: PROD.setdefault(i, []).append(r['id'])
+PROD_ALL = lambda i: [RID[r] for r in PROD.get(i, [])]
+LOOP = {o: [r['id'] for r in PROD_ALL(o) if any(i == p for i, _ in r['i'])] for o, p in (('Desc_Rubber_C', 'Desc_Plastic_C'), ('Desc_Plastic_C', 'Desc_Rubber_C'))}; SEED = 'Recipe_ResidualRubber_C'  # Recycled Rubber ile Recycled Plastic birbirini besler; tohumu atık Polymer Resin'den bir Residual Rubber makinesi verir (motorun kuralı)
 boost = lambda r, k: 1 + (k / r['slots'] if k else 0)
 def cap(r, k):  # makine başına en yüksek hız: %250 ya da bant/boru sınırı
     f = boost(r, k); return min([TOP] + [belt(i) / a for i, a in r['i']] + [belt(i) / (a * f) for i, a in r['o']])
@@ -84,12 +89,17 @@ class Mod:
             s.rows += [(-INF, 0, [(x, 1 / q), (n, -TOP)]), (-INF, 0, [(x, 1), (y, -1e5)])]; power(x, n, p, e['mw'], e['exp'], q, TOP); bal[i].append((x, 1)); pw.append((p, -RESERVE)); s.raw.append((e, n, x, p))
         s.fg = var(0, INF, GEN, True, ('fg',))
         for f in M['fuels']: x = var(0, INF, 0, False, ('gen', f['fuel'])); s.gen.append((f, x)); pw.append((x, f['mw'] * grid(N))); bal[f['fuel']].append((x, -f['rate']))
+        for i, q in CC:
+            if bal.get(i): n = var(0, COAL, 0, True, ('cc', i)); bal[i].append((n, -q)); bal['Desc_Coal_C'].append((n, 15 * TOP))
+        ys = {nm[1]: j for j, nm in enumerate(s.nm) if nm[0] == 'y'}; a, b = ([ys[r] for r in LOOP[o] if r in ys] for o in LOOP); sd = [j for j, nm in enumerate(s.nm) if nm[0] == 'n' and nm[1] == SEED]
+        for p in a:
+            for q in b: s.rows.append((-1, INF, [(j, 1) for j in sd] + [(p, -1), (q, -1)]))
         s.rows.append((0, 0, [(x, 1) for _, x in s.gen] + [(s.fg, -TOP)])); s.sk = var(0, INF, 1.0, True, ('sink',)); so = []  # santral, yük az olsa da tam yakar
         for i, cs in bal.items():
             if not cs:
                 if WANT.get(i): raise ValueError('üretilemez ' + i)
                 continue
-            if SOLID[i]: z = var(0, INF, 0, False, ('sur', i)); so.append((z, 1)); cs = cs + [(z, -1)]
+            if SOLID[i]: z = var(0, INF, WASTE, False, ('sur', i)); so.append((z, 1)); cs = cs + [(z, -1)]
             s.rows.append((WANT.get(i, 0), WANT.get(i, 0), cs))
         s.rows.append((-INF, 0, so + [(s.sk, -1200)])); pw.append((s.sk, -30 * RESERVE)); s.rows.append((RESERVE * EXTRA_MW - (75 * TOP * COAL + 500 * N) * grid(N), INF, pw))
         if sl: s.rows.append((-INF, budget(N), sl))
@@ -106,7 +116,7 @@ class Mod:
         A = L.a_matrix_; A.format_, A.start_, A.index_, A.value_ = H.MatrixFormat.kRowwise, np.array(st), np.array(ix), np.array(va, float)
         L.integrality_ = [H.HighsVarType.kInteger if i else H.HighsVarType.kContinuous for i in C[3]]
         h = H.Highs(); js = [j for j in range(n) if s.col[j][3]]
-        for o, v in dict(output_flag=False, time_limit=float(t), mip_rel_gap=0.0015, threads=1, random_seed=seed).items(): h.setOptionValue(o, v)
+        for o, v in dict(output_flag=False, time_limit=float(t), mip_rel_gap=0.0003, threads=1, random_seed=seed).items(): h.setOptionValue(o, v)
         h.passModel(L); val = lambda nm: (1.0 if start.get(('n', nm[1], nm[2]), 0) > 0.5 else 0.0) if nm[0] == 'z' else round(start.get(nm, 0.0)) + (1.0 if nm == ('fg',) else 0.0)
         h.setSolution(len(js), np.array(js, dtype=np.int32), np.array([val(s.nm[j]) for j in js], float)); h.run(); inf = h.getInfo()
         if inf.primal_solution_status != 2: return 1e9, None
@@ -127,6 +137,7 @@ def polish(kind, N, v, seed, size, t):
     allow = {(r, k) for r in free for k in range(5)} | cf | ({(r, 0) for r in used} if kind == 'N' else set()); fix = {}
     for r, k in allow:
         if r not in free: n = round(v.get(('n', r, k), 0)); fix[('n', r, k)] = (n, n + 1) if kind == 'E' else (max(0, int(n * 0.6) - 1), int(n * 1.4) + 2)
+    if SEED not in used: allow |= {(SEED, 0)}; fix[('n', SEED, 0)] = (0, 2)
     try: return Mod(N, allow, fix).solve(t, v, seed)
     except ValueError: return 1e9, None
 
@@ -138,9 +149,9 @@ class Anneal:
         for r in REC:
             for k in range(r['slots'] + 1):
                 f = boost(r, k); s.cid[(r['id'], k)] = len(s.cols); s.cols.append((r, k)); C.append((cap(r, k), r['w'], LINE + (ALT if r['alt'] else 0), r['mw'] * f ** r['sexp'], r['exp'], r['peak'] / r['mw'], f, k))
-        s.cm, s.W, s.F, s.mwb, s.E, s.pk, s.f, s.K = C = np.array(C).T; s.J, s.R, s.G = J, R, G = len(s.cols), len(RAWS), len(M['fuels']); s.n = n = J + R + G + 2 * m
+        s.cm, s.W, s.F, s.mwb, s.E, s.pk, s.f, s.K = C = np.array(C).T; s.J, s.R, s.G = J, R, G = len(s.cols), len(RAWS), len(M['fuels']); s.n = n = J + R + G + 2 * m + 1  # son sütun: Compacted Coal yakan kömür santrali
         s.rr, s.rW, s.rmw, s.rE = (np.array([e[k] for e in RAWS], float) for k in ('rate', 'w', 'mw', 'exp')); s.rq = np.array([0 if e['item'] == 'Desc_Water_C' else RAWQ for e in RAWS]); s.solid = np.array([SOLID[i] for i in s.items]); want = np.array([WANT.get(i, 0.0) for i in s.items])
-        cost = np.concatenate([s.W / s.cm + MW_COST * RESERVE * s.pk * s.mwb * s.cm ** (s.E - 1) + 0.3 * s.F / s.cm, s.rW / (s.rr * TOP) + s.rq + MW_COST * RESERVE * s.rmw * TOP ** (s.rE - 1) / s.rr, np.full(G, GEN / TOP), np.where(s.solid, 1 / 1200, 3.0), np.full(m, 60.0)])
+        cost = np.concatenate([s.W / s.cm + MW_COST * RESERVE * s.pk * s.mwb * s.cm ** (s.E - 1) + 0.3 * s.F / s.cm, s.rW / (s.rr * TOP) + s.rq + MW_COST * RESERVE * s.rmw * TOP ** (s.rE - 1) / s.rr, np.full(G, GEN / TOP), np.where(s.solid, 1 / 1200 + WASTE, 3.0), np.full(m, 60.0), [0.0]])
         st, ix, va = [0], [], []; col = lambda d: (ix.extend(d.keys()), va.extend(d.values()), st.append(len(ix)))
         for r, k in s.cols:
             d = {}
@@ -151,7 +162,8 @@ class Anneal:
         for f in M['fuels']: col({s.ii[f['fuel']]: -f['rate'], m: 1})
         for sg in (-1, 1):
             for q in range(m): col({q: sg})
-        L = H.HighsLp(); L.num_col_, L.num_row_, L.col_cost_, L.col_lower_ = n, m + 1, cost, np.zeros(n); L.col_upper_ = np.concatenate([np.zeros(J), np.full(R, INF), np.zeros(G), np.full(2 * m, INF)]); L.row_lower_ = L.row_upper_ = np.append(want, 0.0)
+        col({s.ii[i]: v for f, q in CC if f in s.ii for i, v in ((f, -q), ('Desc_Coal_C', 15 * TOP))})
+        L = H.HighsLp(); L.num_col_, L.num_row_, L.col_cost_, L.col_lower_ = n, m + 1, cost, np.zeros(n); L.col_upper_ = np.concatenate([np.zeros(J), np.full(R, INF), np.zeros(G), np.full(2 * m, INF), [float(COAL)]]); L.row_lower_ = L.row_upper_ = np.append(want, 0.0)
         A = L.a_matrix_; A.format_, A.start_, A.index_, A.value_ = H.MatrixFormat.kColwise, np.array(st), np.array(ix), np.array(va, float); s.h = h = H.Highs()
         for o, v in dict(output_flag=False, threads=1, presolve='off', solver='simplex').items(): h.setOptionValue(o, v)
         h.passModel(L); raw = {s.ii[e['item']] for e in RAWS}; s.raw = raw; s.pr = {s.ii[i]: rs for i, rs in PROD.items()}; s.pit = [q for q in s.pr if q not in raw]
@@ -171,10 +183,12 @@ class Anneal:
             if r in lim:
                 on[j] = lim[r][0] * s.cm[j]
                 if lim[r][1] and kof.get(r, 0): on[s.cid[(r, 0)]] = INF
+        act = set(prim.values()) | ext; js = s.cid[(SEED, 0)]; on = {j: (0.0, b) for j, b in on.items()}
+        if all(act & set(l) for l in LOOP.values()): on[js] = (TOP, max(TOP, on.get(js, (0, 0))[1]))
         for j in s.on:
             if j not in on: s.h.changeColBounds(j, 0.0, 0.0)
         for j, b in on.items():
-            if s.on.get(j) != b: s.h.changeColBounds(j, 0.0, b)
+            if s.on.get(j) != b: s.h.changeColBounds(j, *b)
         s.on = on; s.h.run()
         if s.h.getModelStatus() != H.HighsModelStatus.kOptimal: s.h.clearSolver(); s.h.run()
         v = np.array(s.h.getSolution().col_value); u = np.nonzero(v[:J] > 1e-6)[0]; x = v[u]; n = np.maximum(1, np.ceil(x / s.cm[u] - 1e-6)); W, mb, E, pk = s.W[u], s.mwb[u], s.E[u], s.pk[u]
@@ -182,10 +196,10 @@ class Anneal:
         for _ in range(3):  # çok güç çeken makineyi yavaşlatıp bir makine eklemek santralden ucuzsa
             k = n + slow; q = k * mb * (x / k) ** E; g = (W * (k - n) + MW_COST * RESERVE * pk * (q - p)) < -1e-9; n = np.where(g, k, n); p = np.where(g, q, p)
         xr = np.maximum(v[J:J + R], 0); ur = xr > 1e-6; nr = np.where(ur, np.ceil(xr / (s.rr * TOP) - 1e-6), 0); pr = np.where(ur, s.rmw * nr * (xr / np.maximum(nr, 1) / s.rr) ** s.rE, 0).sum()
-        sur = v[J + R + G:J + R + G + m]; so = sur[s.solid].sum(); sk = math.ceil(so / 1200 - 1e-9) if so > 1e-6 else 0; bad = 3.0 * sur[~s.solid].sum() + 60 * v[J + R + G + m:].sum(); gx = grid(s.N)
+        sur = v[J + R + G:J + R + G + m]; so = sur[s.solid].sum(); sk = math.ceil(so / 1200 - 1e-9) if so > 1e-6 else 0; bad = 3.0 * sur[~s.solid].sum() + 60 * v[J + R + G + m:J + R + G + 2 * m].sum(); gx = grid(s.N)
         need = max(0.0, (RESERVE * ((p * pk).sum() + pr + EXTRA_MW + 30 * sk) - (75 * TOP * COAL + 500 * s.N) * gx) / (250 * gx)); fg = math.ceil(need / TOP - 1e-9); over = max(0.0, float((n * s.K[u]).sum()) - budget(s.N)); s.last = dict(u=u, x=x, n=n, need=need, xr=xr, nr=nr, sk=sk, fg=fg)
         ids = [s.cols[j][0]['id'] for j in u]; dup = sum(s.F[j] for a, j in enumerate(u) if ids[a] in ids[:a])  # aynı tarifin iki düzeni tek hat sayılır
-        return (W * n).sum() + s.F[u].sum() - dup + (s.rW * nr).sum() + LINE * ur.sum() + (s.rq * xr).sum() + MW * (p.sum() + pr) + GEN * fg + sk + s.N + bad + s.pen * over + 0.45 * (fg * TOP - s.G0), over < 1e-9 and bad < 1e-3
+        return (W * n).sum() + s.F[u].sum() - dup + (s.rW * nr).sum() + LINE * ur.sum() + (s.rq * xr).sum() + MW * (p.sum() + pr) + GEN * fg + sk + WASTE * so + s.N + bad + s.pen * over + 0.45 * (fg * TOP - s.G0), over < 1e-9 and bad < 1e-3
 
     def exact(s, st):  # santral ihtiyacı kendi yakıtını da üretene dek
         for _ in range(12):
@@ -301,6 +315,8 @@ def embedded():
         k = R['sloops'].get(r, 0); d = isinstance(k, dict)
         if r in RID: v[('n', r, k['k'] if d else k)] = float(k['n'] if d else 1)
         if r in RID and d: v[('n', r, 0)] = 1.0
+    fu = [f for f in M['fuels'] if any(i == f['fuel'] for r in R['recipes'] if r in RID for i, _ in RID[r]['o'])]
+    if fu: v[('gen', min(fu, key=lambda f: f['rate'])['fuel'])] = 1.0  # planın yaptığı en verimli yakıt
     return R['aug'], v
 
 

@@ -43,3 +43,14 @@ test('madenci hızı üst sınırdır: seçilen düğümler ne genel ne eşyaya 
   const CH = require('../shared/core/chain.js'), c = F.compute(mk({ targets: [{ item: id('Heavy Modular Frame'), rate: 20 }] })), top = o => Object.fromEntries(Object.entries(CH.build(c.plan, Object.assign({ hub: true, place: true, quick: true }, o)).placement.nodes).map(([i, a]) => [i, Math.max(...a.map(n => n.clock))]));
   assert.ok(Object.values(top({ minerClock: 1 })).every(v => v <= 1 + 1e-9)); const t = top({ minerClock: 2.5, minerClocks: { Desc_OreIron_C: 1 } }); assert.ok(t.Desc_OreIron_C <= 1 + 1e-9 && top({ minerClock: 2.5 }).Desc_OreIron_C > 1);
 });
+test('düğüm seçimi: bütün alt kümelerin en ucuzu; nasılsa gidilen saf düğümler yetiyorsa yakındaki fakirler boşa kurulmaz', () => {
+  const PL = require('../shared/core/placement.js'), W = require('../shared/core/world.js'), e = { item: 'Desc_OreCopper_C', extractor: 'Build_MinerMk3_C' }, K = PL.K, node = (i, km, purity) => ({ i, x: km * 1e5, y: 0, purity }), at = { x: 0, y: 0 };
+  const cu = [node(0, 0.3, 'impure'), node(1, 0.4, 'impure'), node(2, 0.8, 'pure'), node(3, 1, 'pure')], got = PL.pick({ ...e, rate: 1774 }, cu, at, 2.5, K); // saf düğüm 1.140, fakir 300 verir
+  assert.deepEqual(got.order.map(n => n.i), [2, 3]); assert.equal(got.n, 2); assert.equal(got.short, 0);
+  let s = 7; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, max = n => Math.min(W.MULT[n.purity] * 240 * 2.5, 1140), key = n => n.x / 1e5 + K.purityKm / W.MULT[n.purity];
+  for (let t = 0; t < 40; t++) {
+    const ns = Array.from({ length: 8 }, (_, i) => node(i, 0.1 + 2 * rnd(), ['impure', 'normal', 'pure'][Math.floor(rnd() * 3)])).sort((a, b) => key(a) - key(b)), rate = 200 + 2300 * rnd(); let low = Infinity; if (ns.reduce((a, n) => a + max(n), 0) < rate) continue;
+    for (let m = 1; m < 256; m++) { let rem = rate, c = 0; ns.forEach((n, i) => { if (!(m >> i & 1)) return; const v = Math.min(rem, max(n)); rem -= v; c += key(n) + K.node + K.shard * Math.max(0, Math.ceil((v / (W.MULT[n.purity] * 240) - 1) / 0.5 - 1e-9)); }); if (rem <= 1e-9) low = Math.min(low, c); }
+    assert.ok(Math.abs(PL.pick({ ...e, rate }, ns, at, 2.5, K).cost - low) < 1e-9, `${t}: ${rate}`);
+  }
+});
