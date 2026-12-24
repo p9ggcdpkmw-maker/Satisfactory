@@ -1184,7 +1184,7 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
   const qIds = [...document.querySelectorAll('.panel [id^="q"]')].filter(e => /^(INPUT|SELECT)$/.test(e.tagName) && !/^q(Pick|Item|Rate)/.test(e.id));
   const readQ = () => Object.fromEntries(qIds.map(e => [e.id, e.type === 'checkbox' ? e.checked : e.value]));
   const targetEdits = () => { if (!state.baseT || !state.sizing) return null; const o = {}, was = Object.fromEntries(state.baseT.map(t => [t.item, t.rate])), now = Object.fromEntries(state.targets.map(t => [t.item, t.rate])); new Set([...Object.keys(was), ...Object.keys(now)]).forEach(i => { if (was[i] !== now[i]) o[i] = now[i] || 0; }); return Object.keys(o).length ? o : null; };
-  let endT = null; const endPlan = () => { clearTimeout(endT); if (saveInfo && saveInfo.busy) { endT = setTimeout(endPlan, 300); return; } $('warn').innerHTML = '<div class="note" id="busyNote">Plan hazırlanıyor…</div>'; endT = setTimeout(() => elevPlan(true), 30); };
+  let endT = null; const endPlan = () => { clearTimeout(endT); if (saveInfo && saveInfo.busy) { endT = setTimeout(endPlan, 300); return; } $('warn').innerHTML = `<div class="note" id="busyNote">Plan hazırlanıyor…${(d => d.res || d.purity)(W.changed()) ? ' Haritanın düğümleri varsayılandan farklı: bir iki dakika sürebilir, sayfa bu sırada yanıt vermez.' : ''}</div>`; endT = setTimeout(() => elevPlan(true), 30); };
   const elevPlan = full => {
     const sd = saveData && saveData.ex, pt = state.playerTier || 0, from = sd && sd.phase && sd.phase.target ? sd.phase.target : Math.max(+$('qElevFrom').value, !sd && pt ? (pt <= 2 ? 1 : pt <= 4 ? 2 : pt <= 6 ? 3 : pt <= 8 ? 4 : 5) : 1);
     if (sd && sd.phase && sd.phase.target) $('qElevFrom').value = Math.min(5, from);

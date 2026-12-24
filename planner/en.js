@@ -551,6 +551,7 @@ Depot, dolunca Sink ⇒ Depot, then Sink when full
 @ (§/dk) fazlası Sink'e akmalı ⇒ the surplus of @ (§/min) must flow to the Sink
 Tıkanırsa ¤ durur, ardından enerji santralleri de ⇒ If it backs up, production stops at ¤, and then the power plants too
 Plan hazırlanıyor… ⇒ Preparing the plan…
+Plan hazırlanıyor… Haritanın düğümleri varsayılandan farklı: bir iki dakika sürebilir, sayfa bu sırada yanıt vermez ⇒ Preparing the plan… The nodes of this map differ from the default: it can take a minute or two, and the page does not respond meanwhile
 uyarı yok ⇒ no warnings
 hedef yok ⇒ no target
 Ek fabrika hazır: her eşyadan bir stack § dakikada. ⇒ Extra factory ready: one stack of every item in § minutes.
