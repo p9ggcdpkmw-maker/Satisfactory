@@ -17,7 +17,7 @@ import numpy as np, highspy as H
 INF, ROOT = H.kHighsInf, os.path.dirname(os.path.abspath(__file__))
 M = json.loads(subprocess.run(['node', os.path.join(ROOT, 'en-iyi-plan-model.cjs')], capture_output=True, text=True, check=True).stdout)
 SLOOPS, LINE, ALT, MW, RAWQ, RESERVE, COAL, GEN, TOP = 104, 2.0, 0.05, 0.0002, 0.001, 1.2, 13, 1.01, 2.5  # COAL: kömür santrali (sabit, hepsi TOP hızında); TOP: en yüksek hız (%250); GEN: Fuel-Powered Generator katsayısı
-EXTRA_MW = 540.0   # LP dışındaki tüketim: Pressurizer, uydu Sink'leri, gerçek düğüm hızları, varsa tren (sayfanın hesapladığı değere göre)
+EXTRA_MW = 505.0   # LP dışındaki tüketim: Pressurizer, uydu Sink'leri, gerçek düğüm hızları, varsa tren (sayfanın hesapladığı değere göre)
 MW_COST = 0.0026   # 1 MW'ın santral + yakıt hattı karşılığı (bina); yalnız LP yönlendirmesi ve makine hızı seçimi için
 # Seçilen düğümlerin %100 hızda ortalama verimi (/dk; saflık karışımı) ve çıkarıcı katsayısı
 NODE = dict(Desc_OreIron_C=366, Desc_OreCopper_C=314, Desc_Stone_C=328, Desc_Coal_C=322, Desc_OreGold_C=353, Desc_RawQuartz_C=360, Desc_Sulfur_C=360, Desc_OreBauxite_C=360, Desc_SAM_C=320, Desc_LiquidOil_C=168, Desc_Water_C=120, Desc_NitrogenGas_C=103)
