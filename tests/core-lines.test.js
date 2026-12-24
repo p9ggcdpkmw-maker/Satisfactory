@@ -18,6 +18,11 @@ test('güç: her Tier\'ın sonunda kurulu güç, elle beslenen ilk Tier\'lar dı
   const t0 = R.have.findIndex(v => v > 0); assert.ok(t0 > 0 && R.need[t0 - 1] < 100); for (let t = t0; t <= 9; t++) assert.ok(R.need[t] <= R.have[t], `Tier ${t}: ${R.need[t]} > ${R.have[t]}`);
   assert.ok(R.full > R.have[R.tier - 1]); assert.ok(R.start && R.start.needMW <= R.have[R.tier - 1] && R.start.plants >= 1);
 });
+test('kömür santrali sayısı o gün açık olan bandın getirdiği kömür kadar; bant hızlandıkça artar, asıl santralden önce hepsi çalışır', () => {
+  const coal = pl.find(p => p.gen === 'Build_GeneratorCoal_C'), t0 = LN.plantTier(coal, fs, S.tier), nodes = fs.flatMap(f => f.miners).filter(m => m.item === coal.fuel).flatMap(m => m.where).length, belt = t => Math.max(...Object.keys(D.machines).filter(k => /^Build_ConveyorBeltMk/.test(k) && G.unlockOf(G.bRec(k)).tier <= t).map(k => D.machines[k].perMin));
+  assert.equal(R.fed[t0 - 1], 0); assert.ok(R.fed[t0] > 0 && R.fed[t0] < coal.count); assert.equal(R.fed[R.tier - 1], coal.count);
+  for (let t = t0; t < R.tier; t++) { assert.ok(R.fed[t] >= R.fed[t - 1]); assert.ok(R.fed[t] * coal.rate / coal.count <= belt(t) * nodes + 1e-6, 'Tier ' + t); assert.ok(Math.abs(R.have[t] - R.fed[t] * coal.clock * D.machines[coal.gen].gen.mw) < 1e-6); }
+});
 test('kurulu güç (save) hepsine yetiyorsa azaltılmış ilk kurulum istenmez', () => {
   const q = LN.ramp(fs, S, pl, Object.assign({ installed: 20000 }, mk)); assert.equal(q.tier, 0); assert.deepEqual(q.first, {}); assert.equal(q.start, null); assert.ok(q.need[R.tier - 1] > R.need[R.tier - 1] && q.need.every((v, t) => v <= q.have[t]));
 });
