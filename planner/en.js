@@ -236,6 +236,7 @@ Sandık ⇒ Container
 zincir yok ⇒ no chain
 zincir ⇒ chain
 zincir §/dk ⇒ chain §/min
+bu işte § ⇒ in this job §
 Kurulum sırası ⇒ Build order
 (§ iş, Tier §-§) ⇒ (§ jobs, Tier §-§)
 Yapım şeması sekmesindeki işlerin özeti; sayı makine adedidir. İşe tıkla, şeması açılsın. ⇒ Summary of the jobs on the Build diagram tab; the number is the machine count. Click a job to open its diagram.

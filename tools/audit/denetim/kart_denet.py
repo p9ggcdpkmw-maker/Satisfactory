@@ -58,12 +58,17 @@ for f in d:
                     if e['b']==b['id'] and e['it'] not in inn: err.append((L,b['id'],'fazladan giriş',nm(e['it'])))
                 for i,v in out.items():
                     line=[x for x in t.split('\n') if x.startswith('→ '+nm(i)+':')]; txt=re.sub(r' ?\(Tier \d+, \d+\. iş\)','',line[0].split(':',1)[1]) if line else ''
+                    o0=re.search(r'bu işte ([\d.]+(?:,\d+)?), ',txt); txt=txt.replace(o0[0],'') if o0 else txt; o1=sum(e['rate'] for e in E if e['a']==b['id'] and e['it']==i and e['b'][0] in 'sg' and 'start' not in e) # okla da görünen pay
+                    if txt and abs((num(o0[1]) if o0 else 0)-o1)>.051: err.append((L,j['head'],b['id'],'bu işte',nm(i),o0 and o0[1],'oklar',round(o1,3)))
                     parts=[num(x) for x in re.findall(r'(?<![A-Za-z0-9.])(\d[\d.]*(?:,\d+)?)(?= \(|,(?: |$)|$)',txt.strip())]
                     e2=sum(e['rate'] for e in E if e['a']==b['id'] and e['it']==i and e['b']!='k0') # Sink oku, yazıdaki Depot/Sink payının devamıdır
                     ek0=[e['rate'] for e in E if e['a']==b['id'] and e['it']==i and e['b']=='k0']
                     if ek0 and (not parts or sum(ek0)-parts[-1]>.11): err.append((L,j['head'],b['id'],'Sink oku',nm(i),ek0,'yazan',txt))
                     steps[(L,b['id'])].setdefault('say',{})[i]=(v,e2,parts,txt)
                     if abs(sum(parts)+e2-v)>max(.004*v,.11*max(1,len(parts))): err.append((L,j['head'],b['id'],r['mDisplayName'],'çıkış',nm(i),'üretilen',round(v,3),'oklar',round(e2,3),'yazan',txt))
+            elif key.startswith('m:') and (h:=re.search(r'^.+ ([\d.,]+)/dk$',t,re.M)) and (z:=re.search(r'^→ [^:]+: (.*)$',t,re.M)): # madencinin yazdığı paylar toplamına eşit
+                q=[num(x) for x in re.findall(r'(?<![A-Za-z0-9.])(\d[\d.]*(?:,\d+)?)(?= \(|,(?: |$)|$)',re.sub(r' ?\(Tier \d+, \d+\. iş\)','',z[1]).strip())]
+                if abs(sum(q)-num(h[1]))>.051*(len(q)+1): err.append((L,j['head'],b['id'],'maden payları',h[1],q))
         for e in E:
             if (b0:=re.match(r'^([\d.,]+) \(başta\)$',e['lab'])): # asıl yakıt gelene dek: kesikli ok, hattı yazılmaz
                 if abs(num(b0[1])-e['rate'])>.051: err.append((L,j['head'],'başlangıç yakıtı',e['lab'],e['rate']))
