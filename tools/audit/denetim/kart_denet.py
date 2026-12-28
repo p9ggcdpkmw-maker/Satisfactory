@@ -68,7 +68,7 @@ for f in d:
                     if abs(sum(parts)+e2-v)>max(.004*v,.11*max(1,len(parts))): err.append((L,j['head'],b['id'],r['mDisplayName'],'çıkış',nm(i),'üretilen',round(v,3),'oklar',round(e2,3),'yazan',txt))
             elif key.startswith('m:') and (h:=re.search(r'^.+ ([\d.,]+)/dk$',t,re.M)) and (z:=re.search(r'^→ [^:]+: (.*)$',t,re.M)): # madencinin yazdığı paylar toplamına eşit
                 q=[num(x) for x in re.findall(r'(?<![A-Za-z0-9.])(\d[\d.]*(?:,\d+)?)(?= \(|,(?: |$)|$)',re.sub(r' ?\(Tier \d+, \d+\. iş\)','',z[1]).strip())]
-                if abs(sum(q)-num(h[1]))>.051*(len(q)+1): err.append((L,j['head'],b['id'],'maden payları',h[1],q))
+                if abs(sum(q)-num(h[1]))>.0051*(len(q)+1): err.append((L,j['head'],b['id'],'maden payları',h[1],q))
         for e in E:
             if (b0:=re.match(r'^([\d.,]+) \(başta\)$',e['lab'])): # asıl yakıt gelene dek: kesikli ok, hattı yazılmaz
                 if abs(num(b0[1])-e['rate'])>.051: err.append((L,j['head'],'başlangıç yakıtı',e['lab'],e['rate']))
