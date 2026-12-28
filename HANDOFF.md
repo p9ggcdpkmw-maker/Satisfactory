@@ -7,6 +7,10 @@ Son güncelleme: 24 Aralık 2026 (oyun sonu planı ve ek fabrika koda gömüldü
 - `8ce58eb` üstünde temiz: 40 birim test dosyası, ekran testi (255 kontrol, 0 hata), sayfa denetimleri, 10 saatlik benzetimin dört düzeni (Ballistic Warp Drive 1,0000/dk), sorunlu görülen 16 ayar senaryosu.
 - Yapılmadı: öbür 44 senaryo bir önceki kodda (`f7a6a01`) hatasızdı, son kodda yeniden koşulmadı (`sn/liste5.txt`, `sn/liste6.txt`). Plan oyunda denenmedi; kullanıcı kurup sonucu yazacak.
 
+- **Renk teması, karar bekliyor (26 Aralık):** kullanıcı adaçayı grisi `#969588`, sıcak bej `#E5C4A9`, bordo `#530506` renklerinin sitede nasıl duracağını sordu. Koyu ve açık iki deneme resmi gönderildi, koyu önerildi; **kullanıcı henüz seçmedi, siteye uygulanmadı.** Deneme betiği ve bütün renk kodları: `tools/audit/denetim/renk.cjs`. Harita sekmesi, ek sayfa ve telefon son hâliyle bakılmadı.
+- **Koordinatlar oyunla tutuyor (28 Aralık):** kullanıcının oyun haritası resmindeki 44 maden simgesinin 35'i `nodes.js` ile eşleşti, ortanca fark yaklaşık 2 m; işaretler de aynı (batı eksi). Kullanıcı Fab A için `-2103, 949` yerine `2103, 949` yazmıştı, sitede hata yoktu. Yapılmadı: `app.js` "Kurulum listesi"ndeki "oyundaki koordinatla birebir doğrulanmadı" yazısı artık eskimiş (değişirse `en.js` satırı da).
+- **"Neden caterium ve SAM ile başlıyor" sorusu:** liste, her işi yapılabildiği en erken Tier'a koyar. Caterium'dan kablo yapılıyor (Alt: Caterium Wire), Cable için hemen gerekir. Reanimated SAM'in ilk alıcısı Tier 6'daki 15. iş; Tier 6'ya kadar beklenebilir. Olası iyileştirme (istenmedi): işi ilk alıcısının Tier'ında göstermek.
+
 ## Oturum başlangıcı ve kurallar
 - CLAUDE.md adımları: caveman + ponytail kontrol/etkinleştir, bu dosya + `YOL-HARITASI.md` oku. Kullanıcı Türkçe konuşur, kısa ve dürüst yanıt ister. "devam" yazılırsa aynı adımlar, sonra kaldığın yerden.
 - **Her işlemden sonra HANDOFF.md güncellenir** (kullanıcı 20 Aralık'ta istedi): ne yapıldı, ne denendi, sonuç, kaldığın yer; sohbet temizlenince öbür oturum buradan devam eder. Yapılacak listesi yalnız "YAPILACAKLAR"da kalır, bilgi notları ilgili maddeye ya da aşağıdaki "Arazi yüksekliği denemeleri"ne yazılır.

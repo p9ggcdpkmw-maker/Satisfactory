@@ -12,3 +12,4 @@ Kurulum: `cp -r tools/audit/denetim/. <iş klasörü>/ && sed -i "s#@DENET@#<iş
 - `node ektier.cjs <eski ek-plan.js> <yeni ek-plan.js>`: ek planda hangi eşya hangi Tier'da gelir, hangisi gecikir. Ek planı yeniden gömmeden önce bak.
 - `bash sn/hepsi6.sh`, sonra `bash sn/ozet.sh <ad ...>`: 60 ayar, save ve yapay harita senaryosu.
 - `bash par.sh <test adları>`: birim testleri paralel. `bash ship.sh "mesaj"`: commit, dev dalı ve `main`. `bash canli.sh`: canlı site yerelle aynı mı.
+- `node renk.cjs 2 [koyu|acik]`: bordo, bej, adaçayı renk denemesinin ekran görüntüleri (site değişmez).
