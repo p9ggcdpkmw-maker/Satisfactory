@@ -1183,7 +1183,9 @@ ${nodeInfo()}</aside>${ovL ? `<div class="mapov left"><button type="button" clas
   // Oyun sonu planı kendiliğinden kurulur: ilk açılışta, ayar değişince ve save yüklenince. Kullanıcının hedef listesindeki değişiklikleri (baseT'ye göre fark) korunur.
   // Sayfanın sürüm damgası (tools/surum.cjs). Başka sürümde kaydedilmiş plan, kullanıcının ayarlarıyla bir kez yeniden kurulur: eski hedef ve Somersloop yerleri yeni hesapla karışınca plan bozuluyordu (108 / 104 Somersloop).
   const PLANV = (document.currentScript.src.split('?v=')[1] || 'v0'); let renewed = false;
-  const reopen = () => { writeForm(); renewed = !!state.sizing && state.planV !== PLANV; if (renewed) endPlan(); else recalc(true); };
+  const reopen = () => { writeForm(); renewed = !!state.sizing && state.planV !== PLANV; if (renewed) { C.store.put(`Güncelleme öncesi ${new Date().toLocaleDateString('tr-TR')}${EK ? ' (ek)' : ''}`, JSON.parse(JSON.stringify(state))).catch(() => {}); endPlan(); } else recalc(true); };
+  // Tarayıcı, yenilenen sekmede kutuların eski değerini sırayla geri yazar. Güncelleme sonrası plan henüz çizilmediği için planın içindeki kutuların değerleri ayarlara kayıyor, plan yanlış ayarla kuruluyordu (30 Aralık: 57 yerine 12 ürün). Ayarlar yalnız kayıtlı plandan okunur.
+  document.querySelectorAll('.panel input, .panel select').forEach(e => { e.autocomplete = 'off'; });
   const qIds = [...document.querySelectorAll('.panel [id^="q"]')].filter(e => /^(INPUT|SELECT)$/.test(e.tagName) && !/^q(Pick|Item|Rate)/.test(e.id));
   const readQ = () => Object.fromEntries(qIds.map(e => [e.id, e.type === 'checkbox' ? e.checked : e.value]));
   const targetEdits = () => { if (!state.baseT || !state.sizing) return null; const o = {}, was = Object.fromEntries(state.baseT.map(t => [t.item, t.rate])), now = Object.fromEntries(state.targets.map(t => [t.item, t.rate])); new Set([...Object.keys(was), ...Object.keys(now)]).forEach(i => { if (was[i] !== now[i]) o[i] = now[i] || 0; }); return Object.keys(o).length ? o : null; };
