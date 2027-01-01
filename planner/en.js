@@ -953,6 +953,9 @@ Alan ihtiyacı (tek kat): yaklaşık ⇒ Area needed (one floor): about
 Madenciler ⇒ Miners
 saf ⇒ pure
 saf değil ⇒ impure
+§ saf ⇒ § pure
+§ normal ⇒ § normal
+§ saf değil ⇒ § impure
 hız § ⇒ clock speed §
 Su ⇒ Water
 su § m³/dk ⇒ water § m³/min
