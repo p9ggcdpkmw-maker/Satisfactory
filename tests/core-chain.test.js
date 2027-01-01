@@ -156,10 +156,11 @@ test('merkez yeri: arazi karolarından en düz yer seçilir (pürüz, düğüm m
   assert.ok(on.site.auto ? Math.hypot(on.pos.x - off.pos.x, on.pos.y - off.pos.y) <= 3000 * 100 + 1 : true);
   const man = CH.build(c.plan, { hub: true, nodes, posOverride: { A: { x: 1000, y: 2000 } } }).factories[0]; assert.deepEqual(man.pos, { x: 1000, y: 2000 });
 });
-test('merkez + uydu: azot kullanan tarifler kuyunun yanında, gaz taşınmaz; en fazla fabrika sınırı uyduyu merkeze katar', () => {
+test('merkez + uydu: azot merkeze tek boruyla gelir, malzeme kuyuya gidip gelmez; gaz çok boru isterse tarif kuyunun yanına geçer', () => {
   const F = require('../shared/core/freedom.js'), CH = require('../shared/core/chain.js'), st = F.blank(); st.fuelInPlan = false; st.targets = [{ item: 'Desc_CoolingSystem_C', rate: 6 }, { item: 'Desc_Plastic_C', rate: 60 }];
   const c = F.compute(st), N = 'Desc_NitrogenGas_C', on = CH.build(c.plan, { hub: true }), one = CH.build(c.plan, { hub: true, maxFactories: 1 }), cnt = x => x.factories.reduce((a, f) => a + f.steps.length, 0);
-  const n2 = on.factories.find(f => f.miners.some(m => m.item === N)); assert.ok(n2 && !n2.hub && n2.steps.length >= 1); assert.ok(!on.links.some(l => l.item === N), 'azot fabrikalar arası taşınmamalı');
+  const at = x => x.factories.find(f => f.miners.some(m => m.item === N)); assert.ok(at(on).hub, 'az azot: merkezde işlenir'); assert.ok(!on.links.some(l => l.item === N), 'azot fabrikalar arası taşınmamalı');
+  const big = F.compute(Object.assign({}, st, { targets: [{ item: 'Desc_CoolingSystem_C', rate: 200 }, { item: 'Desc_Plastic_C', rate: 60 }] })), far = CH.build(big.plan, { hub: true }); assert.ok(!at(far).hub && at(far).steps.length >= 1 && !far.links.some(l => l.item === N), 'çok azot: kuyunun yanında işlenir, gaz taşınmaz');
   assert.equal(one.factories.length, 2); assert.equal(cnt(one), cnt(on));
 });
 test('alan ihtiyacı: makine tabanı + koridor; tüm üretim makinelerinin ölçüsü var', () => {

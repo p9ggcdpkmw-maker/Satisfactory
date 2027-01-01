@@ -2,7 +2,7 @@
 // Hat, adımın ilk çıktısına göre seçilir; tabloda olmayan eşya en büyük girdisinin hattına yazılır. Durum: calculated (yalnız gruplama, plan sayıları değişmez).
 (function (g) {
   const WATER = 'Desc_Water_C', EPS = 1e-6, SMALL = 10; // bu kadar adımı olan fabrika zaten okunur, bölünmez
-  const TITLES = { demir: 'Demir', celik: 'Çelik ve beton', bakir: 'Bakır, tel ve kablo', aluminyum: 'Alüminyum', elektronik: 'Caterium ve elektronik', kuvars: 'Kuvars ve radyo', petrol: 'Petrol, plastik ve kauçuk', kimya: 'Kimya ve pil', paketleme: 'Paketli sıvılar', motor: 'Motor ve soğutma', sam: 'SAM ve Ficsite', kuantum: 'Kuantum', nukleer: 'Nükleer', asansor: 'Uzay Asansörü parçaları', cephane: 'Cephane ve ekipman', biyo: 'Biyokütle ve canlı', diger: 'Diğer', maden: 'Santral için maden, su ve gaz' };
+  const TITLES = { demir: 'Demir', celik: 'Çelik ve beton', bakir: 'Bakır, tel ve kablo', aluminyum: 'Alüminyum', elektronik: 'Caterium ve elektronik', kuvars: 'Kuvars ve radyo', petrol: 'Petrol, plastik ve kauçuk', kimya: 'Kimya ve pil', paketleme: 'Paketli sıvılar', motor: 'Motor ve soğutma', azot: 'Azot isteyen parçalar', sam: 'SAM ve Ficsite', kuantum: 'Kuantum', nukleer: 'Nükleer', asansor: 'Uzay Asansörü parçaları', cephane: 'Cephane ve ekipman', biyo: 'Biyokütle ve canlı', diger: 'Diğer', maden: 'Santral için maden, su ve gaz' };
   const LIST = {
     demir: 'OreIron IronIngot IronPlate IronRod IronScrew IronPlateReinforced ModularFrame', celik: 'SteelIngot SteelPipe SteelPlate SteelPlateReinforced Stone Cement ModularFrameHeavy ModularFrameFused',
     bakir: 'OreCopper CopperIngot CopperSheet CopperDust Wire Cable', aluminyum: 'OreBauxite AluminaSolution AluminumScrap AluminumIngot AluminumCasing AluminumPlate AluminumPlateReinforced',
@@ -29,6 +29,8 @@
     f.steps.forEach(s => { of['s' + s.n] = single ? 'tek' : OF[(s.out[0] || {}).item]; });
     f.steps.forEach(s => { if (of['s' + s.n]) return; const big = s.in.slice().sort((a, b) => b.rate - a.rate).map(x => OF[x.item] || (makers(x.item, s).map(p => of['s' + p.n]).find(Boolean))).find(Boolean); of['s' + s.n] = big || 'diger'; });
     if (tierOf) f.steps.forEach(s => { of['s' + s.n] += ':' + tierOf(s); }); const tOf = id => +(id.split(':')[1] || 0);
+    // Yakıt adımının işinde duran gazı (own: step) isteyen öbür adımlar kendi işine ayrılır: santral malzemesiyle (Motor) aynı işte kalsalar, santral malzemesinden önceye düşerdi.
+    if (own && tierOf) f.miners.forEach(m => { const w = own(m.item), y = w && w.step && f.steps.find(s => s.n === w.step); if (y) f.steps.forEach(s => { if (of['s' + s.n] !== of['s' + y.n] && tierOf(s) === tierOf(y) && s.in.some(x => x.item === m.item)) of['s' + s.n] = 'azot:' + tierOf(s); }); });
     // Madenci, ham maddesini en çok kullanan hatta durur (Tier'lı bölmede önce en erken Tier); öbür hatlar oradan alır.
     f.miners.forEach((m, k) => { const w = own && own(m.item); if (w) { of['m' + k] = w.step ? of['s' + w.step] : 'maden:' + w.tier; return; } const u = {}; f.steps.forEach(s => needs(s).forEach(x => { if (x.item === m.item) u[of['s' + s.n]] = (u[of['s' + s.n]] || 0) + x.rate; })); of['m' + k] = (Object.entries(u).sort((a, b) => tOf(a[0]) - tOf(b[0]) || b[1] - a[1])[0] || [single ? 'tek' : OF[m.item] || 'diger'])[0]; });
     if (join) Object.keys(of).forEach(k => { if (join.includes(of[k])) of[k] = 'secim'; });

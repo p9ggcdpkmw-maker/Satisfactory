@@ -189,7 +189,7 @@ Bu fabrika ne yapar? ⇒ What does this factory do?
 Ne üretir: ⇒ What it makes:
 § eşyayı (Faz § ile Faz § arası asansör teslimleri, Milestone'lar ve MAM'ın istediği ara parçalar; Tier § varsayımı) sürekli akışla üretir; her eşyanın hızı ve süresi "Çıkış eşyaları" tablosundadır. Fazlalık Depot'a (hızı elle ayarlanır) ya da @'e gider. Sonunda elinde: § makine ve madenci, § GW ortalama güç ve bu liste olur. ⇒ § items in a steady flow (elevator deliveries from Phase § to Phase §, Milestones and the parts the MAM asks for; Tier § assumed). The rate and time of each item are in the "Output items" table. The surplus goes to the Depot (you set the rate) or the @. In the end you have § machines and miners, § GW average power and this list.
 Neden § fabrika: ⇒ Why § factories:
-Katı malzemeler tek merkezde toplanır; ham petrol ve azot gibi akışkanlar taşınması zor olduğu için kaynağının yanında işlenir. Merkez kendi içinde üretim hatlarına (demir, çelik, bakır, elektronik...) ayrılır; her hattın ayrı şeması vardır. Gelişmiş ayarlardaki "Merkez + uydu" kutusu kapatılırsa ham madde ailesine göre bölünür. Her fabrika kendi yakınındaki madenleri kullanır, gerisini diğer fabrikalardan alır (kutudaki "@" gibi etiketler). ⇒ Solids come together in one hub; crude oil and nitrogen are hard to move, so they are processed next to their source. The hub is split into production lines (iron, steel, copper, electronics...), each with its own diagram. Turn off "Process solids in one hub" to split by resource family instead. Each factory uses the nodes near it and gets the rest from the others (labels such as "@" in the boxes).
+Katı malzemeler tek merkezde toplanır; ham petrol gibi akışkanlar, araya döşenecek hat azalıyorsa kaynağının yanında işlenir. Merkez kendi içinde üretim hatlarına (demir, çelik, bakır, elektronik...) ayrılır; her hattın ayrı şeması vardır. Gelişmiş ayarlardaki "Merkez + uydu" kutusu kapatılırsa ham madde ailesine göre bölünür. Her fabrika kendi yakınındaki madenleri kullanır, gerisini diğer fabrikalardan alır (kutudaki "@" gibi etiketler). ⇒ Solids come together in one hub; fluids such as crude oil are processed next to their source when that means fewer lines in between. The hub is split into production lines (iron, steel, copper, electronics...), each with its own diagram. Turn off "Process solids in one hub" to split by resource family instead. Each factory uses the nodes near it and gets the rest from the others (labels such as "@" in the boxes).
 Her fabrika kendi yakınındaki madenleri kullanır, gerisini diğer fabrikalardan alır (kutudaki "@" gibi etiketler). ⇒ Each factory uses the nodes near it and gets the rest from the others (labels such as "@" in the boxes).
 Neden bu kadar az makine: ⇒ Why so few machines:
 aynı üretim @'suz ve § hızda § üretim makinesi isterdi, planda § var (madenci ve santral hariç). Üç neden: ⇒ the same output without @s at § speed would take § production machines; the plan has § (not counting miners and generators). Three reasons:
@@ -465,6 +465,7 @@ Bakır, tel ve kablo ⇒ Copper, wire and cable
 @ ve soğutma ⇒ Motors and cooling
 Kuvars ve radyo ⇒ Quartz and radio
 Alüminyum ⇒ Aluminum
+Azot isteyen parçalar ⇒ Parts that need nitrogen
 Uzay Asansörü parçaları ⇒ Space Elevator parts
 Kuantum ⇒ Quantum
 Cephane ve ekipman ⇒ Ammo and equipment
